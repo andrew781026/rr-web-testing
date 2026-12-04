@@ -16,6 +16,7 @@
     "element-plus": "^2.13.7",
     "nuxt": "^4.4.4",
     "rrweb": "^2.3.1",
+    "rrweb-player": "^2.3.1",
     "vue": "^3.5.33",
     "vue-router": "^5.0.6"
   }

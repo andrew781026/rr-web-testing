@@ -2,11 +2,7 @@
 </script>
 <template>
   <div>
-    <Weather />
-    <RecorderButton />
-    <SentryErrorButton />
     <NuxtRouteAnnouncer />
-    <NuxtWelcome />
+    <NuxtPage />
   </div>
 </template>
-  
