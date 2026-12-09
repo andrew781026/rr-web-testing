@@ -123,6 +123,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         v-for="p in pieces"
         :key="p.id"
         type="button"
+        :data-piece="p.id"
         :class="['piece', `piece--${p.w}x${p.h}`, { 'piece--selected': p.id === selectedId, 'piece--boss': p.id === 'caocao' }]"
         :style="{ gridColumn: `${p.x + 1} / span ${p.w}`, gridRow: `${p.y + 1} / span ${p.h}` }"
         @click="select(p)"

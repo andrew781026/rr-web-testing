@@ -9,8 +9,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `rr-web/` — Nuxt 4 應用（Vue 3、Element Plus、Sentry、rrweb）。注意：它的 `package.json` `name` 仍是 `mock-sentry`（歷史遺留），請以資料夾名稱為準。
 - `mock-sentry/` — Vite + Vue 3（TS）前端搭配 Express 後端，使用 vue-router 與 Pinia。本機替代 Sentry 的服務，接收事件並顯示 breadcrumbs。
 - `huarongdao/` — Vite + Vue 3（TS）華容道小遊戲，透過 `@sentry/vue` 把事件送到 mock-sentry，作為測試用的資料來源。
+- `e2e/` — Playwright 端對端測試，同時測試 huarongdao 與 mock-sentry。
 
-各專案都沒有設定 linter 或測試框架。
+各專案都沒有設定 linter；唯一的測試是 `e2e/` 的 Playwright 測試。
 
 ## 常用指令
 
@@ -41,6 +42,18 @@ npm run build        # vue-tsc -b && vite build
 ```
 測試時先啟動 mock-sentry 的 `npm run dev`。
 
+### e2e（Playwright）
+```
+cd e2e
+npx playwright install chromium   # 第一次使用時下載瀏覽器
+npm test                          # 執行全部測試（會自動啟動 mock-sentry 與 huarongdao 的 dev server）
+npx playwright test tests/huarongdao.spec.ts       # 只跑單一檔案
+npx playwright test -g "解開華容道"                 # 依測試名稱篩選
+npm run test:ui                   # Playwright UI 模式
+npm run report                    # 開啟上次的 HTML 報告
+```
+本機已有在跑的 dev server 時會直接沿用（`reuseExistingServer`）。
+
 ## 架構
 
 ### rr-web
@@ -60,6 +73,12 @@ npm run build        # vue-tsc -b && vite build
 - 遊戲邏輯是純函式，放在 `src/game/board.ts`（4×5 盤面、`canMove`、`isSolved`）；`src/App.vue` 負責畫面與操作。
 - `src/sentry.ts` 初始化 `@sentry/vue`，DSN 預設為 `http://public@localhost:3001/1`，可用 `VITE_SENTRY_DSN` 覆寫。
 - 自訂 breadcrumbs：`game.select`、`game.move`（無法移動時為 `warning`）、`game.reset`；過關與「回報目前狀態」會送 `captureMessage`，「送出測試錯誤」會丟出錯誤，由 Sentry 的 Vue errorHandler 捕捉。SDK 也會自動記錄 `ui.click`、`console` 等 breadcrumbs。
+
+### e2e
+- `playwright.config.ts` 的 `webServer` 啟動兩個專案；網址集中在 `urls.ts`。
+- mock-sentry 的事件存在共用的記憶體中，因此測試以 `workers: 1` 依序執行，每個測試開始前先呼叫 `DELETE /api/events` 清空。
+- SDK 是非同步送出事件，驗證時用 `tests/helpers.ts` 的 `waitForEvent` 輪詢 mock-sentry API。
+- 測試直接 import `huarongdao/src/game/board.ts` 的遊戲規則，`solve()` 用 BFS 求出最短解來實際破關；遊戲棋子以 `data-piece="<id>"` 定位。
 
 ## 環境注意事項
 - 開發機為 Windows。用預設設定透過 HTTPS `git push` 會遇到 SSL 憑證錯誤，請改用 `git -c http.sslBackend=schannel push`。
