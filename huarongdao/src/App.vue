@@ -116,6 +116,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         v-for="c in emptyCells"
         :key="`${c.x}-${c.y}`"
         class="cell"
+        :data-sentry-id="`cell-${c.x}-${c.y}`"
         :style="{ gridColumn: c.x + 1, gridRow: c.y + 1 }"
         @click="clickCell(c.x, c.y)"
       />
@@ -124,6 +125,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         :key="p.id"
         type="button"
         :data-piece="p.id"
+        :data-sentry-id="`piece-${p.id}`"
         :class="['piece', `piece--${p.w}x${p.h}`, { 'piece--selected': p.id === selectedId, 'piece--boss': p.id === 'caocao' }]"
         :style="{ gridColumn: `${p.x + 1} / span ${p.w}`, gridRow: `${p.y + 1} / span ${p.h}` }"
         @click="select(p)"
@@ -134,16 +136,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     <div class="exit">出口</div>
 
     <div class="controls">
-      <button type="button" :disabled="!selected" @click="move('up')">↑</button>
-      <button type="button" :disabled="!selected" @click="move('left')">←</button>
-      <button type="button" :disabled="!selected" @click="move('down')">↓</button>
-      <button type="button" :disabled="!selected" @click="move('right')">→</button>
+      <button type="button" data-sentry-id="move-up" :disabled="!selected" @click="move('up')">↑</button>
+      <button type="button" data-sentry-id="move-left" :disabled="!selected" @click="move('left')">←</button>
+      <button type="button" data-sentry-id="move-down" :disabled="!selected" @click="move('down')">↓</button>
+      <button type="button" data-sentry-id="move-right" :disabled="!selected" @click="move('right')">→</button>
     </div>
 
     <div class="tools">
-      <button type="button" @click="reset">重新開始</button>
-      <button type="button" @click="reportState">回報目前狀態</button>
-      <button type="button" class="danger" @click="throwTestError">送出測試錯誤</button>
+      <button type="button" data-sentry-id="reset" @click="reset">重新開始</button>
+      <button type="button" data-sentry-id="report-state" @click="reportState">回報目前狀態</button>
+      <button type="button" class="danger" data-sentry-id="throw-test-error" @click="throwTestError">送出測試錯誤</button>
     </div>
   </main>
 </template>

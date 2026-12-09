@@ -10,6 +10,10 @@ export function initSentry(app: App) {
     dsn: DSN,
     environment: 'huarongdao-dev',
     maxBreadcrumbs: 100,
+    integrations: [
+      // ui.click breadcrumbs 會寫成 button[data-sentry-id="move-up"]，比 class 路徑好讀
+      Sentry.breadcrumbsIntegration({ dom: { serializeAttribute: ['data-sentry-id'] } }),
+    ],
   })
 }
 

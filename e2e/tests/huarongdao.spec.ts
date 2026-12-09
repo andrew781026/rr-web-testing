@@ -37,13 +37,20 @@ test('測試錯誤連同遊戲 breadcrumbs 送到 mock-sentry', async ({ page, r
   const event = await waitForEvent(request, 'Error: 華容道測試錯誤（第 1 步）')
   expect(event.level).toBe('error')
 
-  const game = (await getBreadcrumbs(request, event.id)).filter((b) => b.category?.startsWith('game.'))
+  const breadcrumbs = await getBreadcrumbs(request, event.id)
+  const game = breadcrumbs.filter((b) => b.category?.startsWith('game.'))
   expect(game.map((b) => [b.category, b.level, b.message])).toEqual([
     ['game.select', 'info', '選取 兵'],
     ['game.move', 'info', '兵 往 right 移動'],
     ['game.select', 'info', '選取 曹操'],
     ['game.move', 'warning', '曹操 無法往 up 移動'],
   ])
+
+  // ui.click targets are serialized with their data-sentry-id
+  const clicked = breadcrumbs
+    .filter((b) => b.category === 'ui.click')
+    .map((b) => b.message?.match(/data-sentry-id="([^"]*)"[^>]*$/)?.[1])
+  expect(clicked).toEqual(['piece-soldier3', 'piece-caocao', 'throw-test-error'])
 })
 
 test('解開華容道後送出過關訊息', async ({ page, request }) => {

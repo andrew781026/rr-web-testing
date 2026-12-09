@@ -25,6 +25,8 @@ test('事件列表與 breadcrumbs 詳情頁顯示收到的事件', async ({ page
   const crumbs = page.locator('table.breadcrumbs')
   await expect(crumbs.getByRole('row', { name: /game\.select.*選取 兵/ })).toBeVisible()
   await expect(crumbs.getByRole('row', { name: /game\.move.*兵 往 right 移動/ })).toBeVisible()
+  await expect(crumbs.getByRole('row', { name: /ui\.click.*點擊 piece-soldier3/ })).toBeVisible()
+  await expect(crumbs.getByRole('row', { name: /ui\.click.*點擊 report-state/ })).toBeVisible()
 })
 
 test('清除全部會清空事件列表', async ({ page, request }) => {

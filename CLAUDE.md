@@ -73,6 +73,7 @@ npm run report                    # 開啟上次的 HTML 報告
 - 遊戲邏輯是純函式，放在 `src/game/board.ts`（4×5 盤面、`canMove`、`isSolved`）；`src/App.vue` 負責畫面與操作。
 - `src/sentry.ts` 初始化 `@sentry/vue`，DSN 預設為 `http://public@localhost:3001/1`，可用 `VITE_SENTRY_DSN` 覆寫。
 - 自訂 breadcrumbs：`game.select`、`game.move`（無法移動時為 `warning`）、`game.reset`；過關與「回報目前狀態」會送 `captureMessage`，「送出測試錯誤」會丟出錯誤，由 Sentry 的 Vue errorHandler 捕捉。SDK 也會自動記錄 `ui.click`、`console` 等 breadcrumbs。
+- 可點擊元素都有 `data-sentry-id`（如 `piece-caocao`、`move-up`、`throw-test-error`），搭配 `breadcrumbsIntegration({ dom: { serializeAttribute: ['data-sentry-id'] } })`，讓 `ui.click` breadcrumb 帶出語意化 ID；mock-sentry 的 `BreadcrumbList.vue` 會取出被點擊元素的 ID 顯示為「點擊 move-up」。新增可點擊元素時請一併加上。棋子另有 `data-piece`，供 e2e 定位。
 
 ### e2e
 - `playwright.config.ts` 的 `webServer` 啟動兩個專案；網址集中在 `urls.ts`。
