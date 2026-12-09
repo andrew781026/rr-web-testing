@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 同一個 git repo 內有多個彼此獨立的 npm 專案（`.git` 與 `.gitignore` 位於根目錄；根目錄沒有 `package.json`，也沒有使用 workspace）。執行 npm 指令前一定要先 `cd` 進對應的專案，各專案有自己的 `node_modules`。
 
 - `rr-web/` — Nuxt 4 應用（Vue 3、Element Plus、Sentry、rrweb）。注意：它的 `package.json` `name` 仍是 `mock-sentry`（歷史遺留），請以資料夾名稱為準。
-- `mock-sentry/` — Vite + Vue 3（TS）前端搭配 Express 後端，使用 vue-router 與 Pinia。本機替代 Sentry 的服務，接收事件並顯示 breadcrumbs。
+- `mock-sentry/` — Vite + Vue 3（TS）前端搭配 Express 後端，使用 vue-router 與 Pinia。本機替代 Sentry 的服務：接收錯誤事件、Session Replay（rrweb）與 Web Vitals，並提供儀表板、Issue 分組、搜尋篩選與即時更新。
 - `huarongdao/` — Vite + Vue 3（TS）華容道小遊戲，透過 `@sentry/vue` 把事件送到 mock-sentry，作為測試用的資料來源。
 - `e2e/` — Playwright 端對端測試，同時測試 huarongdao 與 mock-sentry。
 - `remotion/` — Remotion 4（React 19）影片專案，由 `create-video` 的 Hello World 範本建立。
@@ -77,21 +77,27 @@ npm run report                    # 開啟上次的 HTML 報告
 
 ### mock-sentry
 - Express（`server/index.js`，ESM，埠號為 `PORT` 或預設 3001）提供 `/api` 底下的路由；開發時 `vite.config.ts` 會把 `/api` 代理到 Express，所以前端一律用相對路徑 `/api/...` 呼叫。
-- **Sentry 接收端**：`POST /api/:projectId/envelope`（與舊版 `/store`）接收 Sentry SDK 的資料，DSN 寫成 `http://<任意key>@localhost:3001/<projectId>` 即可。`server/envelope.js` 以 Buffer 解析 envelope（replay 等二進位項目依 header 的 `length` 切割），只保存 `event` 項目，並把 breadcrumbs（`{ values: [...] }` 或陣列）正規化。事件只存在記憶體（最多 200 筆），伺服器重啟就會清空。
-- 檢視 API：`GET /api/events`（列表，含 `breadcrumbCount`）、`GET /api/events/:id`（含 breadcrumbs 與原始 `raw`）、`DELETE /api/events`。
-- 前端：`src/main.ts` 安裝 Pinia 與 router（`src/router/index.ts`，history 模式）；頁面放在 `src/views/`（`HomeView` 事件列表、`EventView` 事件詳情與 breadcrumbs），setup 風格的 Pinia store 放在 `src/stores/`（`useEventsStore`、`useHealthStore`）。
+- **Sentry 接收端**：`POST /api/:projectId/envelope`（與舊版 `/store`）接收 Sentry SDK 的資料，DSN 寫成 `http://<任意key>@localhost:3001/<projectId>` 即可。`server/envelope.js` 以 Buffer 解析 envelope（每個 item 保留原始 `body`，JSON 類型另外解析成 `payload`），`index.js` 依 item type 分派：
+  - `event` → `server/events.js` 的 `toStoredEvent`：正規化 breadcrumbs、整理 stack trace（`exceptions`，最新的 frame 在前）、取出 `tags.replayId`，並計算 `issueId`（自訂 fingerprint，否則用「例外類型 + 最上層 in-app frame」，否則用把數字換成 `<n>` 的訊息，再取 sha1）。
+  - `replay_event` / `replay_recording` → `server/replays.js`：recording 是 `{"segment_id":N}\n` 加上 zlib 壓縮（或純 JSON）的 rrweb 事件陣列；同一 replay 的片段依 `segment_id` 串接，時間戳一律換成毫秒（Sentry 的 custom 事件用秒）。
+  - `transaction` 與 `span` → `server/vitals.js` 取出 Web Vitals。SDK v11 預設用 span streaming，送的是 `span` item（`{version:2, items:[...]}`，attribute 為 `{value,type}`），數值在 `browser.web_vital.<name>.value`；LCP/CLS/INP 是沒有 URL 的獨立 span，透過 `sentry.pageload.span_id` 對應回 pageload 的頁面。
+- 資料只存在記憶體（事件 200 筆、replay 50 個、vitals 樣本 1000 筆），伺服器重啟就會清空；`DELETE /api/events` 會一次清空全部。
+- 檢視 API：`/api/events`、`/api/events/:id`（含 breadcrumbs、exceptions、`replayAvailable`、原始 `raw`）、`/api/issues`、`/api/issues/:id`、`/api/replays`、`/api/replays/:id`（含 rrweb `events`）、`/api/vitals`（各頁 p75 與評等）、`/api/stats`（儀表板用）。`/api/stream` 是 Server-Sent Events，有新資料時推送 `{ kind: 'events' | 'replays' | 'vitals' | 'cleared' }`。
+- 前端：`src/router/index.ts`（history 模式）路由為 `/` 儀表板、`/events`、`/events/:id`、`/issues`、`/issues/:id`、`/replays`、`/replays/:id`、`/vitals`，頁面在 `src/views/`。setup 風格的 Pinia store 在 `src/stores/`（`events`、`issues`、`replays`、`insights`、`live`），共用的 fetch 與格式化函式在 `src/api.ts`。`live` store 連上 `/api/stream`，只重新抓取已載入過的列表。
+- `components/ReplayPlayer.vue` 用 `rrweb-player` 播放；SDK 的完整快照在 Vue 掛載前就拍下，所以播放器會先跳到第一次使用者互動前的畫面。`TimelineChart.vue` 是純 SVG 長條圖（顏色 `--chart-bar`）。
 - Express 目前不提供 `dist/` 靜態檔，也沒有 SPA fallback，尚未建立正式環境的部署方式。
 
 ### huarongdao
 - 遊戲邏輯是純函式，放在 `src/game/board.ts`（4×5 盤面、`canMove`、`isSolved`）；`src/App.vue` 負責畫面與操作。
-- `src/sentry.ts` 初始化 `@sentry/vue`，DSN 預設為 `http://public@localhost:3001/1`，可用 `VITE_SENTRY_DSN` 覆寫。
+- `src/sentry.ts` 初始化 `@sentry/vue`，DSN 預設為 `http://public@localhost:3001/1`，可用 `VITE_SENTRY_DSN` 覆寫。另外啟用 `browserTracingIntegration`（Web Vitals）與 `replayIntegration`（不遮蔽文字），取樣率都是 1.0。
 - 自訂 breadcrumbs：`game.select`、`game.move`（無法移動時為 `warning`）、`game.reset`；過關與「回報目前狀態」會送 `captureMessage`，「送出測試錯誤」會丟出錯誤，由 Sentry 的 Vue errorHandler 捕捉。SDK 也會自動記錄 `ui.click`、`console` 等 breadcrumbs。
 - 可點擊元素都有 `data-sentry-id`（如 `piece-caocao`、`move-up`、`throw-test-error`），搭配 `breadcrumbsIntegration({ dom: { serializeAttribute: ['data-sentry-id'] } })`，讓 `ui.click` breadcrumb 帶出語意化 ID；mock-sentry 的 `BreadcrumbList.vue` 會取出被點擊元素的 ID 顯示為「點擊 move-up」。新增可點擊元素時請一併加上。棋子另有 `data-piece`，供 e2e 定位。
 
 ### e2e
 - `playwright.config.ts` 的 `webServer` 啟動兩個專案；網址集中在 `urls.ts`。
 - mock-sentry 的事件存在共用的記憶體中，因此測試以 `workers: 1` 依序執行，每個測試開始前先呼叫 `DELETE /api/events` 清空。
-- SDK 是非同步送出事件，驗證時用 `tests/helpers.ts` 的 `waitForEvent` 輪詢 mock-sentry API。
+- SDK 是非同步送出事件，驗證時用 `tests/helpers.ts` 的 `waitForEvent` / `waitForApi` 輪詢 mock-sentry API。Replay 片段約每 5 秒上傳；LCP/CLS/INP 要等頁面隱藏才送，測試會關閉遊戲分頁觸發。
+- SDK 的 Dedupe 會丟掉連續兩個完全相同的事件，測試若要送兩次同樣的訊息，中間需讓內容不同（例如先移動棋子改變步數）。
 - 測試直接 import `huarongdao/src/game/board.ts` 的遊戲規則，`solve()` 用 BFS 求出最短解來實際破關；遊戲棋子以 `data-piece="<id>"` 定位。
 
 ## 環境注意事項

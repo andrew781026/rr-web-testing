@@ -4,6 +4,8 @@ import { canMove, createInitialPieces, isSolved, COLS, ROWS, type Direction, typ
 
 export interface StoredEvent {
   id: string
+  issueId: string
+  replayId: string | null
   title: string
   level: string
   breadcrumbCount: number
@@ -33,6 +35,24 @@ export async function waitForEvent(request: APIRequestContext, title: string | R
     }, { message: `event "${title}" never reached mock-sentry`, timeout: 10_000 })
     .toBe(true)
   return found!
+}
+
+/** Poll a mock-sentry API path until `check` returns a value (anything but undefined/false). */
+export async function waitForApi<T, R>(
+  request: APIRequestContext,
+  path: string,
+  check: (body: T) => R | undefined | false,
+  message: string,
+  timeout = 15_000,
+): Promise<R> {
+  let result: R | undefined | false
+  await expect
+    .poll(async () => {
+      result = check(await (await request.get(`${MOCK_SENTRY_API}${path}`)).json())
+      return result !== undefined && result !== false
+    }, { message, timeout })
+    .toBe(true)
+  return result as R
 }
 
 export async function getBreadcrumbs(request: APIRequestContext, id: string): Promise<StoredBreadcrumb[]> {
