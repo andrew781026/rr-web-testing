@@ -4,12 +4,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 專案結構
 
-同一個 git repo 內有兩個彼此獨立的 npm 專案（`.git` 與 `.gitignore` 位於根目錄；根目錄沒有 `package.json`，也沒有使用 workspace）。執行 npm 指令前一定要先 `cd` 進對應的專案，各專案有自己的 `node_modules`。
+同一個 git repo 內有多個彼此獨立的 npm 專案（`.git` 與 `.gitignore` 位於根目錄；根目錄沒有 `package.json`，也沒有使用 workspace）。執行 npm 指令前一定要先 `cd` 進對應的專案，各專案有自己的 `node_modules`。
 
 - `rr-web/` — Nuxt 4 應用（Vue 3、Element Plus、Sentry、rrweb）。注意：它的 `package.json` `name` 仍是 `mock-sentry`（歷史遺留），請以資料夾名稱為準。
 - `mock-sentry/` — Vite + Vue 3（TS）前端搭配 Express 後端，使用 vue-router 與 Pinia。本機替代 Sentry 的服務，接收事件並顯示 breadcrumbs。
+- `huarongdao/` — Vite + Vue 3（TS）華容道小遊戲，透過 `@sentry/vue` 把事件送到 mock-sentry，作為測試用的資料來源。
 
-兩個專案都沒有設定 linter 或測試框架。
+各專案都沒有設定 linter 或測試框架。
 
 ## 常用指令
 
@@ -32,6 +33,14 @@ npm run dev:server   # 只啟動 Express（server/index.js）
 npm run build        # vue-tsc -b && vite build（型別檢查就靠這個）
 ```
 
+### huarongdao（測試用遊戲）
+```
+cd huarongdao
+npm run dev          # http://localhost:5174（5173 已被 mock-sentry 使用）
+npm run build        # vue-tsc -b && vite build
+```
+測試時先啟動 mock-sentry 的 `npm run dev`。
+
 ## 架構
 
 ### rr-web
@@ -46,6 +55,11 @@ npm run build        # vue-tsc -b && vite build（型別檢查就靠這個）
 - 檢視 API：`GET /api/events`（列表，含 `breadcrumbCount`）、`GET /api/events/:id`（含 breadcrumbs 與原始 `raw`）、`DELETE /api/events`。
 - 前端：`src/main.ts` 安裝 Pinia 與 router（`src/router/index.ts`，history 模式）；頁面放在 `src/views/`（`HomeView` 事件列表、`EventView` 事件詳情與 breadcrumbs），setup 風格的 Pinia store 放在 `src/stores/`（`useEventsStore`、`useHealthStore`）。
 - Express 目前不提供 `dist/` 靜態檔，也沒有 SPA fallback，尚未建立正式環境的部署方式。
+
+### huarongdao
+- 遊戲邏輯是純函式，放在 `src/game/board.ts`（4×5 盤面、`canMove`、`isSolved`）；`src/App.vue` 負責畫面與操作。
+- `src/sentry.ts` 初始化 `@sentry/vue`，DSN 預設為 `http://public@localhost:3001/1`，可用 `VITE_SENTRY_DSN` 覆寫。
+- 自訂 breadcrumbs：`game.select`、`game.move`（無法移動時為 `warning`）、`game.reset`；過關與「回報目前狀態」會送 `captureMessage`，「送出測試錯誤」會丟出錯誤，由 Sentry 的 Vue errorHandler 捕捉。SDK 也會自動記錄 `ui.click`、`console` 等 breadcrumbs。
 
 ## 環境注意事項
 - 開發機為 Windows。用預設設定透過 HTTPS `git push` 會遇到 SSL 憑證錯誤，請改用 `git -c http.sslBackend=schannel push`。
