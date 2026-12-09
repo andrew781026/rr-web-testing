@@ -1,6 +1,12 @@
 import React from "react";
-import { AbsoluteFill, Series } from "remotion";
-import { COLORS, SCENES } from "./theme";
+import {
+  AbsoluteFill,
+  Html5Audio,
+  Sequence,
+  Series,
+  staticFile,
+} from "remotion";
+import { COLORS, NARRATION_LEAD, SCENES, type SceneKey } from "./theme";
 import { SentryScene } from "./scenes/SentryScene";
 import { SelfHostScene } from "./scenes/SelfHostScene";
 import { TitleScene } from "./scenes/TitleScene";
@@ -10,33 +16,29 @@ import { ScreensScene } from "./scenes/ScreensScene";
 import { SetupScene } from "./scenes/SetupScene";
 import { OutroScene } from "./scenes/OutroScene";
 
+const ORDER: [SceneKey, React.FC][] = [
+  ["sentry", SentryScene],
+  ["selfHost", SelfHostScene],
+  ["title", TitleScene],
+  ["flow", FlowScene],
+  ["breadcrumbs", BreadcrumbScene],
+  ["screens", ScreensScene],
+  ["setup", SetupScene],
+  ["outro", OutroScene],
+];
+
+/** Each scene plays its AI voice-over (public/narration/<scene>.wav, from `npm run narration`). */
 export const MockSentryIntro: React.FC = () => (
   <AbsoluteFill style={{ backgroundColor: COLORS.bg }}>
     <Series>
-      <Series.Sequence durationInFrames={SCENES.sentry}>
-        <SentryScene />
-      </Series.Sequence>
-      <Series.Sequence durationInFrames={SCENES.selfHost}>
-        <SelfHostScene />
-      </Series.Sequence>
-      <Series.Sequence durationInFrames={SCENES.title}>
-        <TitleScene />
-      </Series.Sequence>
-      <Series.Sequence durationInFrames={SCENES.flow}>
-        <FlowScene />
-      </Series.Sequence>
-      <Series.Sequence durationInFrames={SCENES.breadcrumbs}>
-        <BreadcrumbScene />
-      </Series.Sequence>
-      <Series.Sequence durationInFrames={SCENES.screens}>
-        <ScreensScene />
-      </Series.Sequence>
-      <Series.Sequence durationInFrames={SCENES.setup}>
-        <SetupScene />
-      </Series.Sequence>
-      <Series.Sequence durationInFrames={SCENES.outro}>
-        <OutroScene />
-      </Series.Sequence>
+      {ORDER.map(([key, SceneComponent]) => (
+        <Series.Sequence key={key} durationInFrames={SCENES[key]}>
+          <SceneComponent />
+          <Sequence from={NARRATION_LEAD} layout="none">
+            <Html5Audio src={staticFile(`narration/${key}.wav`)} />
+          </Sequence>
+        </Series.Sequence>
+      ))}
     </Series>
   </AbsoluteFill>
 );

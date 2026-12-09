@@ -28,7 +28,8 @@
     "dev": "remotion studio",
     "build": "remotion bundle",
     "upgrade": "remotion upgrade",
-    "lint": "eslint src && tsc"
+    "lint": "eslint src && tsc",
+    "narration": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/narration.ps1"
   },
   "allowScripts": {
     "esbuild": false

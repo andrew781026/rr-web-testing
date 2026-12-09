@@ -35,7 +35,12 @@ const BrowserShot: React.FC<{
   };
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
-  const opacity = interpolate(frame, [0, 10, durationInFrames - 8, durationInFrames], [0, 1, 1, 0], clamp);
+  const opacity = interpolate(
+    frame,
+    [0, 10, durationInFrames - 8, durationInFrames],
+    [0, 1, 1, 0],
+    clamp,
+  );
   const y = interpolate(frame, [25, durationInFrames - 10], [0, scroll], clamp);
   const zoom = interpolate(frame, [0, durationInFrames], [0.97, 1], clamp);
   return (
@@ -73,7 +78,15 @@ const BrowserShot: React.FC<{
           }}
         >
           {["#f87171", "#facc15", "#4ade80"].map((c) => (
-            <div key={c} style={{ width: 16, height: 16, borderRadius: "50%", background: c }} />
+            <div
+              key={c}
+              style={{
+                width: 16,
+                height: 16,
+                borderRadius: "50%",
+                background: c,
+              }}
+            />
           ))}
           <div
             style={{
@@ -94,7 +107,10 @@ const BrowserShot: React.FC<{
           </div>
         </div>
         <div style={{ height: viewHeight, overflow: "hidden" }}>
-          <Img src={staticFile(src)} style={{ ...imgStyle, transform: `translateY(${-y}px)` }} />
+          <Img
+            src={staticFile(src)}
+            style={{ ...imgStyle, transform: `translateY(${-y}px)` }}
+          />
         </div>
       </div>
       <div style={{ fontSize: 40, color: COLORS.heading }}>{caption}</div>
@@ -102,35 +118,56 @@ const BrowserShot: React.FC<{
   );
 };
 
-export const ScreensScene: React.FC = () => (
-  <Scene style={{ padding: 0 }}>
-    <Appear style={{ position: "absolute", top: 50, left: 140 }}>
-      <div style={{ fontSize: 34, color: COLORS.accent, fontWeight: 700, letterSpacing: 4 }}>實際畫面</div>
-    </Appear>
-    <Sequence durationInFrames={75}>
-      <BrowserShot
-        src="screens/game-played.png"
-        url="http://localhost:5174"
-        caption="華容道：內建 Sentry SDK 的測試用遊戲"
-      />
-    </Sequence>
-    <Sequence from={75} durationInFrames={70}>
-      <BrowserShot
-        src="screens/events.png"
-        url="http://localhost:5173"
-        caption="事件列表：等級、標題與 breadcrumbs 數量"
-        viewHeight={330}
-        crop={MOCK_SENTRY_COLUMN}
-      />
-    </Sequence>
-    <Sequence from={145} durationInFrames={95}>
-      <BrowserShot
-        src="screens/event-detail.png"
-        url="http://localhost:5173/events/44fa747f…"
-        caption="事件詳情：每一步操作都在時間軸上"
-        scroll={380}
-        crop={MOCK_SENTRY_COLUMN}
-      />
-    </Sequence>
-  </Scene>
-);
+/** Share of the scene each screenshot gets; the scene stretches to fit its voice-over. */
+const SHARES = [75, 70, 95];
+
+export const ScreensScene: React.FC = () => {
+  const { durationInFrames } = useVideoConfig();
+  const total = SHARES.reduce((a, b) => a + b, 0);
+  const lengths = SHARES.map((s) => Math.round((s / total) * durationInFrames));
+  const starts = lengths.map((_, i) =>
+    lengths.slice(0, i).reduce((a, b) => a + b, 0),
+  );
+  lengths[2] = durationInFrames - starts[2];
+  return (
+    <Scene style={{ padding: 0 }}>
+      <Appear style={{ position: "absolute", top: 50, left: 140 }}>
+        <div
+          style={{
+            fontSize: 34,
+            color: COLORS.accent,
+            fontWeight: 700,
+            letterSpacing: 4,
+          }}
+        >
+          實際畫面
+        </div>
+      </Appear>
+      <Sequence durationInFrames={lengths[0]}>
+        <BrowserShot
+          src="screens/game-played.png"
+          url="http://localhost:5174"
+          caption="華容道：內建 Sentry SDK 的測試用遊戲"
+        />
+      </Sequence>
+      <Sequence from={starts[1]} durationInFrames={lengths[1]}>
+        <BrowserShot
+          src="screens/events.png"
+          url="http://localhost:5173"
+          caption="事件列表：等級、標題與 breadcrumbs 數量"
+          viewHeight={330}
+          crop={MOCK_SENTRY_COLUMN}
+        />
+      </Sequence>
+      <Sequence from={starts[2]} durationInFrames={lengths[2]}>
+        <BrowserShot
+          src="screens/event-detail.png"
+          url="http://localhost:5173/events/44fa747f…"
+          caption="事件詳情：每一步操作都在時間軸上"
+          scroll={380}
+          crop={MOCK_SENTRY_COLUMN}
+        />
+      </Sequence>
+    </Scene>
+  );
+};

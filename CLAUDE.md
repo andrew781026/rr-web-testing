@@ -51,10 +51,12 @@ cd remotion
 npm run dev          # Remotion Studio（預設埠號 3000，與 rr-web 相同，請避免同時啟動）
 npm run lint         # eslint src && tsc
 npm run build        # remotion bundle，輸出到 build/
+npm run narration    # 以 Windows 內建語音重新產生 AI 口播（可加 -- -Voice Zhiwei -Rate 1.0）
 npx remotion render MockSentryIntro out/mock-sentry-intro.mp4   # 輸出 mock-sentry 介紹影片（out/ 不進 git）
 npx remotion still MockSentryIntro out/f.png --frame=300 --scale=0.5   # 輸出單格畫面，檢查版面用
 ```
-- 唯一的 composition 是 `MockSentryIntro`（1920×1080、30fps、約 50 秒），在 `src/MockSentryIntro/`：`theme.ts` 定義配色與各場景長度（`SCENES`，總長由此計算），`anim.tsx` 放共用動畫元件（`Scene`、`Appear`、`useEnter`），`scenes/` 每個檔案一個場景，`index.tsx` 用 `<Series>` 依序串接。
+- 唯一的 composition 是 `MockSentryIntro`（1920×1080、30fps、約 100 秒，含口播），在 `src/MockSentryIntro/`：`theme.ts` 定義配色與各場景長度（`SCENES` = 動畫所需最短長度與口播長度取大者，總長由此計算），`anim.tsx` 放共用動畫元件（`Scene`、`Appear`、`useEnter`），`scenes/` 每個檔案一個場景，`index.tsx` 用 `<Series>` 依序串接。
+- **AI 口播**：文字在 `narration/lines.json`；`npm run narration`（`scripts/narration.ps1`，只能在 Windows 執行）透過 WinRT 的 OneCore 語音產生 `public/narration/<場景>.wav`，並把各段秒數寫入 `src/MockSentryIntro/narration.json`。wav 與 json 都進 git，其他平台也能直接 render。修改口播文字後要重跑 `npm run narration`，場景長度會自動跟著變；`ScreensScene` 的三段截圖依比例分配場景長度。逐幕腳本與時間點整理在 `remotion/SCRIPT.md`，修改影片後請一併更新。
 - `public/screens/*.png` 是 mock-sentry 與華容道的真實截圖（1440×900，由 Playwright 擷取），`ScreensScene` 用 `staticFile()` 載入；mock-sentry 的頁面內容位於截圖 x = 158…1282，以 `crop` 放大顯示。介面改版後需重新擷取。
 
 ### e2e（Playwright）
