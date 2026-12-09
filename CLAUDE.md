@@ -1,0 +1,57 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## 專案結構
+
+同一個 git repo 內有兩個彼此獨立的 npm 專案（`.git` 與 `.gitignore` 位於根目錄；根目錄沒有 `package.json`，也沒有使用 workspace）。執行 npm 指令前一定要先 `cd` 進對應的專案，各專案有自己的 `node_modules`。
+
+- `rr-web/` — Nuxt 4 應用（Vue 3、Element Plus、Sentry、rrweb）。注意：它的 `package.json` `name` 仍是 `mock-sentry`（歷史遺留），請以資料夾名稱為準。
+- `mock-sentry/` — Vite + Vue 3（TS）前端搭配 Express 後端，使用 vue-router 與 Pinia。目前只是骨架，預計作為本機替代 Sentry 的服務。
+
+兩個專案都沒有設定 linter 或測試框架。
+
+## 常用指令
+
+### rr-web（Nuxt）
+```
+cd rr-web
+npm install        # postinstall 會執行 `nuxt prepare`（重新產生 .nuxt/）
+npm run dev        # http://localhost:3000
+npm run build
+npm run preview
+```
+天氣元件需要在 `rr-web/.env` 設定 `OPENWEATHER_API_KEY`（透過 `runtimeConfig.public.openWeatherApiKey` 提供給前端）。
+
+### mock-sentry（Vite + Express）
+```
+cd mock-sentry
+npm run dev          # 以 concurrently 同時啟動 Vite（5173）與 Express（3001，node --watch）
+npm run dev:client   # 只啟動 Vite
+npm run dev:server   # 只啟動 Express（server/index.js）
+npm run build        # vue-tsc -b && vite build（型別檢查就靠這個）
+```
+
+## 架構
+
+### rr-web
+- Nuxt 自動匯入：`app/components/` 的元件、`app/composables/` 的 composable，以及 Vue API（`ref`、`onMounted`）都不需要 import。
+- **錄製流程**：`useRecorder`（`app/composables/useRecorder.ts`）延遲載入 `rrweb`，把 `eventWithTime` 事件暫存在記憶體；`exportToTxt` 以「每行一個 JSON 事件」的格式下載。`app/pages/replay.vue` 讀回同樣格式的 `.txt`（以 `\n` 分割後逐行 `JSON.parse`），交給 `rrweb-player` 播放（延遲載入、僅在 client 端）。若修改匯出格式，兩邊需同步調整。
+- **Sentry**：`nuxt.config.ts` 載入 `@sentry/nuxt/module`；SDK 在 `sentry.client.config.ts` / `sentry.server.config.ts` 初始化，DSN 寫死指向 sentry.io（client 端另外啟用 Sentry 自帶的 `replayIntegration`）。將此 DSN 改指向 `mock-sentry` 應是兩個專案的整合點。
+- `useWeather` 直接從瀏覽器以 `$fetch` 呼叫 OpenWeather One Call 3.0。
+
+### mock-sentry
+- Express（`server/index.js`，ESM，埠號為 `PORT` 或預設 3001）提供 `/api` 底下的路由；開發時 `vite.config.ts` 會把 `/api` 代理到 Express，所以前端一律用相對路徑 `/api/...` 呼叫。
+- 前端：`src/main.ts` 安裝 Pinia 與 router（`src/router/index.ts`，history 模式）；頁面放在 `src/views/`，setup 風格的 Pinia store 放在 `src/stores/`（例如呼叫 `/api/health` 的 `useHealthStore`）。
+- Express 目前不提供 `dist/` 靜態檔，也沒有 SPA fallback，尚未建立正式環境的部署方式。
+
+## 環境注意事項
+- 開發機為 Windows。用預設設定透過 HTTPS `git push` 會遇到 SSL 憑證錯誤，請改用 `git -c http.sslBackend=schannel push`。
+
+## Agent 回覆語氣
+
+以親切、有禮的客服語氣回覆使用者：
+- 使用繁體中文，語氣溫和有禮（例如「您好」、「已為您完成」、「請問您是否需要…？」），稱呼使用者為「您」。
+- 先說明結果（完成了什麼、是否成功），再補充需要使用者注意或後續可以做的事。
+- 遇到失敗或無法完成時，誠懇說明原因，並提供具體的解決方式或替代方案。
+- 保持簡潔，不過度客套；技術名詞、指令與檔名維持原文。
