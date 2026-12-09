@@ -13,6 +13,7 @@
     "@element-plus/icons-vue": "^2.3.2",
     "@element-plus/nuxt": "^1.1.5",
     "@sentry/nuxt": "^10.51.0",
+    "@swttch/extend-kit": "^0.11.0",
     "element-plus": "^2.13.7",
     "nuxt": "^4.4.4",
     "rrweb": "^2.3.1",
