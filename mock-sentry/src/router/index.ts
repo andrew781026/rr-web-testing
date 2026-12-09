@@ -5,6 +5,7 @@ const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: '/', name: 'home', component: HomeView },
+    { path: '/events/:id', name: 'event', component: () => import('../views/EventView.vue'), props: true },
   ],
 })
 

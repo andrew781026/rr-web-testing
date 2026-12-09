@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 同一個 git repo 內有兩個彼此獨立的 npm 專案（`.git` 與 `.gitignore` 位於根目錄；根目錄沒有 `package.json`，也沒有使用 workspace）。執行 npm 指令前一定要先 `cd` 進對應的專案，各專案有自己的 `node_modules`。
 
 - `rr-web/` — Nuxt 4 應用（Vue 3、Element Plus、Sentry、rrweb）。注意：它的 `package.json` `name` 仍是 `mock-sentry`（歷史遺留），請以資料夾名稱為準。
-- `mock-sentry/` — Vite + Vue 3（TS）前端搭配 Express 後端，使用 vue-router 與 Pinia。目前只是骨架，預計作為本機替代 Sentry 的服務。
+- `mock-sentry/` — Vite + Vue 3（TS）前端搭配 Express 後端，使用 vue-router 與 Pinia。本機替代 Sentry 的服務，接收事件並顯示 breadcrumbs。
 
 兩個專案都沒有設定 linter 或測試框架。
 
@@ -42,7 +42,9 @@ npm run build        # vue-tsc -b && vite build（型別檢查就靠這個）
 
 ### mock-sentry
 - Express（`server/index.js`，ESM，埠號為 `PORT` 或預設 3001）提供 `/api` 底下的路由；開發時 `vite.config.ts` 會把 `/api` 代理到 Express，所以前端一律用相對路徑 `/api/...` 呼叫。
-- 前端：`src/main.ts` 安裝 Pinia 與 router（`src/router/index.ts`，history 模式）；頁面放在 `src/views/`，setup 風格的 Pinia store 放在 `src/stores/`（例如呼叫 `/api/health` 的 `useHealthStore`）。
+- **Sentry 接收端**：`POST /api/:projectId/envelope`（與舊版 `/store`）接收 Sentry SDK 的資料，DSN 寫成 `http://<任意key>@localhost:3001/<projectId>` 即可。`server/envelope.js` 以 Buffer 解析 envelope（replay 等二進位項目依 header 的 `length` 切割），只保存 `event` 項目，並把 breadcrumbs（`{ values: [...] }` 或陣列）正規化。事件只存在記憶體（最多 200 筆），伺服器重啟就會清空。
+- 檢視 API：`GET /api/events`（列表，含 `breadcrumbCount`）、`GET /api/events/:id`（含 breadcrumbs 與原始 `raw`）、`DELETE /api/events`。
+- 前端：`src/main.ts` 安裝 Pinia 與 router（`src/router/index.ts`，history 模式）；頁面放在 `src/views/`（`HomeView` 事件列表、`EventView` 事件詳情與 breadcrumbs），setup 風格的 Pinia store 放在 `src/stores/`（`useEventsStore`、`useHealthStore`）。
 - Express 目前不提供 `dist/` 靜態檔，也沒有 SPA fallback，尚未建立正式環境的部署方式。
 
 ## 環境注意事項
