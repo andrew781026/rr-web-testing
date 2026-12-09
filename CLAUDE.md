@@ -52,7 +52,7 @@ npm run build        # remotion bundle，輸出到 build/
 npx remotion render MockSentryIntro out/mock-sentry-intro.mp4   # 輸出 mock-sentry 介紹影片（out/ 不進 git）
 npx remotion still MockSentryIntro out/f.png --frame=300 --scale=0.5   # 輸出單格畫面，檢查版面用
 ```
-- 唯一的 composition 是 `MockSentryIntro`（1920×1080、30fps、約 41 秒），在 `src/MockSentryIntro/`：`theme.ts` 定義配色與各場景長度（`SCENES`，總長由此計算），`anim.tsx` 放共用動畫元件（`Scene`、`Appear`、`useEnter`），`scenes/` 每個檔案一個場景，`index.tsx` 用 `<Series>` 依序串接。
+- 唯一的 composition 是 `MockSentryIntro`（1920×1080、30fps、約 50 秒），在 `src/MockSentryIntro/`：`theme.ts` 定義配色與各場景長度（`SCENES`，總長由此計算），`anim.tsx` 放共用動畫元件（`Scene`、`Appear`、`useEnter`），`scenes/` 每個檔案一個場景，`index.tsx` 用 `<Series>` 依序串接。
 - `public/screens/*.png` 是 mock-sentry 與華容道的真實截圖（1440×900，由 Playwright 擷取），`ScreensScene` 用 `staticFile()` 載入；mock-sentry 的頁面內容位於截圖 x = 158…1282，以 `crop` 放大顯示。介面改版後需重新擷取。
 
 ### e2e（Playwright）

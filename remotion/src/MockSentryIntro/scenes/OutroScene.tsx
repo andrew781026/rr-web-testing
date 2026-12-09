@@ -1,9 +1,9 @@
 import React from "react";
 import { Appear, Scene, useEnter } from "../anim";
-import { COLORS } from "../theme";
+import { COLORS, MONO } from "../theme";
 import { BreadcrumbMark } from "./TitleScene";
 
-const TAGS = ["本機執行", "免帳號", "breadcrumbs 時間軸", "Playwright e2e 驗證"];
+const TAGS = ["本機自架", "一個 Node 程序", "breadcrumbs 時間軸", "Playwright e2e 驗證"];
 
 export const OutroScene: React.FC = () => {
   const title = useEnter(5, 14);
@@ -45,6 +45,12 @@ export const OutroScene: React.FC = () => {
           </Appear>
         ))}
       </div>
+      <Appear delay={60}>
+        <div style={{ fontSize: 40, color: COLORS.text, marginTop: 20 }}>
+          準備好了？把 <span style={{ fontFamily: MONO, color: COLORS.accent }}>DSN</span>{" "}
+          換成自架 Sentry，程式碼不用改。
+        </div>
+      </Appear>
     </Scene>
   );
 };

@@ -19,13 +19,14 @@ export const MONO = "'Cascadia Code', Consolas, ui-monospace, monospace";
 
 /** Scene lengths in frames (30 fps). */
 export const SCENES = {
+  sentry: 180,
+  selfHost: 210,
   title: 90,
-  problem: 150,
   flow: 210,
   breadcrumbs: 225,
   screens: 240,
   setup: 195,
-  outro: 120,
+  outro: 150,
 } as const;
 
 export const FPS = 30;

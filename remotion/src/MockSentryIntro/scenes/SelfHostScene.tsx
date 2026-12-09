@@ -1,0 +1,85 @@
+import React from "react";
+import { Appear, Heading, Scene } from "../anim";
+import { COLORS, MONO } from "../theme";
+
+/** Minimum requirements per https://develop.sentry.dev/self-hosted/ */
+const OPTIONS = [
+  {
+    name: "官方 self-hosted",
+    highlight: false,
+    points: [
+      "Docker Compose 部署",
+      "資料庫、訊息佇列等多個服務",
+      "最低 4 核 CPU",
+      "16 GB RAM + 16 GB swap",
+      "20 GB 磁碟",
+    ],
+  },
+  {
+    name: "mock-sentry",
+    highlight: true,
+    points: [
+      "一個 Node 程序",
+      "資料存在記憶體",
+      "npm run dev 秒啟動",
+      "接收同樣的 Sentry SDK 資料",
+      "breadcrumbs 檢視器",
+    ],
+  },
+];
+
+export const SelfHostScene: React.FC = () => (
+  <Scene style={{ gap: 50, justifyContent: "center" }}>
+    <Heading>想自己架 Sentry？</Heading>
+    <div style={{ display: "flex", gap: 50 }}>
+      {OPTIONS.map((o, i) => (
+        <Appear key={o.name} delay={15 + i * 30} style={{ flex: 1 }}>
+          <div
+            style={{
+              background: o.highlight ? "#2a1f3d" : COLORS.panel,
+              border: `3px solid ${o.highlight ? COLORS.accent : COLORS.border}`,
+              boxShadow: o.highlight ? "0 0 60px rgba(192,132,252,0.25)" : undefined,
+              borderRadius: 26,
+              padding: "40px 48px",
+              boxSizing: "border-box",
+            }}
+          >
+            <div
+              style={{
+                fontSize: 50,
+                fontWeight: 800,
+                color: o.highlight ? COLORS.accent : COLORS.heading,
+                marginBottom: 24,
+              }}
+            >
+              {o.name}
+            </div>
+            {o.points.map((p, j) => (
+              <Appear key={p} delay={25 + i * 30 + j * 6} distance={15}>
+                <div
+                  style={{
+                    fontSize: 34,
+                    lineHeight: 1.75,
+                    color: COLORS.text,
+                    fontFamily: p.startsWith("npm ") ? MONO : undefined,
+                  }}
+                >
+                  <span style={{ color: o.highlight ? COLORS.ok : COLORS.muted, marginRight: 16 }}>
+                    {o.highlight ? "✓" : "•"}
+                  </span>
+                  {p}
+                </div>
+              </Appear>
+            ))}
+          </div>
+        </Appear>
+      ))}
+    </div>
+    <Appear delay={130}>
+      <div style={{ fontSize: 40, color: COLORS.heading }}>
+        先用 <span style={{ color: COLORS.accent, fontWeight: 700 }}>mock-sentry</span>{" "}
+        在本機驗證 SDK 與 breadcrumbs，需要完整功能時再換成正式自架。
+      </div>
+    </Appear>
+  </Scene>
+);
