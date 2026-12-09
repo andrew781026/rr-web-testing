@@ -1,0 +1,14 @@
+import express from 'express'
+
+const app = express()
+const PORT = Number(process.env.PORT) || 3001
+
+app.use(express.json())
+
+app.get('/api/health', (_req, res) => {
+  res.json({ ok: true })
+})
+
+app.listen(PORT, () => {
+  console.log(`mock-sentry server listening on http://localhost:${PORT}`)
+})
