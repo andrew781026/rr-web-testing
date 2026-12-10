@@ -4,7 +4,7 @@ import {
   COLS, ROWS, DELTAS, canMove, createInitialPieces, directionToCell, isSolved,
   type Direction, type Piece,
 } from './game/board'
-import { Sentry } from './sentry'
+import { Sentry, record } from './sentry'
 
 const pieces = ref<Piece[]>(createInitialPieces())
 const selectedId = ref<string | null>(null)
@@ -33,14 +33,14 @@ function snapshot() {
 function select(piece: Piece) {
   if (solved.value) return
   selectedId.value = piece.id
-  Sentry.addBreadcrumb({ category: 'game.select', message: `選取 ${piece.name}`, data: { piece: piece.id, x: piece.x, y: piece.y } })
+  record({ category: 'game.select', message: `選取 ${piece.name}`, data: { piece: piece.id, x: piece.x, y: piece.y } })
 }
 
 function move(dir: Direction) {
   const piece = selected.value
   if (!piece || solved.value) return
   if (!canMove(pieces.value, piece, dir)) {
-    Sentry.addBreadcrumb({ category: 'game.move', level: 'warning', message: `${piece.name} 無法往 ${dir} 移動`, data: { piece: piece.id, dir } })
+    record({ category: 'game.move', level: 'warning', message: `${piece.name} 無法往 ${dir} 移動`, data: { piece: piece.id, dir } })
     notice.value = `${piece.name} 無法往該方向移動`
     return
   }
@@ -50,7 +50,7 @@ function move(dir: Direction) {
   piece.y += dy
   moves.value++
   notice.value = ''
-  Sentry.addBreadcrumb({
+  record({
     category: 'game.move',
     message: `${piece.name} 往 ${dir} 移動`,
     data: { piece: piece.id, dir, from, to: { x: piece.x, y: piece.y }, moves: moves.value },
@@ -74,7 +74,7 @@ function reset() {
   moves.value = 0
   solved.value = false
   notice.value = ''
-  Sentry.addBreadcrumb({ category: 'game.reset', message: '重新開始' })
+  record({ category: 'game.reset', message: '重新開始' })
 }
 
 function reportState() {

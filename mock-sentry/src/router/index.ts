@@ -11,6 +11,7 @@ const router = createRouter({
     { path: '/issues/:id', name: 'issue', component: () => import('../views/IssueView.vue'), props: true },
     { path: '/replays', name: 'replays', component: () => import('../views/ReplaysView.vue') },
     { path: '/replays/:id', name: 'replay', component: () => import('../views/ReplayView.vue'), props: true },
+    { path: '/logs', name: 'logs', component: () => import('../views/LogsView.vue') },
     { path: '/vitals', name: 'vitals', component: () => import('../views/VitalsView.vue') },
   ],
 })

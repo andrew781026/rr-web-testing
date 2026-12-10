@@ -16,6 +16,7 @@ const tiles = computed(() => {
     { label: 'Issues', value: s.issueCount, to: '/issues' },
     { label: '錯誤', value: s.byLevel.error ?? 0, to: '/events' },
     { label: 'Session Replays', value: s.replayCount, to: '/replays' },
+    { label: '日誌', value: s.logCount, to: '/logs' },
     { label: 'Web Vitals 樣本', value: s.vitalSampleCount, to: '/vitals' },
   ]
 })
@@ -23,7 +24,10 @@ const tiles = computed(() => {
 
 <template>
   <main class="page">
-    <header class="page__header"><h1>儀表板</h1></header>
+    <header class="page__header">
+      <h1>儀表板</h1>
+      <div class="actions"><a class="button" href="/api/export" download>匯出全部資料</a></div>
+    </header>
 
     <p v-if="insights.error" class="error">{{ insights.error }}</p>
     <p v-else-if="!stats" class="muted">載入中…</p>

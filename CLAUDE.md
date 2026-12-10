@@ -7,14 +7,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 同一個 git repo 內有多個彼此獨立的 npm 專案（`.git` 與 `.gitignore` 位於根目錄；根目錄沒有 `package.json`，也沒有使用 workspace）。執行 npm 指令前一定要先 `cd` 進對應的專案，各專案有自己的 `node_modules`。
 
 - `rr-web/` — Nuxt 4 應用（Vue 3、Element Plus、Sentry、rrweb）。注意：它的 `package.json` `name` 仍是 `mock-sentry`（歷史遺留），請以資料夾名稱為準。
-- `mock-sentry/` — Vite + Vue 3（TS）前端搭配 Express 後端，使用 vue-router 與 Pinia。本機替代 Sentry 的服務：接收錯誤事件、Session Replay（rrweb）與 Web Vitals，並提供儀表板、Issue 分組、搜尋篩選與即時更新。
+- `mock-sentry/` — Vite + Vue 3（TS）前端搭配 Express 後端，使用 vue-router 與 Pinia。本機替代 Sentry 的服務：接收錯誤事件、Sentry Logs、Session Replay（rrweb）與 Web Vitals，並提供儀表板、Issue 分組、搜尋篩選、即時更新、資料持久化與 JSON 匯出。
 - `huarongdao/` — Vite + Vue 3（TS）華容道小遊戲，透過 `@sentry/vue` 把事件送到 mock-sentry，作為測試用的資料來源。
 - `e2e/` — Playwright 端對端測試，同時測試 huarongdao 與 mock-sentry。
 - `remotion/` — Remotion 4（React 19）影片專案，由 `create-video` 的 Hello World 範本建立。
 
 只有 `remotion/` 設定了 linter（`npm run lint`）；唯一的測試是 `e2e/` 的 Playwright 測試。
 
-GitHub Actions（`.github/workflows/ci.yml`）在 push 到 `main` 與 PR 時執行：建置 `mock-sentry`、`huarongdao`、`rr-web`，執行 `remotion` 的 lint，以及 `e2e/` 的 Playwright 測試（失敗時報告會上傳成 artifact `playwright-report`）。新增專案時記得一併加進 workflow。
+GitHub Actions（`.github/workflows/ci.yml`）在 push 到 `main` 與 PR 時執行：建置 `mock-sentry`、`huarongdao`、`rr-web`，執行 `remotion` 的 lint 與 bundle，以及 `e2e/` 的 Playwright 測試（失敗時報告會上傳成 artifact `playwright-report`）。新增專案時記得一併加進 workflow。
+
+合併到 `main` 且 CI 通過後，`.github/workflows/release.yml`（`workflow_run` 觸發）會把 `mock-sentry`、`huarongdao` 建成 Docker 映像推到 GHCR，用 `digitalocean/action-doctl` 安裝 doctl、依 `DROPLET_NAME` 查出 Droplet 的 IP（或直接用 `DROPLET_HOST`），透過 SSH 以 `deploy/docker-compose.yml` 部署到 DigitalOcean Droplet，在 CI 上 render 介紹影片，並建立 GitHub Release（標籤 `vYYYY.MM.DD.<執行編號>`，附 `mock-sentry-intro.mp4`）。需要的 Secrets 與 Droplet 設定寫在 `deploy/README.md`；沒設 Secrets 時只略過部署。
 
 ## 常用指令
 
@@ -51,13 +53,17 @@ cd remotion
 npm run dev          # Remotion Studio（預設埠號 3000，與 rr-web 相同，請避免同時啟動）
 npm run lint         # eslint src && tsc
 npm run build        # remotion bundle，輸出到 build/
-npm run narration    # 以 Windows 內建語音重新產生 AI 口播（可加 -- -Voice Zhiwei -Rate 1.0）
-npx remotion render MockSentryIntro out/mock-sentry-intro.mp4   # 輸出 mock-sentry 介紹影片（out/ 不進 git）
-npx remotion still MockSentryIntro out/f.png --frame=300 --scale=0.5   # 輸出單格畫面，檢查版面用
+npm run narration    # 依 SCRIPT.md 的口播稿重新產生 AI 口播（只重產有改動的場景；可加 -- --all、--only pain,replay、--voice <名稱>、--rate <數值>）
+npm run render       # 輸出 out/mock-sentry-intro.mp4（out/ 不進 git）
+npm run still -- --frame=300   # 輸出單格畫面 out/still.png（0.5 倍），檢查版面用
 ```
-- 唯一的 composition 是 `MockSentryIntro`（1920×1080、30fps、約 100 秒，含口播），在 `src/MockSentryIntro/`：`theme.ts` 定義配色與各場景長度（`SCENES` = 動畫所需最短長度與口播長度取大者，總長由此計算），`anim.tsx` 放共用動畫元件（`Scene`、`Appear`、`useEnter`），`scenes/` 每個檔案一個場景，`index.tsx` 用 `<Series>` 依序串接。
-- **AI 口播**：文字在 `narration/lines.json`；`npm run narration`（`scripts/narration.ps1`，只能在 Windows 執行）透過 WinRT 的 OneCore 語音產生 `public/narration/<場景>.wav`，並把各段秒數寫入 `src/MockSentryIntro/narration.json`。wav 與 json 都進 git，其他平台也能直接 render。修改口播文字後要重跑 `npm run narration`，場景長度會自動跟著變；`ScreensScene` 的三段截圖依比例分配場景長度。逐幕腳本與時間點整理在 `remotion/SCRIPT.md`，修改影片後請一併更新。
-- `public/screens/*.png` 是 mock-sentry 與華容道的真實截圖（1440×900，由 Playwright 擷取），`ScreensScene` 用 `staticFile()` 載入；mock-sentry 的頁面內容位於截圖 x = 158…1282，以 `crop` 放大顯示。介面改版後需重新擷取。
+- 唯一的 composition 是 `MockSentryIntro`（1920×1080、30fps、約 3 分 04 秒，含口播與字幕），在 `src/MockSentryIntro/`。以「使用者回報壞了、本機卻重現不了」的痛點故事開場，依序為 `pain`、`sentry`、`stack`、`breadcrumbs`、`replay`、`issue`、`screens`、`title`、`selfHost`、`flow`、`setup`、`outro` 十二幕：`sentry` 的四張卡片（例外與堆疊、Breadcrumbs、Session Replay、Issue 分組）各有一幕範例，第 2–7 幕只講 Sentry 的功能，`screens` 結尾才揭曉畫面其實跑在本機，接著片名揭示 mock-sentry。故事主線與各幕的承接句寫在 `remotion/SCRIPT.md`，調整順序或口播時請保持前後銜接。
+  - `theme.ts` 定義配色、場景順序（`SCENE_ORDER` = `BASE_SCENES` 的 key 順序）與各場景長度（`SCENES` = 動畫所需最短長度與口播長度取大者）；相鄰場景以 `TRANSITION`（15 格）交叉淡入淡出，`TOTAL_FRAMES` 已扣掉重疊。
+  - `anim.tsx` 放共用元件（`Scene`、`Appear`、`useEnter`、`Heading`、`Subtitle`、`ProgressBar`）；`index.tsx` 用 `@remotion/transitions` 的 `<TransitionSeries>` 串接 `scenes/` 的各幕，並在每幕疊上口播音檔與字幕。
+  - 字幕取自 `narration/lines.json`（由 `npm run narration` 從 SCRIPT.md 的口播稿產生）的文字，依句號／逗號切段、按字數分配口播時間；`Subtitle` 的 `WRITTEN` 表把口語寫法換回書面（如 `mock sentry` → `mock-sentry`）。
+  - 各幕元素的出現時間（`delay`）是對著口播調的，改口播文字後請用 `npm run still` 檢查畫面是否仍對得上。
+- **AI 口播**：文字寫在 `remotion/SCRIPT.md` 最後的「口播稿」段落（每幕一個 `### N. 標題（`key`）`），這是唯一的來源。`npm run narration`（`scripts/narration.mjs`）會把它寫進 `narration/lines.json`，檢查各幕表格的「口播」欄是否與口播稿一致（不一致只警告），再用系統內建語音為有改動的場景產生 `public/narration/<場景>.wav`，並把各段秒數寫入 `src/MockSentryIntro/narration.json`。macOS 使用 `say` + `afconvert`（預設 Meijia，`--rate` 為每分鐘字數，預設 190）；Windows 呼叫 `scripts/narration.ps1` 的 WinRT OneCore 語音（預設 Yating，`--rate` 0.5–6.0）；其他平台不支援。wav 與 json 都進 git，任何平台都能直接 render。修改口播文字後要重跑，場景長度會自動跟著變；`ScreensScene` 的四段截圖與揭曉段依 `share` 比例分配場景長度。`remotion/SCRIPT.md` 是給人看的逐幕腳本（每幕「畫面 ｜ 口播」對照表），不記錄程式參數與時間點；修改影片內容時請先改腳本，再依腳本更新程式。
+- `public/screens/*.png` 是華容道與 mock-sentry 的真實截圖（1440 寬，由 `e2e` 的 `npm run screens` 擷取），`ScreensScene` 與 `ReplayScene` 用 `staticFile()` 載入；mock-sentry 的頁面內容位於截圖 x = 158…1282，以 `crop` 放大顯示。介面改版後請重新擷取，並檢查裁切與捲動參數。
 
 ### e2e（Playwright）
 ```
@@ -68,8 +74,9 @@ npx playwright test tests/huarongdao.spec.ts       # 只跑單一檔案
 npx playwright test -g "解開華容道"                 # 依測試名稱篩選
 npm run test:ui                   # Playwright UI 模式
 npm run report                    # 開啟上次的 HTML 報告
+npm run screens                   # 重新擷取 remotion 影片用的截圖到 ../remotion/public/screens/
 ```
-本機已有在跑的 dev server 時會直接沿用（`reuseExistingServer`）。
+本機已有在跑的 dev server 時會直接沿用（`reuseExistingServer`）。`npm run screens` 使用 `playwright.screens.config.ts`（`testDir: ./capture`、viewport 1440×900），`npm test` 不會執行它。
 
 ## 架構
 
@@ -83,18 +90,19 @@ npm run report                    # 開啟上次的 HTML 報告
 - Express（`server/index.js`，ESM，埠號為 `PORT` 或預設 3001）提供 `/api` 底下的路由；開發時 `vite.config.ts` 會把 `/api` 代理到 Express，所以前端一律用相對路徑 `/api/...` 呼叫。
 - **Sentry 接收端**：`POST /api/:projectId/envelope`（與舊版 `/store`）接收 Sentry SDK 的資料，DSN 寫成 `http://<任意key>@localhost:3001/<projectId>` 即可。`server/envelope.js` 以 Buffer 解析 envelope（每個 item 保留原始 `body`，JSON 類型另外解析成 `payload`），`index.js` 依 item type 分派：
   - `event` → `server/events.js` 的 `toStoredEvent`：正規化 breadcrumbs、整理 stack trace（`exceptions`，最新的 frame 在前）、取出 `tags.replayId`，並計算 `issueId`（自訂 fingerprint，否則用「例外類型 + 最上層 in-app frame」，否則用把數字換成 `<n>` 的訊息，再取 sha1）。
+  - `log` → `server/logs.js`：`Sentry.logger.*` 送出的日誌（`{version:2, items:[...]}`，attribute 為 `{value,type}`，攤平成純值）；SDK v11 預設就會送，約每 5 秒或頁面隱藏時批次上傳。
   - `replay_event` / `replay_recording` → `server/replays.js`：recording 是 `{"segment_id":N}\n` 加上 zlib 壓縮（或純 JSON）的 rrweb 事件陣列；同一 replay 的片段依 `segment_id` 串接，時間戳一律換成毫秒（Sentry 的 custom 事件用秒）。
   - `transaction` 與 `span` → `server/vitals.js` 取出 Web Vitals。SDK v11 預設用 span streaming，送的是 `span` item（`{version:2, items:[...]}`，attribute 為 `{value,type}`），數值在 `browser.web_vital.<name>.value`；LCP/CLS/INP 是沒有 URL 的獨立 span，透過 `sentry.pageload.span_id` 對應回 pageload 的頁面。
-- 資料只存在記憶體（事件 200 筆、replay 50 個、vitals 樣本 1000 筆），伺服器重啟就會清空；`DELETE /api/events` 會一次清空全部。
-- 檢視 API：`/api/events`、`/api/events/:id`（含 breadcrumbs、exceptions、`replayAvailable`、原始 `raw`）、`/api/issues`、`/api/issues/:id`、`/api/replays`、`/api/replays/:id`（含 rrweb `events`）、`/api/vitals`（各頁 p75 與評等）、`/api/stats`（儀表板用）。`/api/stream` 是 Server-Sent Events，有新資料時推送 `{ kind: 'events' | 'replays' | 'vitals' | 'cleared' }`。
-- 前端：`src/router/index.ts`（history 模式）路由為 `/` 儀表板、`/events`、`/events/:id`、`/issues`、`/issues/:id`、`/replays`、`/replays/:id`、`/vitals`，頁面在 `src/views/`。setup 風格的 Pinia store 在 `src/stores/`（`events`、`issues`、`replays`、`insights`、`live`），共用的 fetch 與格式化函式在 `src/api.ts`。`live` store 連上 `/api/stream`，只重新抓取已載入過的列表。
+- 資料放在記憶體（事件 200 筆、日誌 1000 筆、replay 50 個、vitals 樣本 1000 筆），並由 `server/storage.js` 存成 `mock-sentry/.data/store.json`（已被 `.gitignore` 的 `.data` 忽略），伺服器重啟後自動載回。寫入有 1 秒 debounce，關閉時（SIGINT/SIGTERM，含 `node --watch` 重啟）會立即寫入。`MOCK_SENTRY_DATA_DIR` 可改存放位置，`MOCK_SENTRY_PERSIST=0` 可關閉持久化。`DELETE /api/events` 會一次清空全部，包含磁碟上的檔案。
+- 檢視 API：`/api/events`、`/api/events/:id`（含 breadcrumbs、exceptions、`replayAvailable`、原始 `raw`）、`/api/issues`、`/api/issues/:id`、`/api/replays`、`/api/replays/:id`（含 rrweb `events`）、`/api/vitals`（各頁 p75 與評等）、`/api/logs`、`/api/stats`（儀表板用）。匯出：`/api/export/events`（含原始 `raw`）、`/api/export/logs`、`/api/export`（全部，格式同磁碟快照），都以 `Content-Disposition: attachment` 回傳 JSON 檔。`/api/stream` 是 Server-Sent Events，有新資料時推送 `{ kind: 'events' | 'logs' | 'replays' | 'vitals' | 'cleared' }`。
+- 前端：`src/router/index.ts`（history 模式）路由為 `/` 儀表板、`/events`、`/events/:id`、`/issues`、`/issues/:id`、`/replays`、`/replays/:id`、`/logs`、`/vitals`，頁面在 `src/views/`。setup 風格的 Pinia store 在 `src/stores/`（`events`、`issues`、`replays`、`logs`、`insights`、`live`），共用的 fetch 與格式化函式在 `src/api.ts`。`live` store 連上 `/api/stream`，只重新抓取已載入過的列表。
 - `components/ReplayPlayer.vue` 用 `rrweb-player` 播放；SDK 的完整快照在 Vue 掛載前就拍下，所以播放器會先跳到第一次使用者互動前的畫面。`TimelineChart.vue` 是純 SVG 長條圖（顏色 `--chart-bar`）。
-- Express 目前不提供 `dist/` 靜態檔，也沒有 SPA fallback，尚未建立正式環境的部署方式。
+- 正式環境：`dist/` 存在時（`npm run build` 後）Express 會一併提供前端靜態檔，非 `/api/` 的 GET 都回傳 `index.html`（SPA fallback），所以前後端共用 3001 一個埠；`npm start` 啟動。`mock-sentry/Dockerfile` 以此打包，資料目錄是 volume `/data`。
 
 ### huarongdao
 - 遊戲邏輯是純函式，放在 `src/game/board.ts`（4×5 盤面、`canMove`、`isSolved`）；`src/App.vue` 負責畫面與操作。
-- `src/sentry.ts` 初始化 `@sentry/vue`，DSN 預設為 `http://public@localhost:3001/1`，可用 `VITE_SENTRY_DSN` 覆寫。另外啟用 `browserTracingIntegration`（Web Vitals）與 `replayIntegration`（不遮蔽文字），取樣率都是 1.0。
-- 自訂 breadcrumbs：`game.select`、`game.move`（無法移動時為 `warning`）、`game.reset`；過關與「回報目前狀態」會送 `captureMessage`，「送出測試錯誤」會丟出錯誤，由 Sentry 的 Vue errorHandler 捕捉。SDK 也會自動記錄 `ui.click`、`console` 等 breadcrumbs。
+- `src/sentry.ts` 初始化 `@sentry/vue`，DSN 依序取：執行期設定 `window.__HUARONGDAO_CONFIG__.sentryDsn`（`public/config.js`，Docker 映像啟動時由 `docker/entrypoint.sh` 依 `SENTRY_DSN` 環境變數改寫）、建置時的 `VITE_SENTRY_DSN`、預設 `http://public@localhost:3001/1`。`huarongdao/Dockerfile` 以 nginx 提供靜態檔。另外啟用 `browserTracingIntegration`（Web Vitals）與 `replayIntegration`（不遮蔽文字），取樣率都是 1.0。
+- 自訂 breadcrumbs：`game.select`、`game.move`（無法移動時為 `warning`）、`game.reset`，透過 `src/sentry.ts` 的 `record()` 記錄，同一筆也會以 `Sentry.logger.info/warn` 送成日誌（屬性含 `category` 與 data 欄位）。`throwTestError` 位於 `App.vue` 第 87 行，remotion 影片有引用這個行號，修改 `App.vue` 時請留意；過關與「回報目前狀態」會送 `captureMessage`，「送出測試錯誤」會丟出錯誤，由 Sentry 的 Vue errorHandler 捕捉。SDK 也會自動記錄 `ui.click`、`console` 等 breadcrumbs。
 - 可點擊元素都有 `data-sentry-id`（如 `piece-caocao`、`move-up`、`throw-test-error`），搭配 `breadcrumbsIntegration({ dom: { serializeAttribute: ['data-sentry-id'] } })`，讓 `ui.click` breadcrumb 帶出語意化 ID；mock-sentry 的 `BreadcrumbList.vue` 會取出被點擊元素的 ID 顯示為「點擊 move-up」。新增可點擊元素時請一併加上。棋子另有 `data-piece`，供 e2e 定位。
 
 ### e2e
@@ -105,7 +113,7 @@ npm run report                    # 開啟上次的 HTML 報告
 - 測試直接 import `huarongdao/src/game/board.ts` 的遊戲規則，`solve()` 用 BFS 求出最短解來實際破關；遊戲棋子以 `data-piece="<id>"` 定位。
 
 ## 環境注意事項
-- 開發機為 Windows。用預設設定透過 HTTPS `git push` 會遇到 SSL 憑證錯誤，請改用 `git -c http.sslBackend=schannel push`。
+- 開發機有 Windows 與 macOS。Windows 上用預設設定透過 HTTPS `git push` 會遇到 SSL 憑證錯誤，請改用 `git -c http.sslBackend=schannel push`。
 
 ## Agent 回覆語氣
 

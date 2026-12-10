@@ -23,6 +23,7 @@ export interface Stats {
   issueCount: number
   replayCount: number
   vitalSampleCount: number
+  logCount: number
   byLevel: Record<string, number>
   timeline: { minute: string; count: number }[]
   topIssues: Issue[]

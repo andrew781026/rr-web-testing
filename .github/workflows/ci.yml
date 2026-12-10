@@ -33,7 +33,7 @@ jobs:
       - run: npm run build
 
   lint-remotion:
-    name: Lint remotion
+    name: Lint & bundle remotion
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -47,6 +47,7 @@ jobs:
           cache-dependency-path: remotion/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npm run build
 
   e2e:
     name: E2E (Playwright)

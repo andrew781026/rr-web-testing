@@ -326,6 +326,15 @@ code {
   color: var(--text-h);
   cursor: pointer;
 }
+.actions a.button {
+  font: inherit;
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text-h);
+  text-decoration: none;
+}
 .actions button:disabled {
   opacity: 0.5;
   cursor: default;
@@ -387,6 +396,7 @@ code {
 .level--fatal {
   background: rgba(220, 38, 38, 0.15);
 }
+.level--warn,
 .level--warning {
   background: rgba(234, 179, 8, 0.2);
 }
@@ -675,4 +685,34 @@ code {
 }
 .vital-count {
   font-size: 12px;
+}
+
+/* ---- logs ---- */
+.logs-table .log-message {
+  color: var(--text-h);
+  word-break: break-word;
+}
+.log-attrs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.log-attrs code {
+  font-size: 12px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--code-bg);
+}
+.logs-table details summary {
+  font-size: 12px;
+  cursor: pointer;
+  opacity: 0.7;
+}
+.page__header .actions {
+  margin-left: auto;
+}
+.logs-table th,
+.logs-table td:not(:nth-child(3)) {
+  white-space: nowrap;
 }

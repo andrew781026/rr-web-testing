@@ -1,10 +1,14 @@
 {
-    "sentry":  12.598,
-    "selfHost":  16.699,
-    "title":  4.025,
-    "flow":  15.459,
-    "breadcrumbs":  11.856,
-    "screens":  12.084,
-    "setup":  7.148,
-    "outro":  10.31
+  "pain": 17.772,
+  "sentry": 20.957,
+  "stack": 16.101,
+  "breadcrumbs": 11.873,
+  "replay": 12.257,
+  "issue": 14.532,
+  "screens": 18.597,
+  "title": 3.975,
+  "selfHost": 17.4,
+  "flow": 19.218,
+  "setup": 7.4,
+  "outro": 14.266
 }

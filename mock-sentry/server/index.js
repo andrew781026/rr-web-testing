@@ -1,7 +1,12 @@
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import express from 'express'
 import { parseEnvelope } from './envelope.js'
 import { summarizeEvent, toStoredEvent } from './events.js'
+import { toStoredLogs } from './logs.js'
 import { applyReplayEvent, createReplay, decodeRecording, replayEvents, summarizeReplay } from './replays.js'
+import { createStorage } from './storage.js'
 import { pageHintFromSpan, samplesFromSpan, samplesFromTransaction, summarizeVitals, VITALS } from './vitals.js'
 
 const app = express()
@@ -9,8 +14,9 @@ const PORT = Number(process.env.PORT) || 3001
 const MAX_EVENTS = 200
 const MAX_REPLAYS = 50
 const MAX_VITAL_SAMPLES = 1000
+const MAX_LOGS = 1000
 
-// ---- In-memory store (cleared on restart) ----
+// ---- In-memory store, persisted to disk (see storage.js) ----
 
 /** Error / message events, newest first. */
 const events = []
@@ -20,12 +26,52 @@ const replays = new Map()
 const vitalSamples = []
 /** pageload span id → page path, for vitals reported on standalone spans. */
 const segmentPages = new Map()
+/** Logs sent with `Sentry.logger.*`, newest first. */
+const logs = []
+
+const storage = createStorage({
+  dir: process.env.MOCK_SENTRY_DATA_DIR || fileURLToPath(new URL('../.data', import.meta.url)),
+  enabled: !['0', 'false', 'off'].includes(String(process.env.MOCK_SENTRY_PERSIST ?? '').toLowerCase()),
+})
+
+/** Everything in the store as plain JSON (replay segments are a Map). */
+function snapshot() {
+  return {
+    version: 1,
+    savedAt: new Date().toISOString(),
+    events,
+    logs,
+    replays: [...replays.values()].map((r) => ({ ...r, segments: [...r.segments] })),
+    vitalSamples,
+    segmentPages: [...segmentPages],
+  }
+}
+
+function restore(data) {
+  events.push(...(data.events ?? []))
+  logs.push(...(data.logs ?? []))
+  for (const r of data.replays ?? []) replays.set(r.id, { ...r, segments: new Map(r.segments) })
+  vitalSamples.push(...(data.vitalSamples ?? []))
+  for (const [k, v] of data.segmentPages ?? []) segmentPages.set(k, v)
+}
+
+const saved = storage.load()
+if (saved) restore(saved)
+
+/** Persist on shutdown, including `node --watch` restarts. */
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, () => {
+    storage.flush()
+    process.exit(0)
+  })
+}
 
 // ---- Live updates (Server-Sent Events) ----
 
 const clients = new Set()
 
 function notify(kind) {
+  if (kind !== 'cleared') storage.save(snapshot)
   const message = `data: ${JSON.stringify({ kind, at: new Date().toISOString() })}\n\n`
   for (const res of clients) res.write(message)
 }
@@ -45,6 +91,11 @@ function getOrCreateReplay(projectId, replayEvent) {
     if (replays.size > MAX_REPLAYS) replays.delete(replays.keys().next().value)
   }
   return replay
+}
+
+function saveLogs(newLogs) {
+  logs.unshift(...newLogs)
+  logs.length = Math.min(logs.length, MAX_LOGS)
 }
 
 function saveVitals(samples) {
@@ -99,6 +150,14 @@ app.post('/api/:projectId/envelope', rawBody, (req, res) => {
           if (samples.length) {
             saveVitals(samples)
             changed.add('vitals')
+          }
+          break
+        }
+        case 'log': {
+          const stored = toStoredLogs(projectId, item.payload)
+          if (stored.length) {
+            saveLogs(stored)
+            changed.add('logs')
           }
           break
         }
@@ -222,6 +281,24 @@ app.get('/api/vitals', (_req, res) => {
   })
 })
 
+app.get('/api/logs', (_req, res) => {
+  res.json(logs)
+})
+
+// ---- Export: download as JSON files ----
+
+function sendDownload(res, name, data) {
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+  res.set('Content-Disposition', `attachment; filename="mock-sentry-${name}-${stamp}.json"`)
+  res.type('application/json').send(JSON.stringify(data, null, 2))
+}
+
+/** Full events, including the raw payload the SDK sent. */
+app.get('/api/export/events', (_req, res) => sendDownload(res, 'events', events))
+app.get('/api/export/logs', (_req, res) => sendDownload(res, 'logs', logs))
+/** Everything in the store (the same shape as the on-disk snapshot). */
+app.get('/api/export', (_req, res) => sendDownload(res, 'all', snapshot()))
+
 app.get('/api/stats', (_req, res) => {
   const byLevel = {}
   for (const e of events) byLevel[e.level] = (byLevel[e.level] ?? 0) + 1
@@ -244,6 +321,7 @@ app.get('/api/stats', (_req, res) => {
     issueCount: buildIssues().length,
     replayCount: replays.size,
     vitalSampleCount: vitalSamples.length,
+    logCount: logs.length,
     byLevel,
     timeline,
     topIssues: buildIssues()
@@ -252,16 +330,36 @@ app.get('/api/stats', (_req, res) => {
   })
 })
 
-/** Clears everything: events, replays and Web Vitals. */
+/** Clears everything: events, logs, replays and Web Vitals, on disk too. */
 app.delete('/api/events', (_req, res) => {
   events.length = 0
+  logs.length = 0
   replays.clear()
   vitalSamples.length = 0
   segmentPages.clear()
+  storage.clear()
   notify('cleared')
   res.sendStatus(204)
 })
 
+// ---- Production: serve the built viewer (npm run build → dist/) with an SPA fallback ----
+
+const distDir = fileURLToPath(new URL('../dist', import.meta.url))
+if (existsSync(join(distDir, 'index.html'))) {
+  app.use(express.static(distDir))
+  // client-side routes (/events/:id, /logs, …) all load index.html
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' || req.path.startsWith('/api/')) return next()
+    res.sendFile(join(distDir, 'index.html'))
+  })
+}
+
 app.listen(PORT, () => {
   console.log(`mock-sentry server listening on http://localhost:${PORT}`)
+  console.log(
+    storage.enabled
+      ? `[mock-sentry] data is saved to ${storage.file}` +
+          (saved ? ` (restored ${events.length} events, ${logs.length} logs, ${replays.size} replays)` : '')
+      : '[mock-sentry] persistence is off (MOCK_SENTRY_PERSIST=0): data lives in memory only',
+  )
 })

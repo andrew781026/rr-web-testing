@@ -10,6 +10,7 @@ const LINKS = [
   { to: '/events', label: '事件' },
   { to: '/issues', label: 'Issues' },
   { to: '/replays', label: 'Replays' },
+  { to: '/logs', label: '日誌' },
   { to: '/vitals', label: 'Web Vitals' },
 ]
 </script>
