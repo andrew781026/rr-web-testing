@@ -1,8 +1,16 @@
 import * as Sentry from '@sentry/vue'
 import type { App } from 'vue'
 
-/** 預設送到本機的 mock-sentry；可用 VITE_SENTRY_DSN 覆寫。 */
-const DSN = import.meta.env.VITE_SENTRY_DSN ?? 'http://public@localhost:3001/1'
+declare global {
+  interface Window {
+    /** 由 public/config.js 提供；Docker 映像啟動時依 SENTRY_DSN 環境變數產生 */
+    __HUARONGDAO_CONFIG__?: { sentryDsn?: string }
+  }
+}
+
+/** DSN 依序取：執行期設定（Docker 的 SENTRY_DSN）> 建置時的 VITE_SENTRY_DSN > 本機的 mock-sentry。 */
+const DSN =
+  window.__HUARONGDAO_CONFIG__?.sentryDsn || import.meta.env.VITE_SENTRY_DSN || 'http://public@localhost:3001/1'
 
 export function initSentry(app: App) {
   Sentry.init({

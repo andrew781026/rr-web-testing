@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import express from 'express'
 import { parseEnvelope } from './envelope.js'
@@ -339,6 +341,18 @@ app.delete('/api/events', (_req, res) => {
   notify('cleared')
   res.sendStatus(204)
 })
+
+// ---- Production: serve the built viewer (npm run build → dist/) with an SPA fallback ----
+
+const distDir = fileURLToPath(new URL('../dist', import.meta.url))
+if (existsSync(join(distDir, 'index.html'))) {
+  app.use(express.static(distDir))
+  // client-side routes (/events/:id, /logs, …) all load index.html
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' || req.path.startsWith('/api/')) return next()
+    res.sendFile(join(distDir, 'index.html'))
+  })
+}
 
 app.listen(PORT, () => {
   console.log(`mock-sentry server listening on http://localhost:${PORT}`)

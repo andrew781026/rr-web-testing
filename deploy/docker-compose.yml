@@ -1,0 +1,25 @@
+# Runs on the DigitalOcean Droplet. The release workflow copies this file to
+# ~/rr-web-testing/ and writes the .env next to it (IMAGE_PREFIX, TAG, HUARONGDAO_SENTRY_DSN, ports).
+services:
+  mock-sentry:
+    image: ${IMAGE_PREFIX}/mock-sentry:${TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "${MOCK_SENTRY_PORT:-3001}:3001"
+    volumes:
+      # persisted events, logs, replays and Web Vitals (survive restarts and redeploys)
+      - mock-sentry-data:/data
+
+  huarongdao:
+    image: ${IMAGE_PREFIX}/huarongdao:${TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "${HUARONGDAO_PORT:-8080}:80"
+    environment:
+      # the game's Sentry SDK reports to the mock-sentry above, as seen from the player's browser
+      SENTRY_DSN: ${HUARONGDAO_SENTRY_DSN}
+    depends_on:
+      - mock-sentry
+
+volumes:
+  mock-sentry-data:

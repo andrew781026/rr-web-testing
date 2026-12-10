@@ -1,0 +1,183 @@
+name: Release
+
+# After CI passes on main: build and push Docker images, deploy them to the
+# DigitalOcean Droplet, render the intro video, and publish a GitHub Release.
+#
+# Repository secrets (Settings → Secrets and variables → Actions):
+#   DROPLET_HOST      Droplet IP or hostname
+#   DROPLET_USER      SSH user (in the docker group)
+#   DROPLET_SSH_KEY   private key whose public key is in that user's ~/.ssh/authorized_keys
+# Optional repository variables:
+#   MOCK_SENTRY_PORT (default 3001), HUARONGDAO_PORT (default 8080)
+# Without the secrets the deploy step is skipped; images and the release are still made.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+jobs:
+  images:
+    name: Image ${{ matrix.project }}
+    # only for CI runs that passed on a push to main (not PRs)
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        project: [mock-sentry, huarongdao]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+      - run: echo "IMAGE_PREFIX=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.project }}
+          push: true
+          tags: |
+            ${{ env.IMAGE_PREFIX }}/${{ matrix.project }}:${{ env.SHA }}
+            ${{ env.IMAGE_PREFIX }}/${{ matrix.project }}:latest
+          cache-from: type=gha,scope=${{ matrix.project }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.project }}
+
+  deploy:
+    name: Deploy to DigitalOcean
+    needs: images
+    runs-on: ubuntu-latest
+    outputs:
+      deployed: ${{ steps.check.outputs.deployed }}
+    env:
+      DROPLET_HOST: ${{ secrets.DROPLET_HOST }}
+      DROPLET_USER: ${{ secrets.DROPLET_USER }}
+      DROPLET_SSH_KEY: ${{ secrets.DROPLET_SSH_KEY }}
+      MOCK_SENTRY_PORT: ${{ vars.MOCK_SENTRY_PORT || '3001' }}
+      HUARONGDAO_PORT: ${{ vars.HUARONGDAO_PORT || '8080' }}
+    steps:
+      - id: check
+        run: |
+          if [ -z "$DROPLET_HOST" ] || [ -z "$DROPLET_USER" ] || [ -z "$DROPLET_SSH_KEY" ]; then
+            echo "::warning::DROPLET_HOST / DROPLET_USER / DROPLET_SSH_KEY not set; skipping deploy"
+            echo "deployed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "deployed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.check.outputs.deployed == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+      - if: steps.check.outputs.deployed == 'true'
+        name: Set up SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DROPLET_SSH_KEY" > ~/.ssh/droplet
+          chmod 600 ~/.ssh/droplet
+          ssh-keyscan -H "$DROPLET_HOST" >> ~/.ssh/known_hosts
+      - if: steps.check.outputs.deployed == 'true'
+        name: Copy compose file and start the new images
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          IMAGE_PREFIX="ghcr.io/${GITHUB_REPOSITORY,,}"
+          TARGET="$DROPLET_USER@$DROPLET_HOST"
+          SSH="ssh -i $HOME/.ssh/droplet $TARGET"
+          $SSH 'mkdir -p ~/rr-web-testing'
+          scp -i ~/.ssh/droplet deploy/docker-compose.yml "$TARGET:~/rr-web-testing/docker-compose.yml"
+          $SSH "cat > ~/rr-web-testing/.env" <<ENV
+          IMAGE_PREFIX=$IMAGE_PREFIX
+          TAG=$SHA
+          MOCK_SENTRY_PORT=$MOCK_SENTRY_PORT
+          HUARONGDAO_PORT=$HUARONGDAO_PORT
+          HUARONGDAO_SENTRY_DSN=http://public@$DROPLET_HOST:$MOCK_SENTRY_PORT/1
+          ENV
+          # the job's token can pull the (possibly private) images; log out afterwards
+          echo "$GHCR_TOKEN" | $SSH "docker login ghcr.io -u '${{ github.actor }}' --password-stdin"
+          $SSH 'cd ~/rr-web-testing && docker compose pull && docker compose up -d --remove-orphans && docker image prune -f; docker logout ghcr.io'
+      - if: steps.check.outputs.deployed == 'true'
+        name: Smoke test
+        run: |
+          for i in $(seq 1 30); do
+            curl -fsS "http://$DROPLET_HOST:$MOCK_SENTRY_PORT/api/health" && curl -fsS -o /dev/null "http://$DROPLET_HOST:$HUARONGDAO_PORT/" && exit 0
+            sleep 2
+          done
+          echo "::error::the deployed services did not respond"
+          exit 1
+
+  video:
+    name: Render intro video
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: remotion
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: remotion/package-lock.json
+      # Chinese and emoji glyphs for the video's text
+      - run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk fonts-noto-color-emoji
+      - run: npm ci
+      - run: npm run render
+      - uses: actions/upload-artifact@v4
+        with:
+          name: intro-video
+          path: remotion/out/mock-sentry-intro.mp4
+          retention-days: 7
+
+  release:
+    name: GitHub Release
+    needs: [deploy, video]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: intro-video
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DEPLOYED: ${{ needs.deploy.outputs.deployed }}
+          DROPLET_HOST: ${{ secrets.DROPLET_HOST }}
+          MOCK_SENTRY_PORT: ${{ vars.MOCK_SENTRY_PORT || '3001' }}
+          HUARONGDAO_PORT: ${{ vars.HUARONGDAO_PORT || '8080' }}
+        run: |
+          TAG="v$(date -u +%Y.%m.%d).${{ github.run_number }}"
+          IMAGE_PREFIX="ghcr.io/${GITHUB_REPOSITORY,,}"
+          {
+            echo "## Docker images"
+            echo "- \`$IMAGE_PREFIX/mock-sentry:$SHA\`"
+            echo "- \`$IMAGE_PREFIX/huarongdao:$SHA\`"
+            echo
+            if [ "$DEPLOYED" = "true" ]; then
+              echo "Deployed to the DigitalOcean Droplet: mock-sentry on port $MOCK_SENTRY_PORT, huarongdao on port $HUARONGDAO_PORT."
+            else
+              echo "Not deployed (Droplet secrets are not set)."
+            fi
+            echo
+            echo "The intro video is attached as \`mock-sentry-intro.mp4\`."
+          } > notes.md
+          gh release create "$TAG" mock-sentry-intro.mp4 \
+            --repo "$GITHUB_REPOSITORY" --target "$SHA" \
+            --title "$TAG" --notes-file notes.md --generate-notes

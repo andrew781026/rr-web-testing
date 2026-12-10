@@ -16,6 +16,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 GitHub Actions（`.github/workflows/ci.yml`）在 push 到 `main` 與 PR 時執行：建置 `mock-sentry`、`huarongdao`、`rr-web`，執行 `remotion` 的 lint 與 bundle，以及 `e2e/` 的 Playwright 測試（失敗時報告會上傳成 artifact `playwright-report`）。新增專案時記得一併加進 workflow。
 
+合併到 `main` 且 CI 通過後，`.github/workflows/release.yml`（`workflow_run` 觸發）會把 `mock-sentry`、`huarongdao` 建成 Docker 映像推到 GHCR，透過 SSH 以 `deploy/docker-compose.yml` 部署到 DigitalOcean Droplet，在 CI 上 render 介紹影片，並建立 GitHub Release（標籤 `vYYYY.MM.DD.<執行編號>`，附 `mock-sentry-intro.mp4`）。需要的 Secrets 與 Droplet 設定寫在 `deploy/README.md`；沒設 Secrets 時只略過部署。
+
 ## 常用指令
 
 ### rr-web（Nuxt）
@@ -95,11 +97,11 @@ npm run screens                   # 重新擷取 remotion 影片用的截圖到 
 - 檢視 API：`/api/events`、`/api/events/:id`（含 breadcrumbs、exceptions、`replayAvailable`、原始 `raw`）、`/api/issues`、`/api/issues/:id`、`/api/replays`、`/api/replays/:id`（含 rrweb `events`）、`/api/vitals`（各頁 p75 與評等）、`/api/logs`、`/api/stats`（儀表板用）。匯出：`/api/export/events`（含原始 `raw`）、`/api/export/logs`、`/api/export`（全部，格式同磁碟快照），都以 `Content-Disposition: attachment` 回傳 JSON 檔。`/api/stream` 是 Server-Sent Events，有新資料時推送 `{ kind: 'events' | 'logs' | 'replays' | 'vitals' | 'cleared' }`。
 - 前端：`src/router/index.ts`（history 模式）路由為 `/` 儀表板、`/events`、`/events/:id`、`/issues`、`/issues/:id`、`/replays`、`/replays/:id`、`/logs`、`/vitals`，頁面在 `src/views/`。setup 風格的 Pinia store 在 `src/stores/`（`events`、`issues`、`replays`、`logs`、`insights`、`live`），共用的 fetch 與格式化函式在 `src/api.ts`。`live` store 連上 `/api/stream`，只重新抓取已載入過的列表。
 - `components/ReplayPlayer.vue` 用 `rrweb-player` 播放；SDK 的完整快照在 Vue 掛載前就拍下，所以播放器會先跳到第一次使用者互動前的畫面。`TimelineChart.vue` 是純 SVG 長條圖（顏色 `--chart-bar`）。
-- Express 目前不提供 `dist/` 靜態檔，也沒有 SPA fallback，尚未建立正式環境的部署方式。
+- 正式環境：`dist/` 存在時（`npm run build` 後）Express 會一併提供前端靜態檔，非 `/api/` 的 GET 都回傳 `index.html`（SPA fallback），所以前後端共用 3001 一個埠；`npm start` 啟動。`mock-sentry/Dockerfile` 以此打包，資料目錄是 volume `/data`。
 
 ### huarongdao
 - 遊戲邏輯是純函式，放在 `src/game/board.ts`（4×5 盤面、`canMove`、`isSolved`）；`src/App.vue` 負責畫面與操作。
-- `src/sentry.ts` 初始化 `@sentry/vue`，DSN 預設為 `http://public@localhost:3001/1`，可用 `VITE_SENTRY_DSN` 覆寫。另外啟用 `browserTracingIntegration`（Web Vitals）與 `replayIntegration`（不遮蔽文字），取樣率都是 1.0。
+- `src/sentry.ts` 初始化 `@sentry/vue`，DSN 依序取：執行期設定 `window.__HUARONGDAO_CONFIG__.sentryDsn`（`public/config.js`，Docker 映像啟動時由 `docker/entrypoint.sh` 依 `SENTRY_DSN` 環境變數改寫）、建置時的 `VITE_SENTRY_DSN`、預設 `http://public@localhost:3001/1`。`huarongdao/Dockerfile` 以 nginx 提供靜態檔。另外啟用 `browserTracingIntegration`（Web Vitals）與 `replayIntegration`（不遮蔽文字），取樣率都是 1.0。
 - 自訂 breadcrumbs：`game.select`、`game.move`（無法移動時為 `warning`）、`game.reset`，透過 `src/sentry.ts` 的 `record()` 記錄，同一筆也會以 `Sentry.logger.info/warn` 送成日誌（屬性含 `category` 與 data 欄位）。`throwTestError` 位於 `App.vue` 第 87 行，remotion 影片有引用這個行號，修改 `App.vue` 時請留意；過關與「回報目前狀態」會送 `captureMessage`，「送出測試錯誤」會丟出錯誤，由 Sentry 的 Vue errorHandler 捕捉。SDK 也會自動記錄 `ui.click`、`console` 等 breadcrumbs。
 - 可點擊元素都有 `data-sentry-id`（如 `piece-caocao`、`move-up`、`throw-test-error`），搭配 `breadcrumbsIntegration({ dom: { serializeAttribute: ['data-sentry-id'] } })`，讓 `ui.click` breadcrumb 帶出語意化 ID；mock-sentry 的 `BreadcrumbList.vue` 會取出被點擊元素的 ID 顯示為「點擊 move-up」。新增可點擊元素時請一併加上。棋子另有 `data-piece`，供 e2e 定位。
 
