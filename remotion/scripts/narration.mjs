@@ -1,13 +1,16 @@
 // Generates the AI voice-over with the OS's built-in speech voices (no network, no extra packages).
-//   narration/lines.json                 scene key -> narration text (edit this)
+//   SCRIPT.md, section "## 口播稿"         narration text per scene (edit this)
+//   narration/lines.json                 scene key -> text, extracted from SCRIPT.md (used for subtitles)
 //   public/narration/<scene>.wav         generated audio
 //   src/MockSentryIntro/narration.json   generated durations; scene lengths stretch to fit them
 //
-// Usage: npm run narration [-- --voice <name> --rate <n> --only pain,replay]
+// Usage: npm run narration [-- --voice <name> --rate <n> --only pain,replay --all]
+//   By default only scenes whose text changed (or whose wav is missing) are synthesized;
+//   --all regenerates every scene, --only picks scenes explicitly.
 //   macOS:   `say` + `afconvert`. Default voice Meijia (zh_TW); rate in words per minute (default 190).
 //   Windows: scripts/narration.ps1 (OneCore). Default voice Yating; rate 0.5–6.0 (default 1.15).
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,19 +20,67 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = join(root, "public/narration");
 const durationsFile = join(root, "src/MockSentryIntro/narration.json");
 
+const linesFile = join(root, "narration/lines.json");
+
 const { values: args } = parseArgs({
-  options: { voice: { type: "string" }, rate: { type: "string" }, only: { type: "string" } },
+  options: {
+    voice: { type: "string" },
+    rate: { type: "string" },
+    only: { type: "string" },
+    all: { type: "boolean" },
+  },
 });
 
-const lines = JSON.parse(readFileSync(join(root, "narration/lines.json"), "utf8"));
+/**
+ * Reads SCRIPT.md: the "## 口播稿" section has one "### N. title（`key`）" heading per scene followed by
+ * its narration. Each scene's table above ("| 畫面 | 口播 |") should split the same text by shot;
+ * a mismatch only warns, since the 口播稿 is what gets spoken.
+ */
+const readScript = () => {
+  const md = readFileSync(join(root, "SCRIPT.md"), "utf8");
+  const [body, script] = md.split(/^## 口播稿\s*$/m);
+  if (!script) throw new Error('SCRIPT.md has no "## 口播稿" section');
+  const lines = {};
+  for (const [, key, text] of script.matchAll(/^### .*（`(\w+)`）\s*$([\s\S]*?)(?=^### |(?![\s\S]))/gm)) {
+    lines[key] = text.trim().split(/\s*\n\s*/).join("");
+  }
+  if (!Object.keys(lines).length) throw new Error("No scenes found under 口播稿 in SCRIPT.md");
+
+  // per-scene tables, in the same order as the 口播稿
+  const sections = body.split(/^## \d+\. /m).slice(1);
+  Object.keys(lines).forEach((key, i) => {
+    const cells = [...(sections[i] ?? "").matchAll(/^\|(.*)\|(.*)\|\s*$/gm)]
+      .map((m) => m[2].trim())
+      .filter((c) => c !== "口播" && !/^-+$/.test(c));
+    const joined = cells.join("");
+    if (joined !== lines[key]) {
+      console.warn(`⚠ ${key}: the 口播 column of scene ${i + 1}'s table differs from its 口播稿`);
+    }
+  });
+  return lines;
+};
+
+const lines = readScript();
+const previous = existsSync(linesFile) ? JSON.parse(readFileSync(linesFile, "utf8")) : {};
+writeFileSync(linesFile, JSON.stringify(lines, null, 2) + "\n");
+
 const only = args.only?.split(",").map((s) => s.trim());
 for (const key of only ?? []) {
   if (!(key in lines)) throw new Error(`Unknown scene "${key}" in --only`);
 }
-const keys = Object.keys(lines).filter((k) => !only || only.includes(k));
 mkdirSync(outDir, { recursive: true });
+const keys = Object.keys(lines).filter((k) =>
+  only
+    ? only.includes(k)
+    : args.all || lines[k] !== previous[k] || !existsSync(join(outDir, `${k}.wav`)),
+);
+if (!keys.length) {
+  console.log("Narration is up to date (use --all to regenerate everything).");
+}
 
-if (process.platform === "darwin") {
+if (!keys.length) {
+  // nothing to synthesize
+} else if (process.platform === "darwin") {
   const voice = args.voice ?? "Meijia";
   const rate = args.rate ?? "190";
   const tmp = mkdtempSync(join(tmpdir(), "narration-"));

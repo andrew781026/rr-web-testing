@@ -191,10 +191,10 @@ const BrowserShot: React.FC<{ shot: Shot; index: number; count: number }> = ({
 
 const SHOTS: Shot[] = [
   {
-    share: 183,
+    share: 139,
     src: "screens/game-played.png",
     url: "http://localhost:5174",
-    name: "華容道（內建 Sentry SDK）",
+    name: "華容道（測試用的示範專案）",
     focus: { x: 778, y: 634, w: 124, h: 30 },
   },
   {
@@ -208,7 +208,7 @@ const SHOTS: Shot[] = [
     focus: { x: 190, y: 537, w: 1060, h: 186 },
   },
   {
-    share: 66,
+    share: 67,
     src: "screens/issues.png",
     url: "http://localhost:5173/issues",
     name: "Issues",
@@ -226,15 +226,6 @@ const SHOTS: Shot[] = [
     cropTop: MOCK_SENTRY_NAV,
     scroll: 300,
     focus: { x: 190, y: 464, w: 1060, h: 127 },
-  },
-  {
-    share: 100,
-    src: "screens/vitals.png",
-    url: "http://localhost:5173/vitals",
-    name: "Web Vitals",
-    crop: MOCK_SENTRY_COLUMN,
-    cropTop: MOCK_SENTRY_NAV,
-    focus: { x: 190, y: 205, w: 1060, h: 93 },
   },
 ];
 

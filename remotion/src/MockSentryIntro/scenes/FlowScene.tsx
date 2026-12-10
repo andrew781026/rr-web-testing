@@ -124,9 +124,9 @@ export const FlowScene: React.FC = () => (
       <Box
         title="mock-sentry"
         lines={[
-          "Express :3001",
-          "POST /api/:id/envelope",
-          "event · replay · span",
+          "Express 接收端",
+          "解析錯誤 · replay",
+          "解析效能資料",
         ]}
         highlight
         delay={165}
@@ -140,7 +140,7 @@ export const FlowScene: React.FC = () => (
     </div>
     <Appear delay={480}>
       <div style={{ fontSize: 36, color: COLORS.muted }}>
-        資料只存在記憶體，重啟即清空；有新資料時透過 SSE 即時更新畫面。
+        資料只存在記憶體，重啟即清空；有新資料時即時更新畫面。
       </div>
     </Appear>
   </Scene>

@@ -51,16 +51,16 @@ cd remotion
 npm run dev          # Remotion Studio（預設埠號 3000，與 rr-web 相同，請避免同時啟動）
 npm run lint         # eslint src && tsc
 npm run build        # remotion bundle，輸出到 build/
-npm run narration    # 以系統內建語音重新產生 AI 口播（macOS / Windows；可加 -- --voice <名稱> --rate <數值> --only pain,replay）
+npm run narration    # 依 SCRIPT.md 的口播稿重新產生 AI 口播（只重產有改動的場景；可加 -- --all、--only pain,replay、--voice <名稱>、--rate <數值>）
 npm run render       # 輸出 out/mock-sentry-intro.mp4（out/ 不進 git）
 npm run still -- --frame=300   # 輸出單格畫面 out/still.png（0.5 倍），檢查版面用
 ```
-- 唯一的 composition 是 `MockSentryIntro`（1920×1080、30fps、約 3 分 09 秒，含口播與字幕），在 `src/MockSentryIntro/`。以「使用者回報壞了、本機卻重現不了」的痛點故事開場，依序為 `pain`、`sentry`、`stack`、`breadcrumbs`、`replay`、`issue`、`screens`、`title`、`selfHost`、`flow`、`setup`、`outro` 十二幕：`sentry` 的四張卡片（例外與堆疊、Breadcrumbs、Session Replay、Issue 分組）各有一幕範例，第 2–7 幕只講 Sentry 的功能，`screens` 結尾才揭曉畫面其實跑在本機，接著片名揭示 mock-sentry。故事主線與各幕的承接句寫在 `remotion/SCRIPT.md`，調整順序或口播時請保持前後銜接。
+- 唯一的 composition 是 `MockSentryIntro`（1920×1080、30fps、約 3 分 04 秒，含口播與字幕），在 `src/MockSentryIntro/`。以「使用者回報壞了、本機卻重現不了」的痛點故事開場，依序為 `pain`、`sentry`、`stack`、`breadcrumbs`、`replay`、`issue`、`screens`、`title`、`selfHost`、`flow`、`setup`、`outro` 十二幕：`sentry` 的四張卡片（例外與堆疊、Breadcrumbs、Session Replay、Issue 分組）各有一幕範例，第 2–7 幕只講 Sentry 的功能，`screens` 結尾才揭曉畫面其實跑在本機，接著片名揭示 mock-sentry。故事主線與各幕的承接句寫在 `remotion/SCRIPT.md`，調整順序或口播時請保持前後銜接。
   - `theme.ts` 定義配色、場景順序（`SCENE_ORDER` = `BASE_SCENES` 的 key 順序）與各場景長度（`SCENES` = 動畫所需最短長度與口播長度取大者）；相鄰場景以 `TRANSITION`（15 格）交叉淡入淡出，`TOTAL_FRAMES` 已扣掉重疊。
   - `anim.tsx` 放共用元件（`Scene`、`Appear`、`useEnter`、`Heading`、`Subtitle`、`ProgressBar`）；`index.tsx` 用 `@remotion/transitions` 的 `<TransitionSeries>` 串接 `scenes/` 的各幕，並在每幕疊上口播音檔與字幕。
-  - 字幕直接取 `narration/lines.json` 的文字，依句號／逗號切段、按字數分配口播時間；`Subtitle` 的 `WRITTEN` 表把口語寫法換回書面（如 `mock sentry` → `mock-sentry`）。
+  - 字幕取自 `narration/lines.json`（由 `npm run narration` 從 SCRIPT.md 的口播稿產生）的文字，依句號／逗號切段、按字數分配口播時間；`Subtitle` 的 `WRITTEN` 表把口語寫法換回書面（如 `mock sentry` → `mock-sentry`）。
   - 各幕元素的出現時間（`delay`）是對著口播調的，改口播文字後請用 `npm run still` 檢查畫面是否仍對得上。
-- **AI 口播**：文字在 `narration/lines.json`；`npm run narration`（`scripts/narration.mjs`）用系統內建語音產生 `public/narration/<場景>.wav`，並把各段秒數寫入 `src/MockSentryIntro/narration.json`。macOS 使用 `say` + `afconvert`（預設 Meijia，`--rate` 為每分鐘字數，預設 190）；Windows 呼叫 `scripts/narration.ps1` 的 WinRT OneCore 語音（預設 Yating，`--rate` 0.5–6.0）；其他平台不支援。wav 與 json 都進 git，任何平台都能直接 render。修改口播文字後要重跑，場景長度會自動跟著變；`ScreensScene` 的五段截圖依 `share` 比例分配場景長度。逐幕腳本與時間點整理在 `remotion/SCRIPT.md`，修改影片後請一併更新。
+- **AI 口播**：文字寫在 `remotion/SCRIPT.md` 最後的「口播稿」段落（每幕一個 `### N. 標題（`key`）`），這是唯一的來源。`npm run narration`（`scripts/narration.mjs`）會把它寫進 `narration/lines.json`，檢查各幕表格的「口播」欄是否與口播稿一致（不一致只警告），再用系統內建語音為有改動的場景產生 `public/narration/<場景>.wav`，並把各段秒數寫入 `src/MockSentryIntro/narration.json`。macOS 使用 `say` + `afconvert`（預設 Meijia，`--rate` 為每分鐘字數，預設 190）；Windows 呼叫 `scripts/narration.ps1` 的 WinRT OneCore 語音（預設 Yating，`--rate` 0.5–6.0）；其他平台不支援。wav 與 json 都進 git，任何平台都能直接 render。修改口播文字後要重跑，場景長度會自動跟著變；`ScreensScene` 的四段截圖與揭曉段依 `share` 比例分配場景長度。`remotion/SCRIPT.md` 是給人看的逐幕腳本（每幕「畫面 ｜ 口播」對照表），不記錄程式參數與時間點；修改影片內容時請先改腳本，再依腳本更新程式。
 - `public/screens/*.png` 是華容道與 mock-sentry 的真實截圖（1440 寬，由 `e2e` 的 `npm run screens` 擷取），`ScreensScene` 與 `ReplayScene` 用 `staticFile()` 載入；mock-sentry 的頁面內容位於截圖 x = 158…1282，以 `crop` 放大顯示。介面改版後請重新擷取，並檢查裁切與捲動參數。
 
 ### e2e（Playwright）

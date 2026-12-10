@@ -7,6 +7,8 @@ import { COLORS, MONO } from "../theme";
 const AT = {
   error: 104,
   frames: [213, 228, 243, 258],
+  /** "略過函式庫的部分": library frames fade, your own frame gets outlined */
+  mark: 299,
   code: 348,
   highlight: 380,
 };
@@ -40,6 +42,7 @@ export const StackScene: React.FC = () => {
     clamp,
   );
   const pointer = useEnter(AT.code - 20, 14);
+  const mark = interpolate(frame, [AT.mark, AT.mark + 12], [0, 1], clamp);
   return (
     <Scene style={{ gap: 44 }}>
       <Heading>
@@ -85,9 +88,9 @@ export const StackScene: React.FC = () => {
                     marginBottom: 8,
                     borderRadius: 12,
                     fontFamily: MONO,
-                    background: f.inApp ? "#2a1f3d" : "transparent",
-                    border: `2px solid ${f.inApp ? COLORS.accent : "transparent"}`,
-                    opacity: f.inApp ? 1 : 0.55,
+                    background: f.inApp ? `rgba(42,31,61,${mark})` : "transparent",
+                    border: `2px solid ${f.inApp ? `rgba(192,132,252,${mark})` : "transparent"}`,
+                    opacity: f.inApp ? 1 : 1 - 0.45 * mark,
                   }}
                 >
                   <span
@@ -114,6 +117,7 @@ export const StackScene: React.FC = () => {
                         fontSize: 18,
                         color: COLORS.accent,
                         whiteSpace: "nowrap",
+                        opacity: mark,
                       }}
                     >
                       你的程式碼
