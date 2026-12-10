@@ -16,7 +16,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 GitHub Actions（`.github/workflows/ci.yml`）在 push 到 `main` 與 PR 時執行：建置 `mock-sentry`、`huarongdao`、`rr-web`，執行 `remotion` 的 lint 與 bundle，以及 `e2e/` 的 Playwright 測試（失敗時報告會上傳成 artifact `playwright-report`）。新增專案時記得一併加進 workflow。
 
-合併到 `main` 且 CI 通過後，`.github/workflows/release.yml`（`workflow_run` 觸發）會把 `mock-sentry`、`huarongdao` 建成 Docker 映像推到 GHCR，用 `digitalocean/action-doctl` 安裝 doctl、依 `DROPLET_NAME` 查出 Droplet 的 IP（或直接用 `DROPLET_HOST`），透過 SSH 以 `deploy/docker-compose.yml` 部署到 DigitalOcean Droplet，在 CI 上 render 介紹影片，並建立 GitHub Release（標籤 `vYYYY.MM.DD.<執行編號>`，附 `mock-sentry-intro.mp4`）。需要的 Secrets 與 Droplet 設定寫在 `deploy/README.md`；沒設 Secrets 時只略過部署。
+合併到 `main` 且 CI 通過後，`.github/workflows/release.yml`（`workflow_run` 觸發）會把 `mock-sentry`、`huarongdao` 建成 Docker 映像推到 GHCR，用 `digitalocean/action-doctl` 安裝 doctl、依 `DROPLET_NAME` 查出 Droplet 的 IP（找不到就用 `deploy/cloud-init.sh` 自動建立一台並裝好 Docker；或直接用 `DROPLET_HOST`），確認主機上有 Docker 後，透過 SSH 以 `deploy/docker-compose.yml` 部署到 DigitalOcean Droplet，在 CI 上 render 介紹影片，並建立 GitHub Release（標籤 `vYYYY.MM.DD.<執行編號>`，附 `mock-sentry-intro.mp4`）。需要的 Secrets 與 Droplet 設定寫在 `deploy/README.md`；沒設 Secrets 時只略過部署。
 
 ## 常用指令
 
