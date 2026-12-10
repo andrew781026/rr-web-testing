@@ -4,13 +4,16 @@ name: Release
 # DigitalOcean Droplet, render the intro video, and publish a GitHub Release.
 #
 # Repository secrets (Settings → Secrets and variables → Actions):
-#   DIGITALOCEAN_ACCESS_TOKEN  DigitalOcean API token (read scope is enough); doctl looks up the
-#                              Droplet's IP by name, so it never needs updating when the IP changes
-#   DROPLET_USER               SSH user (in the docker group)
-#   DROPLET_SSH_KEY            private key whose public key is in that user's ~/.ssh/authorized_keys
-#   DROPLET_HOST               (optional) fixed IP/hostname, used instead of the doctl lookup
+#   DIGITALOCEAN_ACCESS_TOKEN  DigitalOcean API token with write access; doctl looks up the Droplet's
+#                              IP by name, and creates the Droplet (Docker + deploy user via
+#                              deploy/cloud-init.sh) when none exists
+#   DROPLET_SSH_KEY            private deploy key (no passphrase); its public key is registered in the
+#                              DigitalOcean account and put on new Droplets automatically
+#   DROPLET_USER               (optional, default deploy) SSH user, in the docker group
+#   DROPLET_HOST               (optional) fixed IP/hostname, used instead of doctl
 # Repository variables (optional):
-#   DROPLET_NAME (default rr-web-testing), MOCK_SENTRY_PORT (default 3001), HUARONGDAO_PORT (default 8080)
+#   DROPLET_NAME (default rr-web-testing), DROPLET_REGION (sgp1), DROPLET_SIZE (s-1vcpu-1gb),
+#   DROPLET_IMAGE (ubuntu-24-04-x64), MOCK_SENTRY_PORT (3001), HUARONGDAO_PORT (8080)
 # Without the secrets the deploy step is skipped; images and the release are still made.
 
 on:
@@ -71,36 +74,22 @@ jobs:
       DIGITALOCEAN_ACCESS_TOKEN: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
       DROPLET_NAME: ${{ vars.DROPLET_NAME || 'rr-web-testing' }}
       DROPLET_HOST: ${{ secrets.DROPLET_HOST }}
-      DROPLET_USER: ${{ secrets.DROPLET_USER }}
+      DROPLET_USER: ${{ secrets.DROPLET_USER || vars.DROPLET_USER || 'deploy' }}
+      DROPLET_REGION: ${{ vars.DROPLET_REGION || 'sgp1' }}
+      DROPLET_SIZE: ${{ vars.DROPLET_SIZE || 's-1vcpu-1gb' }}
+      DROPLET_IMAGE: ${{ vars.DROPLET_IMAGE || 'ubuntu-24-04-x64' }}
       DROPLET_SSH_KEY: ${{ secrets.DROPLET_SSH_KEY }}
       MOCK_SENTRY_PORT: ${{ vars.MOCK_SENTRY_PORT || '3001' }}
       HUARONGDAO_PORT: ${{ vars.HUARONGDAO_PORT || '8080' }}
     steps:
       - id: check
         run: |
-          if { [ -z "$DROPLET_HOST" ] && [ -z "$DIGITALOCEAN_ACCESS_TOKEN" ]; } || [ -z "$DROPLET_USER" ] || [ -z "$DROPLET_SSH_KEY" ]; then
-            echo "::warning::Set DIGITALOCEAN_ACCESS_TOKEN (or DROPLET_HOST), DROPLET_USER and DROPLET_SSH_KEY to deploy; skipping"
+          if { [ -z "$DROPLET_HOST" ] && [ -z "$DIGITALOCEAN_ACCESS_TOKEN" ]; } || [ -z "$DROPLET_SSH_KEY" ]; then
+            echo "::warning::Set DIGITALOCEAN_ACCESS_TOKEN (or DROPLET_HOST) and DROPLET_SSH_KEY to deploy; skipping"
             echo "deployed=false" >> "$GITHUB_OUTPUT"
           else
             echo "deployed=true" >> "$GITHUB_OUTPUT"
           fi
-      # installs doctl and authenticates it with the token
-      - if: steps.check.outputs.deployed == 'true' && env.DROPLET_HOST == ''
-        uses: digitalocean/action-doctl@v2
-        with:
-          token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
-      - if: steps.check.outputs.deployed == 'true' && env.DROPLET_HOST == ''
-        name: Look up the Droplet's IP with doctl
-        run: |
-          doctl compute droplet list --format Name,Status,Region
-          IP=$(doctl compute droplet list --format Name,PublicIPv4 --no-header | awk -v n="$DROPLET_NAME" '$1 == n { print $2 }')
-          if [ -z "$IP" ]; then
-            echo "::error::No Droplet named '$DROPLET_NAME' (set the DROPLET_NAME variable to your Droplet's name)"
-            exit 1
-          fi
-          echo "TARGET_HOST=$IP" >> "$GITHUB_ENV"
-      - if: steps.check.outputs.deployed == 'true' && env.DROPLET_HOST != ''
-        run: echo "TARGET_HOST=$DROPLET_HOST" >> "$GITHUB_ENV"
       - if: steps.check.outputs.deployed == 'true'
         uses: actions/checkout@v4
         with:
@@ -111,7 +100,63 @@ jobs:
           mkdir -p ~/.ssh
           printf '%s\n' "$DROPLET_SSH_KEY" > ~/.ssh/droplet
           chmod 600 ~/.ssh/droplet
-          ssh-keyscan -H "$TARGET_HOST" >> ~/.ssh/known_hosts
+          ssh-keygen -y -f ~/.ssh/droplet > ~/.ssh/droplet.pub
+      # installs doctl and authenticates it with the token
+      - if: steps.check.outputs.deployed == 'true' && env.DROPLET_HOST == ''
+        uses: digitalocean/action-doctl@v2
+        with:
+          token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+      - if: steps.check.outputs.deployed == 'true' && env.DROPLET_HOST == ''
+        name: Find or create the Droplet with doctl
+        run: |
+          find_ip() {
+            doctl compute droplet list --format Name,PublicIPv4 --no-header | awk -v n="$DROPLET_NAME" '$1 == n { print $2 }'
+          }
+          IP=$(find_ip)
+          if [ -z "$IP" ]; then
+            echo "No Droplet named '$DROPLET_NAME'; creating one ($DROPLET_SIZE, $DROPLET_REGION, $DROPLET_IMAGE)"
+            # the deploy key has to be in the DigitalOcean account to be put on a new Droplet
+            FP=$(ssh-keygen -l -E md5 -f ~/.ssh/droplet.pub | awk '{ print $2 }' | sed 's/^MD5://')
+            if ! doctl compute ssh-key list --format FingerPrint --no-header | grep -qx "$FP"; then
+              doctl compute ssh-key import "$DROPLET_NAME-deploy" --public-key-file ~/.ssh/droplet.pub
+            fi
+            sed "s/__DEPLOY_USER__/$DROPLET_USER/" deploy/cloud-init.sh > "$RUNNER_TEMP/user-data.sh"
+            doctl compute droplet create "$DROPLET_NAME" \
+              --image "$DROPLET_IMAGE" --size "$DROPLET_SIZE" --region "$DROPLET_REGION" \
+              --ssh-keys "$FP" --user-data-file "$RUNNER_TEMP/user-data.sh" \
+              --tag-names rr-web-testing --wait
+            IP=$(find_ip)
+          fi
+          if [ -z "$IP" ]; then
+            echo "::error::Could not find or create a Droplet named '$DROPLET_NAME'"
+            exit 1
+          fi
+          echo "TARGET_HOST=$IP" >> "$GITHUB_ENV"
+      - if: steps.check.outputs.deployed == 'true' && env.DROPLET_HOST != ''
+        run: echo "TARGET_HOST=$DROPLET_HOST" >> "$GITHUB_ENV"
+      - if: steps.check.outputs.deployed == 'true'
+        name: Wait for SSH and make sure Docker is installed
+        run: |
+          TARGET="$DROPLET_USER@$TARGET_HOST"
+          SSH="ssh -i $HOME/.ssh/droplet -o BatchMode=yes -o ConnectTimeout=10 $TARGET"
+          # a new Droplet needs a few minutes: boot, then cloud-init installs Docker and adds the user
+          for i in $(seq 1 60); do
+            ssh-keyscan -H "$TARGET_HOST" > ~/.ssh/known_hosts 2>/dev/null && $SSH true 2>/dev/null && break
+            [ "$i" = 60 ] && { echo "::error::Cannot SSH into $TARGET"; exit 1; }
+            sleep 10
+          done
+          # Droplets set up by hand may not have Docker yet: install it as root or with passwordless sudo
+          $SSH 'bash -s' <<'REMOTE'
+          set -e
+          command -v cloud-init >/dev/null && cloud-init status --wait >/dev/null || true
+          if docker compose version >/dev/null 2>&1; then docker --version; exit 0; fi
+          if [ "$(id -u)" = 0 ]; then SUDO=""; elif sudo -n true 2>/dev/null; then SUDO="sudo"; else
+            echo "::error::Docker is missing and $(whoami) cannot install it (needs root or passwordless sudo)"; exit 1
+          fi
+          curl -fsSL https://get.docker.com | $SUDO sh
+          $SUDO systemctl enable --now docker
+          [ "$(id -u)" = 0 ] || $SUDO usermod -aG docker "$(whoami)"
+          REMOTE
       - if: steps.check.outputs.deployed == 'true'
         name: Copy compose file and start the new images
         env:

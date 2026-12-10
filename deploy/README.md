@@ -3,7 +3,7 @@
 每次合併到 `main` 且 CI 通過後，`.github/workflows/release.yml` 會：
 
 1. 建置 `mock-sentry` 與 `huarongdao` 的 Docker 映像，推到 GHCR（`ghcr.io/<owner>/rr-web-testing/<專案>:<commit>` 與 `:latest`）。
-2. 自動安裝 DigitalOcean CLI（`doctl`），依 Droplet 名稱查出它的 IP；再透過 SSH 把 `deploy/docker-compose.yml` 複製到 Droplet 的 `~/rr-web-testing/`，寫好 `.env`，執行 `docker compose pull && up -d`，再檢查兩個服務是否回應。
+2. 自動安裝 DigitalOcean CLI（`doctl`），依 Droplet 名稱查出它的 IP；**找不到就自動建立一台**（Ubuntu，開機時由 `deploy/cloud-init.sh` 安裝 Docker 並建立部署使用者）。等 SSH 可以連線後，確認主機上有 Docker（手動建立的主機若還沒裝，會自動安裝），再透過 SSH 把 `deploy/docker-compose.yml` 複製到 Droplet 的 `~/rr-web-testing/`，寫好 `.env`，執行 `docker compose pull && up -d`，再檢查兩個服務是否回應。
 3. 在 CI 上 render 介紹影片。
 4. 建立 GitHub Release（標籤 `vYYYY.MM.DD.<執行編號>`），附上 `mock-sentry-intro.mp4`。
 
@@ -11,22 +11,33 @@
 
 ## 一次性設定
 
-### Droplet
-1. 建立 Ubuntu Droplet，安裝 Docker（含 Compose 外掛），例如使用 DigitalOcean Marketplace 的 Docker 映像。
-2. 建立部署用的使用者並加入 `docker` 群組：`adduser deploy && usermod -aG docker deploy`。
-3. 產生一組部署專用的 SSH 金鑰：`ssh-keygen -t ed25519 -f droplet-deploy -N ""`，把 `droplet-deploy.pub` 加到 Droplet 上該使用者的 `~/.ssh/authorized_keys`。
-4. 開放連入埠號：mock-sentry 預設 `3001`、華容道預設 `8080`（DigitalOcean Cloud Firewall 或 `ufw allow 3001,8080/tcp`）。
+### 1. 產生部署用的 SSH 金鑰（在自己電腦上）
+```
+ssh-keygen -t ed25519 -f droplet-deploy -N "" -C rr-web-testing-deploy
+```
+私鑰 `droplet-deploy` 放進 GitHub Secret；公鑰會由 workflow 自動加到 DigitalOcean 帳號，並放到新建立的 Droplet 上。金鑰不可設密碼。
 
-### GitHub（Settings → Secrets and variables → Actions）
+### 2. 建立 DigitalOcean API token
+控制台左下 **API → Tokens → Generate New Token**，勾選 **Full Access**（要能建立 Droplet 與匯入 SSH 金鑰，Read 權限不夠）。
+
+### 3. GitHub（Settings → Secrets and variables → Actions）
 | 類型 | 名稱 | 內容 |
 | --- | --- | --- |
-| Secret | `DIGITALOCEAN_ACCESS_TOKEN` | DigitalOcean API token（控制台左下 **API → Tokens → Generate New Token**，只需 Read 權限） |
-| Secret | `DROPLET_USER` | 上面建立的使用者，例如 `deploy` |
+| Secret | `DIGITALOCEAN_ACCESS_TOKEN` | 上一步的 token |
 | Secret | `DROPLET_SSH_KEY` | `droplet-deploy` 私鑰的完整內容 |
-| Variable | `DROPLET_NAME` | Droplet 在控制台上的名稱；預設 `rr-web-testing` |
-| Secret（選用） | `DROPLET_HOST` | 直接指定 IP 或網域；有設定時就不用 doctl 查詢 |
+| Secret（選用） | `DROPLET_USER` | SSH 使用者，預設 `deploy`（自動建立的 Droplet 會建好這個使用者並加入 `docker` 群組） |
+| Secret（選用） | `DROPLET_HOST` | 直接指定 IP 或網域；有設定時就不用 doctl，也不會自動建立 Droplet |
+| Variable（選用） | `DROPLET_NAME` | Droplet 名稱，預設 `rr-web-testing` |
+| Variable（選用） | `DROPLET_REGION` | 建立時的區域，預設 `sgp1`（新加坡） |
+| Variable（選用） | `DROPLET_SIZE` | 建立時的規格，預設 `s-1vcpu-1gb` |
+| Variable（選用） | `DROPLET_IMAGE` | 建立時的映像，預設 `ubuntu-24-04-x64` |
 | Variable（選用） | `MOCK_SENTRY_PORT` | 預設 `3001` |
 | Variable（選用） | `HUARONGDAO_PORT` | 預設 `8080` |
+
+設定好之後第一次執行 Release workflow 就會建立 Droplet；第一次開機加上安裝 Docker 約需 3–5 分鐘。新的 Ubuntu Droplet 沒有啟用防火牆，3001、8080 可直接連線；若另外加了 DigitalOcean Cloud Firewall，記得開放這兩個埠號與 22。
+
+### 使用既有的 Droplet
+把 `DROPLET_NAME` 設成它的名稱即可。`droplet-deploy.pub` 要先加到該主機 `DROPLET_USER` 的 `~/.ssh/authorized_keys`。沒有 Docker 時 workflow 會自動安裝，但這個使用者必須是 root 或有免密碼 sudo；否則請先自行安裝 Docker 並把使用者加入 `docker` 群組。
 
 ## 部署後
 - mock-sentry：`http://<DROPLET_HOST>:3001`（檢視器與 Sentry 接收端在同一個埠）
