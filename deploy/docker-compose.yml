@@ -1,11 +1,14 @@
-# Runs on the DigitalOcean Droplet. The release workflow copies this file to
-# ~/rr-web-testing/ and writes the .env next to it (IMAGE_PREFIX, TAG, HUARONGDAO_SENTRY_DSN, ports).
+# Runs on the DigitalOcean Droplet. The release workflow copies this folder to
+# ~/rr-web-testing/ and writes the .env next to it (IMAGE_PREFIX, TAG, the two domains,
+# HUARONGDAO_SENTRY_DSN, LETSENCRYPT_EMAIL).
+# Only nginx is public (80 → HTTPS redirect, 443); the apps are reachable from the
+# Droplet itself on 127.0.0.1:3001 and 127.0.0.1:8080 for debugging.
 services:
   mock-sentry:
     image: ${IMAGE_PREFIX}/mock-sentry:${TAG:-latest}
     restart: unless-stopped
     ports:
-      - "${MOCK_SENTRY_PORT:-3001}:3001"
+      - "127.0.0.1:3001:3001"
     volumes:
       # persisted events, logs, replays and Web Vitals (survive restarts and redeploys)
       - mock-sentry-data:/data
@@ -14,12 +17,58 @@ services:
     image: ${IMAGE_PREFIX}/huarongdao:${TAG:-latest}
     restart: unless-stopped
     ports:
-      - "${HUARONGDAO_PORT:-8080}:80"
+      - "127.0.0.1:8080:80"
     environment:
       # the game's Sentry SDK reports to the mock-sentry above, as seen from the player's browser
       SENTRY_DSN: ${HUARONGDAO_SENTRY_DSN}
     depends_on:
       - mock-sentry
 
+  # HTTPS for both apps on 443, routed by domain name
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      MOCK_SENTRY_DOMAIN: ${MOCK_SENTRY_DOMAIN}
+      HUARONGDAO_DOMAIN: ${HUARONGDAO_DOMAIN}
+    volumes:
+      - ./nginx/templates:/etc/nginx/templates:ro
+      - ./nginx/certs.sh:/opt/certs.sh:ro
+      - letsencrypt:/etc/letsencrypt:ro
+      - certbot-www:/var/www/certbot:ro
+    # pick up certificates before starting, and renewed ones every 6 hours
+    command:
+      - /bin/sh
+      - -c
+      - |
+        sh /opt/certs.sh
+        (while sleep 6h; do sh /opt/certs.sh && nginx -s reload; done) &
+        exec /docker-entrypoint.sh nginx -g 'daemon off;'
+    depends_on:
+      - mock-sentry
+      - huarongdao
+
+  # renews the Let's Encrypt certificates (first issued by issue-certs.sh)
+  certbot:
+    image: certbot/certbot:latest
+    restart: unless-stopped
+    volumes:
+      - letsencrypt:/etc/letsencrypt
+      - certbot-www:/var/www/certbot
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        trap exit TERM
+        while :; do
+          certbot renew --webroot -w /var/www/certbot --quiet
+          sleep 12h & wait $${!}
+        done
+
 volumes:
   mock-sentry-data:
+  letsencrypt:
+  certbot-www:
