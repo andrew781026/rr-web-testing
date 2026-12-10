@@ -1,0 +1,110 @@
+import { test, expect } from '@playwright/test'
+import { spawn, type ChildProcess } from 'node:child_process'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { HUARONGDAO, MOCK_SENTRY_API, MOCK_SENTRY_UI } from '../urls'
+import { clearEvents, waitForApi, waitForEvent } from './helpers'
+
+interface StoredLog {
+  level: string
+  message: string
+  attributes: Record<string, unknown>
+}
+
+test.beforeEach(async ({ request }) => {
+  await clearEvents(request)
+})
+
+test('Sentry.logger 送出的日誌出現在日誌頁，並可依等級篩選', async ({ context, request }) => {
+  const game = await context.newPage()
+  await game.goto(HUARONGDAO)
+  await game.locator('[data-piece="soldier3"]').click()
+  await game.keyboard.press('ArrowRight')
+  await game.locator('[data-piece="caocao"]').click()
+  await game.keyboard.press('ArrowUp') // blocked: a warn log
+  // logs are batched; hiding the page flushes them
+  await game.close({ runBeforeUnload: true })
+
+  const logs = await waitForApi(
+    request,
+    '/api/logs',
+    (all: StoredLog[]) => (all.some((l) => l.level === 'warn') && all.some((l) => l.message === '兵 往 right 移動') ? all : undefined),
+    'game logs never reached mock-sentry',
+  )
+  const moved = logs.find((l) => l.message === '兵 往 right 移動')!
+  expect(moved.level).toBe('info')
+  expect(moved.attributes).toMatchObject({ category: 'game.move', piece: 'soldier3', dir: 'right' })
+
+  const page = await context.newPage()
+  await page.goto(`${MOCK_SENTRY_UI}/logs`)
+  const rows = page.locator('.logs-table tbody tr')
+  await expect(rows.filter({ hasText: '兵 往 right 移動' })).toBeVisible()
+  await page.getByLabel('等級').selectOption('warn')
+  await expect(rows).toHaveCount(1)
+  await expect(rows.first()).toContainText('曹操 無法往 up 移動')
+})
+
+test('匯出 API 以 JSON 檔下載事件、日誌與全部資料', async ({ page, request }) => {
+  await page.goto(HUARONGDAO)
+  await page.getByRole('button', { name: '回報目前狀態' }).click()
+  await waitForEvent(request, '華容道目前狀態回報')
+
+  const res = await request.get(`${MOCK_SENTRY_API}/api/export/events`)
+  expect(res.headers()['content-disposition']).toMatch(/attachment; filename="mock-sentry-events-.*\.json"/)
+  const events = await res.json()
+  expect(events[0]).toMatchObject({ title: '華容道目前狀態回報' })
+  expect(events[0].raw).toBeTruthy() // full payload, not just the summary
+
+  const all = await (await request.get(`${MOCK_SENTRY_API}/api/export`)).json()
+  expect(all).toMatchObject({ version: 1, events: expect.any(Array), logs: expect.any(Array), replays: expect.any(Array) })
+})
+
+test('資料寫到磁碟，伺服器重啟後仍保留；清除全部也會清掉磁碟上的資料', async ({ request }) => {
+  const dataDir = mkdtempSync(join(tmpdir(), 'mock-sentry-data-'))
+  const port = 3101
+  const api = `http://localhost:${port}/api`
+  const server = fileURLToPath(new URL('../../mock-sentry/server/index.js', import.meta.url))
+  let proc: ChildProcess | null = null
+
+  async function start() {
+    proc = spawn(process.execPath, [server], {
+      env: { ...process.env, PORT: String(port), MOCK_SENTRY_DATA_DIR: dataDir },
+      stdio: 'ignore',
+    })
+    await expect.poll(async () => (await request.get(`${api}/health`).catch(() => null))?.ok() ?? false).toBe(true)
+  }
+  async function stop() {
+    const exited = new Promise((resolve) => proc!.once('exit', resolve))
+    proc!.kill()
+    await exited
+  }
+
+  // a minimal envelope with one event
+  const envelope = [
+    JSON.stringify({ event_id: 'a'.repeat(32) }),
+    JSON.stringify({ type: 'event' }),
+    JSON.stringify({ event_id: 'a'.repeat(32), message: '持久化測試', level: 'info', timestamp: Date.now() / 1000 }),
+  ].join('\n')
+
+  try {
+    await start()
+    await request.post(`${api}/1/envelope`, { data: envelope })
+    // writes are debounced by 1 s
+    await new Promise((r) => setTimeout(r, 1500))
+    await stop()
+
+    await start()
+    const events: { title: string }[] = await (await request.get(`${api}/events`)).json()
+    expect(events.map((e) => e.title)).toContain('持久化測試')
+
+    await request.delete(`${api}/events`)
+    await stop()
+    await start()
+    expect(await (await request.get(`${api}/events`)).json()).toEqual([])
+  } finally {
+    if (proc && (proc as ChildProcess).exitCode === null) await stop()
+    rmSync(dataDir, { recursive: true, force: true })
+  }
+})

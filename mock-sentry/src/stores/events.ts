@@ -88,7 +88,7 @@ export const useEventsStore = defineStore('events', () => {
     current.value = await tracked({ loading, error }, () => api<EventDetail>(`/api/events/${encodeURIComponent(id)}`))
   }
 
-  /** Clears every event, replay and Web Vitals sample on the server. */
+  /** Clears every event, log, replay and Web Vitals sample on the server (and on disk). */
   async function clearAll() {
     await tracked({ loading, error }, () => api('/api/events', { method: 'DELETE' }))
     events.value = []

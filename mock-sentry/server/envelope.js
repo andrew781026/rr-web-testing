@@ -1,5 +1,5 @@
 /** Item types whose payload is a single JSON document. */
-const JSON_ITEM_TYPES = new Set(['event', 'transaction', 'replay_event', 'span'])
+const JSON_ITEM_TYPES = new Set(['event', 'transaction', 'replay_event', 'span', 'log'])
 
 /**
  * Parse a Sentry envelope (https://develop.sentry.dev/sdk/envelopes/).

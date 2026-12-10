@@ -3,9 +3,10 @@ import { ref } from 'vue'
 import { useEventsStore } from './events'
 import { useInsightsStore } from './insights'
 import { useIssuesStore } from './issues'
+import { useLogsStore } from './logs'
 import { useReplaysStore } from './replays'
 
-type ChangeKind = 'events' | 'replays' | 'vitals' | 'cleared'
+type ChangeKind = 'events' | 'logs' | 'replays' | 'vitals' | 'cleared'
 
 /**
  * Live updates over Server-Sent Events (`/api/stream`).
@@ -21,6 +22,7 @@ export const useLiveStore = defineStore('live', () => {
     const issues = useIssuesStore()
     const replays = useReplaysStore()
     const insights = useInsightsStore()
+    const logs = useLogsStore()
     const all = kind === 'cleared'
 
     if (all || kind === 'events') {
@@ -28,6 +30,7 @@ export const useLiveStore = defineStore('live', () => {
       if (issues.loaded) issues.fetchIssues()
       if (issues.current) issues.fetchIssue(issues.current.id, { keep: true })
     }
+    if ((all || kind === 'logs') && logs.loaded) logs.fetchLogs()
     if ((all || kind === 'replays') && replays.loaded) replays.fetchReplays()
     if ((all || kind === 'vitals') && insights.vitalsLoaded) insights.fetchVitals()
     if (insights.statsLoaded) insights.fetchStats()

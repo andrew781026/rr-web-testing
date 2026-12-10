@@ -16,6 +16,7 @@ onMounted(() => store.fetchEvents())
       <FilterBar v-model="store.filters" :levels="store.levels" :projects="store.projects" />
       <div class="actions">
         <button :disabled="store.loading" @click="store.fetchEvents()">重新整理</button>
+        <a class="button" href="/api/export/events" download>匯出 JSON</a>
         <button :disabled="store.loading || !store.events.length" @click="store.clearAll()">清除全部</button>
       </div>
     </div>

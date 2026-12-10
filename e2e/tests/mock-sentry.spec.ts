@@ -177,5 +177,5 @@ test('清除全部會清空事件、replay 與 Web Vitals', async ({ context, re
   await expect(page.getByText('尚未收到任何事件。')).toBeVisible()
 
   const stats = await (await request.get(`${MOCK_SENTRY_API}/api/stats`)).json()
-  expect(stats).toMatchObject({ eventCount: 0, issueCount: 0, replayCount: 0, vitalSampleCount: 0 })
+  expect(stats).toMatchObject({ eventCount: 0, issueCount: 0, replayCount: 0, vitalSampleCount: 0, logCount: 0 })
 })
