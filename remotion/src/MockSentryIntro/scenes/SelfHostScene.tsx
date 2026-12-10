@@ -7,6 +7,7 @@ const OPTIONS = [
   {
     name: "官方 self-hosted",
     highlight: false,
+    delay: 70,
     points: [
       "Docker Compose 部署",
       "資料庫、訊息佇列等多個服務",
@@ -18,6 +19,7 @@ const OPTIONS = [
   {
     name: "mock-sentry",
     highlight: true,
+    delay: 300,
     points: [
       "一個 Node 程序",
       "資料存在記憶體",
@@ -30,10 +32,10 @@ const OPTIONS = [
 
 export const SelfHostScene: React.FC = () => (
   <Scene style={{ gap: 50, justifyContent: "center" }}>
-    <Heading>想自己架 Sentry？</Heading>
+    <Heading>為什麼不直接架官方版？</Heading>
     <div style={{ display: "flex", gap: 50 }}>
-      {OPTIONS.map((o, i) => (
-        <Appear key={o.name} delay={15 + i * 30} style={{ flex: 1 }}>
+      {OPTIONS.map((o) => (
+        <Appear key={o.name} delay={o.delay} style={{ flex: 1 }}>
           <div
             style={{
               background: o.highlight ? "#2a1f3d" : COLORS.panel,
@@ -55,7 +57,7 @@ export const SelfHostScene: React.FC = () => (
               {o.name}
             </div>
             {o.points.map((p, j) => (
-              <Appear key={p} delay={25 + i * 30 + j * 6} distance={15}>
+              <Appear key={p} delay={o.delay + 10 + j * 6} distance={15}>
                 <div
                   style={{
                     fontSize: 34,
@@ -75,7 +77,7 @@ export const SelfHostScene: React.FC = () => (
         </Appear>
       ))}
     </div>
-    <Appear delay={130}>
+    <Appear delay={500}>
       <div style={{ fontSize: 40, color: COLORS.heading }}>
         先用 <span style={{ color: COLORS.accent, fontWeight: 700 }}>mock-sentry</span>{" "}
         在本機驗證 SDK，需要完整功能時再換成正式自架。

@@ -6,11 +6,11 @@ import { COLORS, MONO } from "../theme";
 /** Frame each beat appears, following the voice-over ("凌晨兩點四十七分，客服傳來訊息…"). */
 const AT = {
   clock: 0,
-  message: 45,
-  screenshot: 150,
-  terminal: 210,
-  stamp: 330,
-  questions: [375, 425, 470],
+  message: 90,
+  screenshot: 208,
+  terminal: 261,
+  stamp: 370,
+  questions: [411, 464, 499],
 };
 
 const TERMINAL = [

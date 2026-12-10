@@ -9,7 +9,7 @@ const TAGS = ["一個 Node 程序", "Breadcrumbs", "Session Replay", "Issue 分�
 export const OutroScene: React.FC = () => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
-  const title = useEnter(105, 14);
+  const title = useEnter(138, 14);
   // the last scene fades to black on its own
   const out = interpolate(frame, [durationInFrames - 20, durationInFrames], [1, 0], clamp);
   return (
@@ -27,7 +27,7 @@ export const OutroScene: React.FC = () => {
           下次使用者說「壞了」，你已經<span style={{ color: COLORS.accent }}>知道發生了什麼</span>。
         </div>
       </Appear>
-      <BreadcrumbMark size={26} delay={100} />
+      <BreadcrumbMark size={26} delay={130} />
       <div
         style={{
           fontSize: 130,
@@ -41,7 +41,7 @@ export const OutroScene: React.FC = () => {
       </div>
       <div style={{ display: "flex", gap: 24 }}>
         {TAGS.map((t, i) => (
-          <Appear key={t} delay={125 + i * 8} distance={20}>
+          <Appear key={t} delay={175 + i * 8} distance={20}>
             <div
               style={{
                 fontSize: 34,
@@ -56,7 +56,7 @@ export const OutroScene: React.FC = () => {
           </Appear>
         ))}
       </div>
-      <Appear delay={260}>
+      <Appear delay={291}>
         <div style={{ fontSize: 40, color: COLORS.text, marginTop: 20 }}>
           準備好了？把 <span style={{ fontFamily: MONO, color: COLORS.accent }}>DSN</span>{" "}
           換成自架 Sentry，程式碼不用改。

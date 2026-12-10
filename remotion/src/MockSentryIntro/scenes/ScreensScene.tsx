@@ -7,7 +7,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { Appear, Scene, clamp } from "../anim";
+import { Appear, Scene, clamp, useEnter } from "../anim";
 import { COLORS, MONO } from "../theme";
 
 const WINDOW_W = 1280;
@@ -118,16 +118,19 @@ const BrowserShot: React.FC<{
   );
 };
 
-/** Screenshots in order, with each one's share of the scene (the scene stretches to fit its voice-over). */
+/**
+ * Screenshots in order, with each one's share of the scene (the scene stretches to fit its voice-over).
+ * Shares are the frames between the voice-over phrases that introduce each screen.
+ */
 const SHOTS: (React.ComponentProps<typeof BrowserShot> & { share: number })[] = [
   {
-    share: 50,
+    share: 183,
     src: "screens/game-played.png",
     url: "http://localhost:5174",
     caption: "華容道：內建 Sentry SDK 的測試用遊戲",
   },
   {
-    share: 30,
+    share: 86,
     src: "screens/dashboard.png",
     url: "http://localhost:5173",
     caption: "儀表板：事件、Issues、Replay 與 Web Vitals 一覽",
@@ -135,7 +138,7 @@ const SHOTS: (React.ComponentProps<typeof BrowserShot> & { share: number })[] = 
     crop: MOCK_SENTRY_COLUMN,
   },
   {
-    share: 26,
+    share: 66,
     src: "screens/issues.png",
     url: "http://localhost:5173/issues",
     caption: "Issues：同類錯誤合併並累計次數",
@@ -143,7 +146,7 @@ const SHOTS: (React.ComponentProps<typeof BrowserShot> & { share: number })[] = 
     crop: MOCK_SENTRY_COLUMN,
   },
   {
-    share: 36,
+    share: 108,
     src: "screens/event-detail.png",
     url: "http://localhost:5173/events/d12a264a…",
     caption: "事件詳情：Stack Trace 與完整的操作時間軸",
@@ -151,7 +154,7 @@ const SHOTS: (React.ComponentProps<typeof BrowserShot> & { share: number })[] = 
     crop: MOCK_SENTRY_COLUMN,
   },
   {
-    share: 38,
+    share: 100,
     src: "screens/vitals.png",
     url: "http://localhost:5173/vitals",
     caption: "Web Vitals：每個頁面的 p75 與評等",
@@ -160,11 +163,75 @@ const SHOTS: (React.ComponentProps<typeof BrowserShot> & { share: number })[] = 
   },
 ];
 
+/** Share of the closing reveal: these screens run on localhost, not on sentry.io. */
+const REVEAL_SHARE = 197;
+
+/** The twist before the title scene: it was mock-sentry on localhost all along. */
+const Reveal: React.FC = () => {
+  const frame = useCurrentFrame();
+  const strike = interpolate(frame, [40, 55], [0, 100], clamp);
+  const local = useEnter(65, 12);
+  return (
+    <div
+      style={{
+        position: "absolute",
+        inset: 0,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 40,
+        paddingBottom: 60,
+      }}
+    >
+      <Appear>
+        <div style={{ position: "relative", fontFamily: MONO, fontSize: 64, color: COLORS.muted }}>
+          https://sentry.io
+          <div
+            style={{
+              position: "absolute",
+              left: 0,
+              top: "52%",
+              height: 6,
+              width: `${strike}%`,
+              background: COLORS.error,
+              borderRadius: 3,
+            }}
+          />
+        </div>
+      </Appear>
+      <div
+        style={{
+          fontFamily: MONO,
+          fontSize: 96,
+          fontWeight: 700,
+          color: COLORS.accent,
+          padding: "18px 48px",
+          borderRadius: 24,
+          background: "#2a1f3d",
+          border: `3px solid ${COLORS.accent}`,
+          boxShadow: "0 0 80px rgba(192,132,252,0.3)",
+          opacity: local,
+          transform: `scale(${0.8 + local * 0.2})`,
+        }}
+      >
+        http://localhost:5173
+      </div>
+      <Appear delay={100}>
+        <div style={{ fontSize: 48, color: COLORS.heading }}>
+          這些畫面不在雲端，而是跑在<span style={{ color: COLORS.accent }}>你自己的電腦</span>上。
+        </div>
+      </Appear>
+    </div>
+  );
+};
+
 export const ScreensScene: React.FC = () => {
   const { durationInFrames } = useVideoConfig();
-  const total = SHOTS.reduce((a, s) => a + s.share, 0);
-  const starts = SHOTS.map((_, i) =>
-    Math.round((SHOTS.slice(0, i).reduce((a, s) => a + s.share, 0) / total) * durationInFrames),
+  const shares = [...SHOTS.map((s) => s.share), REVEAL_SHARE];
+  const total = shares.reduce((a, b) => a + b, 0);
+  const starts = shares.map((_, i) =>
+    Math.round((shares.slice(0, i).reduce((a, b) => a + b, 0) / total) * durationInFrames),
   );
   return (
     <Scene style={{ padding: 0 }}>
@@ -196,6 +263,9 @@ export const ScreensScene: React.FC = () => {
           />
         </Sequence>
       ))}
+      <Sequence from={starts[SHOTS.length]}>
+        <Reveal />
+      </Sequence>
     </Scene>
   );
 };

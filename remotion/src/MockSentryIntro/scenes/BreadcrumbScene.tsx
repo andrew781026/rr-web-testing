@@ -16,7 +16,8 @@ const CRUMBS: { time: string; category: string; text: string; level: Level }[] =
 
 const STEP = 18;
 const ROW_H = 74;
-const FIRST = 20;
+/** Rows start when the voice-over reaches "Breadcrumbs 把…排成時間軸". */
+const FIRST = 110;
 
 const Row: React.FC<{ crumb: (typeof CRUMBS)[number]; delay: number }> = ({ crumb, delay }) => {
   const p = useEnter(delay);

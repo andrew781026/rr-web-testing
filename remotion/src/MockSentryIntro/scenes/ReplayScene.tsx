@@ -10,13 +10,13 @@ const SCALE = VIEW_W / PLAYER.w;
 
 /** Where on the timeline the error happened (0…1), and when the playhead starts / reaches it. */
 const ERROR_AT = 0.82;
-const PLAY_FROM = 30;
-const PLAY_HIT = 250;
+const PLAY_FROM = 60;
+const PLAY_HIT = 300;
 
 const POINTS = [
-  { text: "不必再請使用者描述", delay: 40 },
-  { text: "錄下出錯前的每個動作", delay: 90 },
-  { text: "從錯誤直接跳到重播", delay: 170 },
+  { text: "不必再請使用者描述", delay: 70 },
+  { text: "錄下出錯前的每個動作", delay: 127 },
+  { text: "從錯誤直接跳到重播", delay: 236 },
 ];
 
 export const ReplayScene: React.FC = () => {

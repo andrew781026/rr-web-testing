@@ -1,12 +1,12 @@
 {
   "pain": "凌晨兩點四十七分，客服傳來訊息：使用者說，按了送出就壞了。只有一張模糊的截圖。你在本機試了一遍又一遍，一切正常，就是重現不了。使用者到底做了什麼？哪一行出錯？當時畫面長怎樣？",
-  "sentry": "這正是 Sentry 要解決的問題。程式出錯時，它會自動帶回現場：例外與堆疊告訴你哪一行出錯，breadcrumbs 記下使用者的每一步，Session Replay 重播當時的畫面，同類錯誤還會合併成 Issue，讓你知道影響了多少人。",
-  "breadcrumbs": "回到開頭的問題：使用者做了什麼？mock sentry 把每一步操作排成時間軸。搭配 data sentry id，點擊紀錄會直接顯示有意義的名稱。",
-  "replay": "當時畫面長怎樣？不用再請使用者描述。Session Replay 錄下出錯前的每個動作，直接從錯誤跳到重播，親眼看到問題發生的那一刻。",
-  "screens": "實際看看。華容道是內建 Sentry SDK 的測試遊戲。它送出的資料會出現在儀表板，同類錯誤合併成 Issue，事件詳情有堆疊和完整的操作時間軸，Web Vitals 則顯示每個頁面的效能。",
-  "selfHost": "想自己架 Sentry 嗎？官方的自架版本要用 Docker Compose 跑一整組服務，至少需要四核心和十六 GB 記憶體。如果只是想在本機驗證 SDK，mock sentry 只要一個 Node 程序，一行指令就能啟動。",
-  "title": "這就是 mock sentry，自架 Sentry 的輕量起點。",
-  "flow": "只要把 SDK 的 DSN 指向本機，錯誤、replay 和效能資料都會送進 mock sentry。Express 負責接收與解析，Vue 檢視器透過即時串流自動更新。資料只存在記憶體，重新啟動就清空。",
+  "sentry": "這正是 Sentry 要解決的問題。程式出錯時，它會自動帶回現場：例外與堆疊告訴你哪一行出錯，breadcrumbs 記下使用者的每一步，Session Replay 重播當時的畫面，同類錯誤還會合併成 Issue，讓你知道影響了多少人。我們一個一個來看。",
+  "breadcrumbs": "先看第一個問題：使用者做了什麼？Breadcrumbs 把出錯前的每一步操作排成時間軸。搭配 data sentry id，點擊紀錄會直接顯示有意義的名稱。",
+  "replay": "那當時畫面長怎樣？不用再請使用者描述。Session Replay 錄下出錯前的每個動作，直接從錯誤跳到重播，親眼看到問題發生的那一刻。",
+  "screens": "實際操作看看。華容道是內建 Sentry SDK 的測試遊戲。它送出的錯誤會出現在儀表板，同類錯誤合併成 Issue，事件詳情有堆疊和完整的操作時間軸，Web Vitals 則顯示每個頁面的效能。其實，這些畫面都不在 Sentry 雲端，而是跑在你自己的電腦上。",
+  "title": "它叫做 mock sentry，自架 Sentry 的輕量起點。",
+  "selfHost": "為什麼不直接架官方版？官方自架要用 Docker Compose 跑一整組服務，至少需要四核心和十六 GB 記憶體。如果只是想在本機驗證 SDK，mock sentry 只要一個 Node 程序，一行指令就能啟動。",
+  "flow": "它是怎麼運作的？只要把 SDK 的 DSN 指向本機，錯誤、replay 和效能資料都會送進 mock sentry。Express 負責接收與解析，Vue 檢視器透過即時串流自動更新。資料只存在記憶體，重新啟動就清空。",
   "setup": "開始使用只要三個步驟：啟動 mock sentry，把 DSN 指向本機，再打開儀表板。",
   "outro": "下次使用者說壞了，你已經知道發生了什麼。mock sentry，在本機就能驗證 Sentry 整合，準備好了，只要把 DSN 換成自架的 Sentry，程式碼完全不用改。"
 }

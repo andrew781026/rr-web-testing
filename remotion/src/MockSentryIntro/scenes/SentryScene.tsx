@@ -4,10 +4,10 @@ import { COLORS } from "../theme";
 
 /** Each card answers one of the opening scene's questions; `delay` follows the voice-over. */
 const FEATURES = [
-  { q: "哪一行出錯？", icon: "🐞", title: "例外與堆疊", body: "錯誤類型、訊息與出錯的程式碼位置", delay: 175 },
-  { q: "使用者做了什麼？", icon: "👣", title: "Breadcrumbs", body: "出錯前的點擊、請求與換頁", delay: 265 },
-  { q: "當時畫面長怎樣？", icon: "🎬", title: "Session Replay", body: "像影片一樣重播出錯前的操作", delay: 355 },
-  { q: "影響了多少人？", icon: "📊", title: "Issue 分組", body: "同類錯誤合併計數、通知與分析", delay: 450 },
+  { q: "哪一行出錯？", icon: "🐞", title: "例外與堆疊", body: "錯誤類型、訊息與出錯的程式碼位置", delay: 200 },
+  { q: "使用者做了什麼？", icon: "👣", title: "Breadcrumbs", body: "出錯前的點擊、請求與換頁", delay: 284 },
+  { q: "當時畫面長怎樣？", icon: "🎬", title: "Session Replay", body: "像影片一樣重播出錯前的操作", delay: 368 },
+  { q: "影響了多少人？", icon: "📊", title: "Issue 分組", body: "同類錯誤合併計數、通知與分析", delay: 460 },
 ];
 
 export const SentryScene: React.FC = () => (

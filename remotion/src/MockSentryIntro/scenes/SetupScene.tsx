@@ -16,6 +16,9 @@ const Typed: React.FC<{ text: string; start: number; speed?: number }> = ({ text
   );
 };
 
+/** Each step appears as the voice-over names it. */
+const STEP_DELAYS = [80, 131, 180];
+
 const STEPS = [
   { title: "啟動 mock-sentry", code: "cd mock-sentry && npm run dev" },
   { title: "把 DSN 指向本機", code: "Sentry.init({ dsn: 'http://public@localhost:3001/1' })" },
@@ -26,7 +29,7 @@ export const SetupScene: React.FC = () => (
   <Scene style={{ gap: 56, justifyContent: "center" }}>
     <Heading>三步驟開始使用</Heading>
     {STEPS.map((s, i) => {
-      const delay = 15 + i * 45;
+      const delay = STEP_DELAYS[i];
       return (
         <Appear key={s.title} delay={delay} style={{ display: "flex", alignItems: "center", gap: 40 }}>
           <div
