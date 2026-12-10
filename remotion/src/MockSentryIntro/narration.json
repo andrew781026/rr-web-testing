@@ -1,8 +1,10 @@
 {
   "pain": 17.772,
   "sentry": 20.957,
-  "breadcrumbs": 12.827,
+  "stack": 16.101,
+  "breadcrumbs": 11.873,
   "replay": 12.257,
+  "issue": 14.532,
   "screens": 23.346,
   "title": 3.975,
   "selfHost": 17.4,

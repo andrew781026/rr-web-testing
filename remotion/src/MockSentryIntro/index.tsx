@@ -18,8 +18,10 @@ import { SentryScene } from "./scenes/SentryScene";
 import { SelfHostScene } from "./scenes/SelfHostScene";
 import { TitleScene } from "./scenes/TitleScene";
 import { FlowScene } from "./scenes/FlowScene";
+import { StackScene } from "./scenes/StackScene";
 import { BreadcrumbScene } from "./scenes/BreadcrumbScene";
 import { ReplayScene } from "./scenes/ReplayScene";
+import { IssueScene } from "./scenes/IssueScene";
 import { ScreensScene } from "./scenes/ScreensScene";
 import { SetupScene } from "./scenes/SetupScene";
 import { OutroScene } from "./scenes/OutroScene";
@@ -30,8 +32,10 @@ const COMPONENTS: Record<SceneKey, React.FC> = {
   selfHost: SelfHostScene,
   title: TitleScene,
   flow: FlowScene,
+  stack: StackScene,
   breadcrumbs: BreadcrumbScene,
   replay: ReplayScene,
+  issue: IssueScene,
   screens: ScreensScene,
   setup: SetupScene,
   outro: OutroScene,

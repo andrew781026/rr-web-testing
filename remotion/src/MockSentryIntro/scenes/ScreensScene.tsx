@@ -10,29 +10,55 @@ import {
 import { Appear, Scene, clamp, useEnter } from "../anim";
 import { COLORS, MONO } from "../theme";
 
-const WINDOW_W = 1280;
+const WINDOW_W = 1500;
+const VIEW_H = 740;
 /** Screenshots are 1440px wide; mock-sentry's page column spans x = 158…1282 of that. */
 const SHOT_W = 1440;
 const MOCK_SENTRY_COLUMN = { x: 158, w: 1124 };
-
 /**
- * Screenshot shown inside a simple browser window.
- * `crop` zooms into a horizontal slice of the screenshot; `scroll` pans it up by that many (displayed) px.
+ * mock-sentry's nav bar (with its logo) is the top 56px of each screenshot. It is cut off so the
+ * name isn't given away before the reveal at the end of this scene.
  */
-const BrowserShot: React.FC<{
+const MOCK_SENTRY_NAV = 56;
+
+type Rect = { x: number; y: number; w: number; h: number };
+
+type Shot = {
+  /** frames this shot gets: the frames between the voice-over phrases that introduce each screen */
+  share: number;
   src: string;
   url: string;
-  caption: string;
+  /** short name shown next to the "實際畫面" label */
+  name: string;
+  /** horizontal slice of the screenshot to zoom into */
+  crop?: { x: number; w: number };
+  /** screenshot px cut off the top */
+  cropTop?: number;
+  /** screenshot px to pan down by over the shot */
   scroll?: number;
   viewHeight?: number;
-  crop?: { x: number; w: number };
-}> = ({ src, url, caption, scroll = 0, viewHeight = 640, crop }) => {
+  /** the part the voice-over is talking about, in screenshot px; outlined after a moment */
+  focus?: Rect;
+};
+
+/** Screenshot shown inside a simple browser window, panning down and outlining its `focus`. */
+const BrowserShot: React.FC<{ shot: Shot; index: number; count: number }> = ({
+  shot,
+  index,
+  count,
+}) => {
+  const {
+    src,
+    url,
+    name,
+    crop,
+    cropTop = 0,
+    scroll = 0,
+    viewHeight = VIEW_H,
+    focus,
+  } = shot;
   const scale = crop ? WINDOW_W / crop.w : WINDOW_W / SHOT_W;
-  const imgStyle: React.CSSProperties = {
-    display: "block",
-    width: SHOT_W * scale,
-    marginLeft: crop ? -crop.x * scale : 0,
-  };
+  const left = crop ? crop.x : 0;
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const opacity = interpolate(
@@ -41,23 +67,39 @@ const BrowserShot: React.FC<{
     [0, 1, 1, 0],
     clamp,
   );
-  const y = interpolate(frame, [25, durationInFrames - 10], [0, scroll], clamp);
-  const zoom = interpolate(frame, [0, durationInFrames], [0.97, 1], clamp);
+  const y =
+    cropTop +
+    interpolate(frame, [15, durationInFrames - 15], [0, scroll], clamp);
+  const zoom = interpolate(frame, [0, durationInFrames], [0.98, 1], clamp);
+  const outline = interpolate(frame, [25, 35], [0, 1], clamp);
+  // centre the window in the space above the subtitles; the label sits just above it
+  const windowTop = 90 + (860 - (56 + viewHeight)) / 2;
   return (
-    <div
-      style={{
-        position: "absolute",
-        inset: 0,
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 34,
-        opacity,
-      }}
-    >
+    <div style={{ position: "absolute", inset: 0, opacity }}>
       <div
         style={{
+          position: "absolute",
+          top: windowTop - 58,
+          left: (1920 - WINDOW_W) / 2,
+          fontSize: 30,
+          fontWeight: 700,
+          letterSpacing: 2,
+          color: COLORS.accent,
+        }}
+      >
+        實際畫面
+        <span
+          style={{ color: COLORS.muted, fontWeight: 400, margin: "0 14px" }}
+        >
+          {index + 1}/{count}
+        </span>
+        <span style={{ color: COLORS.heading }}>{name}</span>
+      </div>
+      <div
+        style={{
+          position: "absolute",
+          top: windowTop,
+          left: (1920 - WINDOW_W) / 2,
           width: WINDOW_W,
           borderRadius: 18,
           overflow: "hidden",
@@ -106,60 +148,93 @@ const BrowserShot: React.FC<{
             {url}
           </div>
         </div>
-        <div style={{ height: viewHeight, overflow: "hidden" }}>
-          <Img
-            src={staticFile(src)}
-            style={{ ...imgStyle, transform: `translateY(${-y}px)` }}
-          />
+        <div
+          style={{
+            height: viewHeight,
+            overflow: "hidden",
+            position: "relative",
+          }}
+        >
+          {/* the screenshot and its focus outline pan together */}
+          <div
+            style={{
+              position: "absolute",
+              left: -left * scale,
+              top: -y * scale,
+            }}
+          >
+            <Img
+              src={staticFile(src)}
+              style={{ display: "block", width: SHOT_W * scale }}
+            />
+            {focus ? (
+              <div
+                style={{
+                  position: "absolute",
+                  left: (focus.x - 8) * scale,
+                  top: (focus.y - 8) * scale,
+                  width: (focus.w + 16) * scale,
+                  height: (focus.h + 16) * scale,
+                  border: `5px solid ${COLORS.accentStrong}`,
+                  borderRadius: 14,
+                  boxShadow: `0 0 0 4000px rgba(10,10,14,${0.35 * outline})`,
+                  opacity: outline,
+                }}
+              />
+            ) : null}
+          </div>
         </div>
       </div>
-      <div style={{ fontSize: 40, color: COLORS.heading }}>{caption}</div>
     </div>
   );
 };
 
-/**
- * Screenshots in order, with each one's share of the scene (the scene stretches to fit its voice-over).
- * Shares are the frames between the voice-over phrases that introduce each screen.
- */
-const SHOTS: (React.ComponentProps<typeof BrowserShot> & { share: number })[] = [
+const SHOTS: Shot[] = [
   {
     share: 183,
     src: "screens/game-played.png",
     url: "http://localhost:5174",
-    caption: "華容道：內建 Sentry SDK 的測試用遊戲",
+    name: "華容道（內建 Sentry SDK）",
+    focus: { x: 778, y: 634, w: 124, h: 30 },
   },
   {
     share: 86,
     src: "screens/dashboard.png",
     url: "http://localhost:5173",
-    caption: "儀表板：事件、Issues、Replay 與 Web Vitals 一覽",
-    scroll: 180,
+    name: "儀表板",
     crop: MOCK_SENTRY_COLUMN,
+    cropTop: MOCK_SENTRY_NAV,
+    scroll: 130,
+    focus: { x: 190, y: 537, w: 1060, h: 186 },
   },
   {
     share: 66,
     src: "screens/issues.png",
     url: "http://localhost:5173/issues",
-    caption: "Issues：同類錯誤合併並累計次數",
-    viewHeight: 420,
+    name: "Issues",
     crop: MOCK_SENTRY_COLUMN,
+    cropTop: MOCK_SENTRY_NAV,
+    viewHeight: 400,
+    focus: { x: 190, y: 254, w: 1060, h: 41 },
   },
   {
     share: 108,
     src: "screens/event-detail.png",
     url: "http://localhost:5173/events/d12a264a…",
-    caption: "事件詳情：Stack Trace 與完整的操作時間軸",
-    scroll: 560,
+    name: "事件詳情",
     crop: MOCK_SENTRY_COLUMN,
+    cropTop: MOCK_SENTRY_NAV,
+    scroll: 300,
+    focus: { x: 190, y: 464, w: 1060, h: 127 },
   },
   {
     share: 100,
     src: "screens/vitals.png",
     url: "http://localhost:5173/vitals",
-    caption: "Web Vitals：每個頁面的 p75 與評等",
-    scroll: 100,
+    name: "Web Vitals",
     crop: MOCK_SENTRY_COLUMN,
+    cropTop: MOCK_SENTRY_NAV,
+    focus: { x: 190, y: 205, w: 1060, h: 93 },
   },
 ];
 
@@ -185,7 +260,14 @@ const Reveal: React.FC = () => {
       }}
     >
       <Appear>
-        <div style={{ position: "relative", fontFamily: MONO, fontSize: 64, color: COLORS.muted }}>
+        <div
+          style={{
+            position: "relative",
+            fontFamily: MONO,
+            fontSize: 64,
+            color: COLORS.muted,
+          }}
+        >
           https://sentry.io
           <div
             style={{
@@ -219,7 +301,8 @@ const Reveal: React.FC = () => {
       </div>
       <Appear delay={100}>
         <div style={{ fontSize: 48, color: COLORS.heading }}>
-          這些畫面不在雲端，而是跑在<span style={{ color: COLORS.accent }}>你自己的電腦</span>上。
+          這些畫面不在雲端，而是跑在
+          <span style={{ color: COLORS.accent }}>你自己的電腦</span>上。
         </div>
       </Appear>
     </div>
@@ -231,36 +314,20 @@ export const ScreensScene: React.FC = () => {
   const shares = [...SHOTS.map((s) => s.share), REVEAL_SHARE];
   const total = shares.reduce((a, b) => a + b, 0);
   const starts = shares.map((_, i) =>
-    Math.round((shares.slice(0, i).reduce((a, b) => a + b, 0) / total) * durationInFrames),
+    Math.round(
+      (shares.slice(0, i).reduce((a, b) => a + b, 0) / total) *
+        durationInFrames,
+    ),
   );
   return (
     <Scene style={{ padding: 0 }}>
-      <Appear style={{ position: "absolute", top: 50, left: 140 }}>
-        <div
-          style={{
-            fontSize: 34,
-            color: COLORS.accent,
-            fontWeight: 700,
-            letterSpacing: 4,
-          }}
-        >
-          實際畫面
-        </div>
-      </Appear>
       {SHOTS.map((shot, i) => (
         <Sequence
           key={shot.src}
           from={starts[i]}
           durationInFrames={(starts[i + 1] ?? durationInFrames) - starts[i]}
         >
-          <BrowserShot
-            src={shot.src}
-            url={shot.url}
-            caption={shot.caption}
-            scroll={shot.scroll}
-            viewHeight={shot.viewHeight}
-            crop={shot.crop}
-          />
+          <BrowserShot shot={shot} index={i} count={SHOTS.length} />
         </Sequence>
       ))}
       <Sequence from={starts[SHOTS.length]}>
