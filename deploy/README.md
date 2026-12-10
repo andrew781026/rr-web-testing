@@ -3,11 +3,11 @@
 每次合併到 `main` 且 CI 通過後，`.github/workflows/release.yml` 會：
 
 1. 建置 `mock-sentry` 與 `huarongdao` 的 Docker 映像，推到 GHCR（`ghcr.io/<owner>/rr-web-testing/<專案>:<commit>` 與 `:latest`）。
-2. 透過 SSH 把 `deploy/docker-compose.yml` 複製到 Droplet 的 `~/rr-web-testing/`，寫好 `.env`，執行 `docker compose pull && up -d`，再檢查兩個服務是否回應。
+2. 自動安裝 DigitalOcean CLI（`doctl`），依 Droplet 名稱查出它的 IP；再透過 SSH 把 `deploy/docker-compose.yml` 複製到 Droplet 的 `~/rr-web-testing/`，寫好 `.env`，執行 `docker compose pull && up -d`，再檢查兩個服務是否回應。
 3. 在 CI 上 render 介紹影片。
 4. 建立 GitHub Release（標籤 `vYYYY.MM.DD.<執行編號>`），附上 `mock-sentry-intro.mp4`。
 
-沒有設定 Droplet 的 Secrets 時會略過第 2 步，其餘照常執行。也可以在 Actions 頁面手動執行 Release workflow。
+沒有設定 Droplet 相關的 Secrets 時會略過第 2 步，其餘照常執行。也可以在 Actions 頁面手動執行 Release workflow。
 
 ## 一次性設定
 
@@ -20,9 +20,11 @@
 ### GitHub（Settings → Secrets and variables → Actions）
 | 類型 | 名稱 | 內容 |
 | --- | --- | --- |
-| Secret | `DROPLET_HOST` | Droplet 的 IP 或網域 |
+| Secret | `DIGITALOCEAN_ACCESS_TOKEN` | DigitalOcean API token（控制台左下 **API → Tokens → Generate New Token**，只需 Read 權限） |
 | Secret | `DROPLET_USER` | 上面建立的使用者，例如 `deploy` |
 | Secret | `DROPLET_SSH_KEY` | `droplet-deploy` 私鑰的完整內容 |
+| Variable | `DROPLET_NAME` | Droplet 在控制台上的名稱；預設 `rr-web-testing` |
+| Secret（選用） | `DROPLET_HOST` | 直接指定 IP 或網域；有設定時就不用 doctl 查詢 |
 | Variable（選用） | `MOCK_SENTRY_PORT` | 預設 `3001` |
 | Variable（選用） | `HUARONGDAO_PORT` | 預設 `8080` |
 

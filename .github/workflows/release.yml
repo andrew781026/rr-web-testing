@@ -4,11 +4,13 @@ name: Release
 # DigitalOcean Droplet, render the intro video, and publish a GitHub Release.
 #
 # Repository secrets (Settings → Secrets and variables → Actions):
-#   DROPLET_HOST      Droplet IP or hostname
-#   DROPLET_USER      SSH user (in the docker group)
-#   DROPLET_SSH_KEY   private key whose public key is in that user's ~/.ssh/authorized_keys
-# Optional repository variables:
-#   MOCK_SENTRY_PORT (default 3001), HUARONGDAO_PORT (default 8080)
+#   DIGITALOCEAN_ACCESS_TOKEN  DigitalOcean API token (read scope is enough); doctl looks up the
+#                              Droplet's IP by name, so it never needs updating when the IP changes
+#   DROPLET_USER               SSH user (in the docker group)
+#   DROPLET_SSH_KEY            private key whose public key is in that user's ~/.ssh/authorized_keys
+#   DROPLET_HOST               (optional) fixed IP/hostname, used instead of the doctl lookup
+# Repository variables (optional):
+#   DROPLET_NAME (default rr-web-testing), MOCK_SENTRY_PORT (default 3001), HUARONGDAO_PORT (default 8080)
 # Without the secrets the deploy step is skipped; images and the release are still made.
 
 on:
@@ -66,6 +68,8 @@ jobs:
     outputs:
       deployed: ${{ steps.check.outputs.deployed }}
     env:
+      DIGITALOCEAN_ACCESS_TOKEN: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+      DROPLET_NAME: ${{ vars.DROPLET_NAME || 'rr-web-testing' }}
       DROPLET_HOST: ${{ secrets.DROPLET_HOST }}
       DROPLET_USER: ${{ secrets.DROPLET_USER }}
       DROPLET_SSH_KEY: ${{ secrets.DROPLET_SSH_KEY }}
@@ -74,12 +78,29 @@ jobs:
     steps:
       - id: check
         run: |
-          if [ -z "$DROPLET_HOST" ] || [ -z "$DROPLET_USER" ] || [ -z "$DROPLET_SSH_KEY" ]; then
-            echo "::warning::DROPLET_HOST / DROPLET_USER / DROPLET_SSH_KEY not set; skipping deploy"
+          if { [ -z "$DROPLET_HOST" ] && [ -z "$DIGITALOCEAN_ACCESS_TOKEN" ]; } || [ -z "$DROPLET_USER" ] || [ -z "$DROPLET_SSH_KEY" ]; then
+            echo "::warning::Set DIGITALOCEAN_ACCESS_TOKEN (or DROPLET_HOST), DROPLET_USER and DROPLET_SSH_KEY to deploy; skipping"
             echo "deployed=false" >> "$GITHUB_OUTPUT"
           else
             echo "deployed=true" >> "$GITHUB_OUTPUT"
           fi
+      # installs doctl and authenticates it with the token
+      - if: steps.check.outputs.deployed == 'true' && env.DROPLET_HOST == ''
+        uses: digitalocean/action-doctl@v2
+        with:
+          token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+      - if: steps.check.outputs.deployed == 'true' && env.DROPLET_HOST == ''
+        name: Look up the Droplet's IP with doctl
+        run: |
+          doctl compute droplet list --format Name,Status,Region
+          IP=$(doctl compute droplet list --format Name,PublicIPv4 --no-header | awk -v n="$DROPLET_NAME" '$1 == n { print $2 }')
+          if [ -z "$IP" ]; then
+            echo "::error::No Droplet named '$DROPLET_NAME' (set the DROPLET_NAME variable to your Droplet's name)"
+            exit 1
+          fi
+          echo "TARGET_HOST=$IP" >> "$GITHUB_ENV"
+      - if: steps.check.outputs.deployed == 'true' && env.DROPLET_HOST != ''
+        run: echo "TARGET_HOST=$DROPLET_HOST" >> "$GITHUB_ENV"
       - if: steps.check.outputs.deployed == 'true'
         uses: actions/checkout@v4
         with:
@@ -90,14 +111,14 @@ jobs:
           mkdir -p ~/.ssh
           printf '%s\n' "$DROPLET_SSH_KEY" > ~/.ssh/droplet
           chmod 600 ~/.ssh/droplet
-          ssh-keyscan -H "$DROPLET_HOST" >> ~/.ssh/known_hosts
+          ssh-keyscan -H "$TARGET_HOST" >> ~/.ssh/known_hosts
       - if: steps.check.outputs.deployed == 'true'
         name: Copy compose file and start the new images
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           IMAGE_PREFIX="ghcr.io/${GITHUB_REPOSITORY,,}"
-          TARGET="$DROPLET_USER@$DROPLET_HOST"
+          TARGET="$DROPLET_USER@$TARGET_HOST"
           SSH="ssh -i $HOME/.ssh/droplet $TARGET"
           $SSH 'mkdir -p ~/rr-web-testing'
           scp -i ~/.ssh/droplet deploy/docker-compose.yml "$TARGET:~/rr-web-testing/docker-compose.yml"
@@ -106,7 +127,7 @@ jobs:
           TAG=$SHA
           MOCK_SENTRY_PORT=$MOCK_SENTRY_PORT
           HUARONGDAO_PORT=$HUARONGDAO_PORT
-          HUARONGDAO_SENTRY_DSN=http://public@$DROPLET_HOST:$MOCK_SENTRY_PORT/1
+          HUARONGDAO_SENTRY_DSN=http://public@$TARGET_HOST:$MOCK_SENTRY_PORT/1
           ENV
           # the job's token can pull the (possibly private) images; log out afterwards
           echo "$GHCR_TOKEN" | $SSH "docker login ghcr.io -u '${{ github.actor }}' --password-stdin"
@@ -115,7 +136,7 @@ jobs:
         name: Smoke test
         run: |
           for i in $(seq 1 30); do
-            curl -fsS "http://$DROPLET_HOST:$MOCK_SENTRY_PORT/api/health" && curl -fsS -o /dev/null "http://$DROPLET_HOST:$HUARONGDAO_PORT/" && exit 0
+            curl -fsS "http://$TARGET_HOST:$MOCK_SENTRY_PORT/api/health" && curl -fsS -o /dev/null "http://$TARGET_HOST:$HUARONGDAO_PORT/" && exit 0
             sleep 2
           done
           echo "::error::the deployed services did not respond"
@@ -159,7 +180,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DEPLOYED: ${{ needs.deploy.outputs.deployed }}
-          DROPLET_HOST: ${{ secrets.DROPLET_HOST }}
           MOCK_SENTRY_PORT: ${{ vars.MOCK_SENTRY_PORT || '3001' }}
           HUARONGDAO_PORT: ${{ vars.HUARONGDAO_PORT || '8080' }}
         run: |
