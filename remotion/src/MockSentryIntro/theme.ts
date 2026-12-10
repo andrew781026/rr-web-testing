@@ -23,12 +23,12 @@ import narration from "./narration.json";
 const BASE_SCENES = {
   pain: 300,
   sentry: 180,
-  selfHost: 210,
-  title: 90,
-  flow: 210,
   breadcrumbs: 225,
   replay: 240,
   screens: 300,
+  selfHost: 210,
+  title: 90,
+  flow: 210,
   setup: 195,
   outro: 150,
 } as const;

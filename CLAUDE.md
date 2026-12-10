@@ -55,7 +55,7 @@ npm run narration    # 以系統內建語音重新產生 AI 口播（macOS / Win
 npm run render       # 輸出 out/mock-sentry-intro.mp4（out/ 不進 git）
 npm run still -- --frame=300   # 輸出單格畫面 out/still.png（0.5 倍），檢查版面用
 ```
-- 唯一的 composition 是 `MockSentryIntro`（1920×1080、30fps、約 2 分 28 秒，含口播與字幕），在 `src/MockSentryIntro/`。以「使用者回報壞了、本機卻重現不了」的痛點故事開場，依序為 `pain`、`sentry`、`selfHost`、`title`、`flow`、`breadcrumbs`、`replay`、`screens`、`setup`、`outro` 十幕。
+- 唯一的 composition 是 `MockSentryIntro`（1920×1080、30fps、約 2 分 28 秒，含口播與字幕），在 `src/MockSentryIntro/`。以「使用者回報壞了、本機卻重現不了」的痛點故事開場，依序為 `pain`、`sentry`、`breadcrumbs`、`replay`、`screens`、`selfHost`、`title`、`flow`、`setup`、`outro` 十幕（先用痛點與功能展示建立需求，再介紹自架與 mock-sentry 本身）。
   - `theme.ts` 定義配色、場景順序（`SCENE_ORDER` = `BASE_SCENES` 的 key 順序）與各場景長度（`SCENES` = 動畫所需最短長度與口播長度取大者）；相鄰場景以 `TRANSITION`（15 格）交叉淡入淡出，`TOTAL_FRAMES` 已扣掉重疊。
   - `anim.tsx` 放共用元件（`Scene`、`Appear`、`useEnter`、`Heading`、`Subtitle`、`ProgressBar`）；`index.tsx` 用 `@remotion/transitions` 的 `<TransitionSeries>` 串接 `scenes/` 的各幕，並在每幕疊上口播音檔與字幕。
   - 字幕直接取 `narration/lines.json` 的文字，依句號／逗號切段、按字數分配口播時間；`Subtitle` 的 `WRITTEN` 表把口語寫法換回書面（如 `mock sentry` → `mock-sentry`）。

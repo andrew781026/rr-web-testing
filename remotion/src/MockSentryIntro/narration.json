@@ -1,12 +1,12 @@
 {
   "pain": 17.772,
   "sentry": 19.424,
-  "selfHost": 17.668,
-  "title": 3.89,
-  "flow": 17.764,
   "breadcrumbs": 11.954,
   "replay": 12.039,
   "screens": 17.134,
+  "selfHost": 17.668,
+  "title": 3.89,
+  "flow": 17.764,
   "setup": 7.4,
   "outro": 14.266
 }
