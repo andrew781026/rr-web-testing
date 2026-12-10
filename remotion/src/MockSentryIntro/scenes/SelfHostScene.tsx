@@ -23,7 +23,7 @@ const OPTIONS = [
       "資料存在記憶體",
       "npm run dev 秒啟動",
       "接收同樣的 Sentry SDK 資料",
-      "breadcrumbs 檢視器",
+      "Issue、Replay、Web Vitals 檢視器",
     ],
   },
 ];
@@ -78,7 +78,7 @@ export const SelfHostScene: React.FC = () => (
     <Appear delay={130}>
       <div style={{ fontSize: 40, color: COLORS.heading }}>
         先用 <span style={{ color: COLORS.accent, fontWeight: 700 }}>mock-sentry</span>{" "}
-        在本機驗證 SDK 與 breadcrumbs，需要完整功能時再換成正式自架。
+        在本機驗證 SDK，需要完整功能時再換成正式自架。
       </div>
     </Appear>
   </Scene>

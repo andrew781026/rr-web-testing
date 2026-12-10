@@ -2,24 +2,27 @@ import React from "react";
 import { Appear, Heading, Scene } from "../anim";
 import { COLORS } from "../theme";
 
+/** Each card answers one of the opening scene's questions; `delay` follows the voice-over. */
 const FEATURES = [
-  { icon: "🐞", title: "捕捉錯誤", body: "前後端拋出的例外與堆疊" },
-  { icon: "👣", title: "Breadcrumbs", body: "記錄出錯前的點擊、請求與換頁" },
-  { icon: "🎬", title: "Session Replay", body: "像影片一樣重播出錯前的畫面操作" },
-  { icon: "📊", title: "集中檢視", body: "搜尋、通知、分析" },
+  { q: "哪一行出錯？", icon: "🐞", title: "例外與堆疊", body: "錯誤類型、訊息與出錯的程式碼位置", delay: 175 },
+  { q: "使用者做了什麼？", icon: "👣", title: "Breadcrumbs", body: "出錯前的點擊、請求與換頁", delay: 265 },
+  { q: "當時畫面長怎樣？", icon: "🎬", title: "Session Replay", body: "像影片一樣重播出錯前的操作", delay: 355 },
+  { q: "影響了多少人？", icon: "📊", title: "Issue 分組", body: "同類錯誤合併計數、通知與分析", delay: 450 },
 ];
 
 export const SentryScene: React.FC = () => (
   <Scene style={{ gap: 56, justifyContent: "center" }}>
-    <Heading>Sentry 是什麼？</Heading>
+    <Heading>
+      Sentry：把<span style={{ color: COLORS.accent }}>現場</span>帶回來
+    </Heading>
     <Appear delay={10}>
       <div style={{ fontSize: 44, color: COLORS.text }}>
         開源的錯誤監控平台：程式出錯時，自動把現場資訊送到伺服器。
       </div>
     </Appear>
     <div style={{ display: "flex", gap: 32 }}>
-      {FEATURES.map((f, i) => (
-        <Appear key={f.title} delay={30 + i * 12} style={{ flex: 1 }}>
+      {FEATURES.map((f) => (
+        <Appear key={f.title} delay={f.delay} style={{ flex: 1 }}>
           <div
             style={{
               background: COLORS.panel,
@@ -31,6 +34,9 @@ export const SentryScene: React.FC = () => (
               boxSizing: "border-box",
             }}
           >
+            <div style={{ fontSize: 28, color: COLORS.error, fontWeight: 700, marginBottom: 14 }}>
+              {f.q}
+            </div>
             <div style={{ fontSize: 64 }}>{f.icon}</div>
             <div
               style={{

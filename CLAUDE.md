@@ -14,7 +14,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 只有 `remotion/` 設定了 linter（`npm run lint`）；唯一的測試是 `e2e/` 的 Playwright 測試。
 
-GitHub Actions（`.github/workflows/ci.yml`）在 push 到 `main` 與 PR 時執行：建置 `mock-sentry`、`huarongdao`、`rr-web`，執行 `remotion` 的 lint，以及 `e2e/` 的 Playwright 測試（失敗時報告會上傳成 artifact `playwright-report`）。新增專案時記得一併加進 workflow。
+GitHub Actions（`.github/workflows/ci.yml`）在 push 到 `main` 與 PR 時執行：建置 `mock-sentry`、`huarongdao`、`rr-web`，執行 `remotion` 的 lint 與 bundle，以及 `e2e/` 的 Playwright 測試（失敗時報告會上傳成 artifact `playwright-report`）。新增專案時記得一併加進 workflow。
 
 ## 常用指令
 
@@ -51,13 +51,17 @@ cd remotion
 npm run dev          # Remotion Studio（預設埠號 3000，與 rr-web 相同，請避免同時啟動）
 npm run lint         # eslint src && tsc
 npm run build        # remotion bundle，輸出到 build/
-npm run narration    # 以 Windows 內建語音重新產生 AI 口播（可加 -- -Voice Zhiwei -Rate 1.0）
-npx remotion render MockSentryIntro out/mock-sentry-intro.mp4   # 輸出 mock-sentry 介紹影片（out/ 不進 git）
-npx remotion still MockSentryIntro out/f.png --frame=300 --scale=0.5   # 輸出單格畫面，檢查版面用
+npm run narration    # 以系統內建語音重新產生 AI 口播（macOS / Windows；可加 -- --voice <名稱> --rate <數值> --only pain,replay）
+npm run render       # 輸出 out/mock-sentry-intro.mp4（out/ 不進 git）
+npm run still -- --frame=300   # 輸出單格畫面 out/still.png（0.5 倍），檢查版面用
 ```
-- 唯一的 composition 是 `MockSentryIntro`（1920×1080、30fps、約 100 秒，含口播），在 `src/MockSentryIntro/`：`theme.ts` 定義配色與各場景長度（`SCENES` = 動畫所需最短長度與口播長度取大者，總長由此計算），`anim.tsx` 放共用動畫元件（`Scene`、`Appear`、`useEnter`），`scenes/` 每個檔案一個場景，`index.tsx` 用 `<Series>` 依序串接。
-- **AI 口播**：文字在 `narration/lines.json`；`npm run narration`（`scripts/narration.ps1`，只能在 Windows 執行）透過 WinRT 的 OneCore 語音產生 `public/narration/<場景>.wav`，並把各段秒數寫入 `src/MockSentryIntro/narration.json`。wav 與 json 都進 git，其他平台也能直接 render。修改口播文字後要重跑 `npm run narration`，場景長度會自動跟著變；`ScreensScene` 的三段截圖依比例分配場景長度。逐幕腳本與時間點整理在 `remotion/SCRIPT.md`，修改影片後請一併更新。
-- `public/screens/*.png` 是 mock-sentry 與華容道的真實截圖（1440×900，由 Playwright 擷取），`ScreensScene` 用 `staticFile()` 載入；mock-sentry 的頁面內容位於截圖 x = 158…1282，以 `crop` 放大顯示。介面改版後需重新擷取。
+- 唯一的 composition 是 `MockSentryIntro`（1920×1080、30fps、約 2 分 28 秒，含口播與字幕），在 `src/MockSentryIntro/`。以「使用者回報壞了、本機卻重現不了」的痛點故事開場，依序為 `pain`、`sentry`、`selfHost`、`title`、`flow`、`breadcrumbs`、`replay`、`screens`、`setup`、`outro` 十幕。
+  - `theme.ts` 定義配色、場景順序（`SCENE_ORDER` = `BASE_SCENES` 的 key 順序）與各場景長度（`SCENES` = 動畫所需最短長度與口播長度取大者）；相鄰場景以 `TRANSITION`（15 格）交叉淡入淡出，`TOTAL_FRAMES` 已扣掉重疊。
+  - `anim.tsx` 放共用元件（`Scene`、`Appear`、`useEnter`、`Heading`、`Subtitle`、`ProgressBar`）；`index.tsx` 用 `@remotion/transitions` 的 `<TransitionSeries>` 串接 `scenes/` 的各幕，並在每幕疊上口播音檔與字幕。
+  - 字幕直接取 `narration/lines.json` 的文字，依句號／逗號切段、按字數分配口播時間；`Subtitle` 的 `WRITTEN` 表把口語寫法換回書面（如 `mock sentry` → `mock-sentry`）。
+  - 各幕元素的出現時間（`delay`）是對著口播調的，改口播文字後請用 `npm run still` 檢查畫面是否仍對得上。
+- **AI 口播**：文字在 `narration/lines.json`；`npm run narration`（`scripts/narration.mjs`）用系統內建語音產生 `public/narration/<場景>.wav`，並把各段秒數寫入 `src/MockSentryIntro/narration.json`。macOS 使用 `say` + `afconvert`（預設 Meijia，`--rate` 為每分鐘字數，預設 190）；Windows 呼叫 `scripts/narration.ps1` 的 WinRT OneCore 語音（預設 Yating，`--rate` 0.5–6.0）；其他平台不支援。wav 與 json 都進 git，任何平台都能直接 render。修改口播文字後要重跑，場景長度會自動跟著變；`ScreensScene` 的五段截圖依 `share` 比例分配場景長度。逐幕腳本與時間點整理在 `remotion/SCRIPT.md`，修改影片後請一併更新。
+- `public/screens/*.png` 是華容道與 mock-sentry 的真實截圖（1440 寬，由 `e2e` 的 `npm run screens` 擷取），`ScreensScene` 與 `ReplayScene` 用 `staticFile()` 載入；mock-sentry 的頁面內容位於截圖 x = 158…1282，以 `crop` 放大顯示。介面改版後請重新擷取，並檢查裁切與捲動參數。
 
 ### e2e（Playwright）
 ```
@@ -68,8 +72,9 @@ npx playwright test tests/huarongdao.spec.ts       # 只跑單一檔案
 npx playwright test -g "解開華容道"                 # 依測試名稱篩選
 npm run test:ui                   # Playwright UI 模式
 npm run report                    # 開啟上次的 HTML 報告
+npm run screens                   # 重新擷取 remotion 影片用的截圖到 ../remotion/public/screens/
 ```
-本機已有在跑的 dev server 時會直接沿用（`reuseExistingServer`）。
+本機已有在跑的 dev server 時會直接沿用（`reuseExistingServer`）。`npm run screens` 使用 `playwright.screens.config.ts`（`testDir: ./capture`、viewport 1440×900），`npm test` 不會執行它。
 
 ## 架構
 
@@ -105,7 +110,7 @@ npm run report                    # 開啟上次的 HTML 報告
 - 測試直接 import `huarongdao/src/game/board.ts` 的遊戲規則，`solve()` 用 BFS 求出最短解來實際破關；遊戲棋子以 `data-piece="<id>"` 定位。
 
 ## 環境注意事項
-- 開發機為 Windows。用預設設定透過 HTTPS `git push` 會遇到 SSL 憑證錯誤，請改用 `git -c http.sslBackend=schannel push`。
+- 開發機有 Windows 與 macOS。Windows 上用預設設定透過 HTTPS `git push` 會遇到 SSL 憑證錯誤，請改用 `git -c http.sslBackend=schannel push`。
 
 ## Agent 回覆語氣
 

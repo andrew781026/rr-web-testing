@@ -118,17 +118,54 @@ const BrowserShot: React.FC<{
   );
 };
 
-/** Share of the scene each screenshot gets; the scene stretches to fit its voice-over. */
-const SHARES = [75, 70, 95];
+/** Screenshots in order, with each one's share of the scene (the scene stretches to fit its voice-over). */
+const SHOTS: (React.ComponentProps<typeof BrowserShot> & { share: number })[] = [
+  {
+    share: 50,
+    src: "screens/game-played.png",
+    url: "http://localhost:5174",
+    caption: "華容道：內建 Sentry SDK 的測試用遊戲",
+  },
+  {
+    share: 30,
+    src: "screens/dashboard.png",
+    url: "http://localhost:5173",
+    caption: "儀表板：事件、Issues、Replay 與 Web Vitals 一覽",
+    scroll: 180,
+    crop: MOCK_SENTRY_COLUMN,
+  },
+  {
+    share: 26,
+    src: "screens/issues.png",
+    url: "http://localhost:5173/issues",
+    caption: "Issues：同類錯誤合併並累計次數",
+    viewHeight: 420,
+    crop: MOCK_SENTRY_COLUMN,
+  },
+  {
+    share: 36,
+    src: "screens/event-detail.png",
+    url: "http://localhost:5173/events/d12a264a…",
+    caption: "事件詳情：Stack Trace 與完整的操作時間軸",
+    scroll: 560,
+    crop: MOCK_SENTRY_COLUMN,
+  },
+  {
+    share: 38,
+    src: "screens/vitals.png",
+    url: "http://localhost:5173/vitals",
+    caption: "Web Vitals：每個頁面的 p75 與評等",
+    scroll: 100,
+    crop: MOCK_SENTRY_COLUMN,
+  },
+];
 
 export const ScreensScene: React.FC = () => {
   const { durationInFrames } = useVideoConfig();
-  const total = SHARES.reduce((a, b) => a + b, 0);
-  const lengths = SHARES.map((s) => Math.round((s / total) * durationInFrames));
-  const starts = lengths.map((_, i) =>
-    lengths.slice(0, i).reduce((a, b) => a + b, 0),
+  const total = SHOTS.reduce((a, s) => a + s.share, 0);
+  const starts = SHOTS.map((_, i) =>
+    Math.round((SHOTS.slice(0, i).reduce((a, s) => a + s.share, 0) / total) * durationInFrames),
   );
-  lengths[2] = durationInFrames - starts[2];
   return (
     <Scene style={{ padding: 0 }}>
       <Appear style={{ position: "absolute", top: 50, left: 140 }}>
@@ -143,31 +180,22 @@ export const ScreensScene: React.FC = () => {
           實際畫面
         </div>
       </Appear>
-      <Sequence durationInFrames={lengths[0]}>
-        <BrowserShot
-          src="screens/game-played.png"
-          url="http://localhost:5174"
-          caption="華容道：內建 Sentry SDK 的測試用遊戲"
-        />
-      </Sequence>
-      <Sequence from={starts[1]} durationInFrames={lengths[1]}>
-        <BrowserShot
-          src="screens/events.png"
-          url="http://localhost:5173"
-          caption="事件列表：等級、標題與 breadcrumbs 數量"
-          viewHeight={330}
-          crop={MOCK_SENTRY_COLUMN}
-        />
-      </Sequence>
-      <Sequence from={starts[2]} durationInFrames={lengths[2]}>
-        <BrowserShot
-          src="screens/event-detail.png"
-          url="http://localhost:5173/events/44fa747f…"
-          caption="事件詳情：每一步操作都在時間軸上"
-          scroll={380}
-          crop={MOCK_SENTRY_COLUMN}
-        />
-      </Sequence>
+      {SHOTS.map((shot, i) => (
+        <Sequence
+          key={shot.src}
+          from={starts[i]}
+          durationInFrames={(starts[i + 1] ?? durationInFrames) - starts[i]}
+        >
+          <BrowserShot
+            src={shot.src}
+            url={shot.url}
+            caption={shot.caption}
+            scroll={shot.scroll}
+            viewHeight={shot.viewHeight}
+            crop={shot.crop}
+          />
+        </Sequence>
+      ))}
     </Scene>
   );
 };

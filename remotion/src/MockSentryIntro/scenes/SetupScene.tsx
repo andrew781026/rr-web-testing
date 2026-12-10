@@ -19,7 +19,7 @@ const Typed: React.FC<{ text: string; start: number; speed?: number }> = ({ text
 const STEPS = [
   { title: "啟動 mock-sentry", code: "cd mock-sentry && npm run dev" },
   { title: "把 DSN 指向本機", code: "Sentry.init({ dsn: 'http://public@localhost:3001/1' })" },
-  { title: "打開檢視器", code: "http://localhost:5173" },
+  { title: "打開儀表板", code: "http://localhost:5173" },
 ];
 
 export const SetupScene: React.FC = () => (

@@ -1,7 +1,6 @@
 import React from "react";
 import {
   AbsoluteFill,
-  interpolate,
   spring,
   useCurrentFrame,
   useVideoConfig,
@@ -41,31 +40,98 @@ export const Appear: React.FC<{
   );
 };
 
-/** Full-frame scene with a short fade in/out at its edges. */
+/** Full-frame scene; scenes cross-fade into each other (see `index.tsx`). */
 export const Scene: React.FC<{
   children: React.ReactNode;
   style?: React.CSSProperties;
-}> = ({ children, style }) => {
+}> = ({ children, style }) => (
+  <AbsoluteFill
+    style={{
+      backgroundColor: COLORS.bg,
+      color: COLORS.text,
+      fontFamily: FONT,
+      padding: "90px 140px 150px",
+      ...style,
+    }}
+  >
+    {children}
+  </AbsoluteFill>
+);
+
+/** Words the voice spells out loosely, shown in their written form in subtitles. */
+const WRITTEN: [RegExp, string][] = [
+  [/mock sentry/g, "mock-sentry"],
+  [/data sentry id/g, "data-sentry-id"],
+  [/兩點四十七分/g, "2:47"],
+];
+
+/** Splits narration into subtitle cues at sentence ends, and at commas when a sentence runs long. */
+const toCues = (text: string, maxChars = 26) => {
+  const sentences = text.match(/[^。？！]+[。？！]?/g) ?? [];
+  return sentences.flatMap((sentence) => {
+    if (sentence.length <= maxChars) return [sentence];
+    const parts = sentence.match(/[^，：；]+[，：；]?/g) ?? [sentence];
+    const cues: string[] = [];
+    for (const part of parts) {
+      const last = cues.length - 1;
+      if (last >= 0 && cues[last].length + part.length <= maxChars) cues[last] += part;
+      else cues.push(part);
+    }
+    return cues;
+  });
+};
+
+/**
+ * Burned-in subtitles for one scene's narration: cues are timed by their share of the characters
+ * over `durationInFrames` (the voice-over's length), starting at frame 0 of the enclosing Sequence.
+ */
+export const Subtitle: React.FC<{ text: string; durationInFrames: number }> = ({
+  text,
+  durationInFrames,
+}) => {
+  const frame = useCurrentFrame();
+  const cues = toCues(text);
+  const total = cues.reduce((a, c) => a + c.length, 0);
+  let start = 0;
+  const cue = cues.find((c) => {
+    start += (c.length / total) * durationInFrames;
+    return frame < start;
+  });
+  if (!cue || frame >= durationInFrames) return null;
+  const shown = WRITTEN.reduce((t, [from, to]) => t.replace(from, to), cue).replace(/[，。：；]$/, "");
+  return (
+    <AbsoluteFill style={{ justifyContent: "flex-end", alignItems: "center", paddingBottom: 46 }}>
+      <div
+        style={{
+          fontFamily: FONT,
+          fontSize: 38,
+          color: "#fff",
+          background: "rgba(10,10,14,0.72)",
+          padding: "10px 28px",
+          borderRadius: 12,
+          letterSpacing: 1,
+        }}
+      >
+        {shown}
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+/** Thin bar along the bottom edge showing how far into the video we are. */
+export const ProgressBar: React.FC = () => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
-  const opacity = interpolate(
-    frame,
-    [0, 10, durationInFrames - 10, durationInFrames],
-    [0, 1, 1, 0],
-    clamp,
-  );
   return (
-    <AbsoluteFill
-      style={{
-        backgroundColor: COLORS.bg,
-        color: COLORS.text,
-        fontFamily: FONT,
-        opacity,
-        padding: "90px 140px",
-        ...style,
-      }}
-    >
-      {children}
+    <AbsoluteFill style={{ justifyContent: "flex-end" }}>
+      <div
+        style={{
+          height: 5,
+          width: `${(frame / (durationInFrames - 1)) * 100}%`,
+          background: COLORS.accent,
+          opacity: 0.8,
+        }}
+      />
     </AbsoluteFill>
   );
 };

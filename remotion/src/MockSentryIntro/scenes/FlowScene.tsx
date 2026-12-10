@@ -105,16 +105,16 @@ export const FlowScene: React.FC = () => (
       <Arrow start={40} label="envelope" />
       <Box
         title="mock-sentry"
-        lines={["接收端 Express :3001", "POST /api/:id/envelope", "解析 breadcrumbs"]}
+        lines={["Express :3001", "POST /api/:id/envelope", "event · replay · span"]}
         highlight
         delay={50}
       />
-      <Arrow start={85} label="/api/events" />
-      <Box title="事件檢視器" lines={["Vue + Pinia :5173", "事件列表", "breadcrumbs 時間軸"]} delay={95} />
+      <Arrow start={85} label="/api + SSE" />
+      <Box title="檢視器" lines={["Vue + Pinia :5173", "儀表板 · Issues", "Replay · Web Vitals"]} delay={95} />
     </div>
-    <Appear delay={130}>
+    <Appear delay={300}>
       <div style={{ fontSize: 36, color: COLORS.muted }}>
-        事件只存在記憶體（最多 200 筆），重啟即清空：乾淨、免設定。
+        資料只存在記憶體，重啟即清空；有新資料時透過 SSE 即時更新畫面。
       </div>
     </Appear>
   </Scene>
