@@ -3,7 +3,7 @@
 每次合併到 `main` 且 CI 通過後，`.github/workflows/release.yml` 會：
 
 1. 建置 `mock-sentry` 與 `huarongdao` 的 Docker 映像，推到 GHCR（`ghcr.io/<owner>/rr-web-testing/<專案>:<commit>` 與 `:latest`）。
-2. 自動安裝 DigitalOcean CLI（`doctl`），依 Droplet 名稱查出它的 IP；**找不到就自動建立一台**（Ubuntu，開機時由 `deploy/cloud-init.sh` 安裝 Docker 並建立部署使用者）。等 SSH 可以連線後，確認主機上有 Docker（手動建立的主機若還沒裝，會自動安裝），再透過 SSH 把 `deploy/docker-compose.yml` 複製到 Droplet 的 `~/rr-web-testing/`，寫好 `.env`，執行 `docker compose pull && up -d`，再檢查兩個服務是否回應。
+2. 自動安裝 DigitalOcean CLI（`doctl`），依 Droplet 名稱查出它的 IP；**找不到就自動建立一台**（Ubuntu，開機時由 `deploy/cloud-init.sh` 安裝 Docker 並建立部署使用者）。等 SSH 可以連線後，確認主機上有 Docker（手動建立的主機若還沒裝，會自動安裝），再透過 SSH 把 `deploy/docker-compose.yml` 複製到 Droplet 的 `~/rr-web-testing/`，寫好 `.env`，執行 `docker compose pull && up -d`；接著用 certbot 申請 Let's Encrypt 憑證，由 nginx 在 443 以 HTTPS 提供兩個服務，最後檢查兩個網址是否回應。
 3. 在 CI 上 render 介紹影片。
 4. 建立 GitHub Release（標籤 `vYYYY.MM.DD.<執行編號>`），附上 `mock-sentry-intro.mp4`。
 
@@ -31,19 +31,32 @@ ssh-keygen -t ed25519 -f droplet-deploy -N "" -C rr-web-testing-deploy
 | Variable（選用） | `DROPLET_REGION` | 建立時的區域，預設 `sgp1`（新加坡） |
 | Variable（選用） | `DROPLET_SIZE` | 建立時的規格，預設 `s-1vcpu-1gb` |
 | Variable（選用） | `DROPLET_IMAGE` | 建立時的映像，預設 `ubuntu-24-04-x64` |
-| Variable（選用） | `MOCK_SENTRY_PORT` | 預設 `3001` |
-| Variable（選用） | `HUARONGDAO_PORT` | 預設 `8080` |
+| Variable（選用） | `MOCK_SENTRY_DOMAIN` | mock-sentry 的網域，預設 `sentry.andrewdeveloper.tw` |
+| Variable（選用） | `HUARONGDAO_DOMAIN` | 華容道的網域，預設 `game.andrewdeveloper.tw` |
+| Variable（選用） | `LETSENCRYPT_EMAIL` | 憑證快到期時 Let's Encrypt 通知的信箱；不設也能申請 |
 
-設定好之後第一次執行 Release workflow 就會建立 Droplet；第一次開機加上安裝 Docker 約需 3–5 分鐘。新的 Ubuntu Droplet 沒有啟用防火牆，3001、8080 可直接連線；若另外加了 DigitalOcean Cloud Firewall，記得開放這兩個埠號與 22。
+設定好之後第一次執行 Release workflow 就會建立 Droplet；第一次開機加上安裝 Docker 約需 3–5 分鐘。新的 Ubuntu Droplet 沒有啟用防火牆；若另外加了 DigitalOcean Cloud Firewall，請開放 22、80、443。
+
+### 4. DNS（Cloudflare）
+在 `andrewdeveloper.tw` 的 DNS 新增兩筆 A 紀錄，指向 Droplet 的 IP：
+
+| 類型 | 名稱 | 內容 | Proxy status |
+| --- | --- | --- | --- |
+| A | `sentry` | Droplet IP | **DNS only**（灰色雲朵） |
+| A | `game` | Droplet IP | **DNS only**（灰色雲朵） |
+
+要用 DNS only：HTTPS 憑證由 Droplet 上的 nginx + Let's Encrypt 提供；開啟 Cloudflare Proxy 時，Let's Encrypt 的驗證與 HTTPS 轉址可能會互相衝突。DNS 還沒生效時部署仍會完成，只是暫時使用自簽憑證（瀏覽器顯示不安全），下次部署會自動補申請。
 
 ### 使用既有的 Droplet
 把 `DROPLET_NAME` 設成它的名稱即可。`droplet-deploy.pub` 要先加到該主機 `DROPLET_USER` 的 `~/.ssh/authorized_keys`。沒有 Docker 時 workflow 會自動安裝，但這個使用者必須是 root 或有免密碼 sudo；否則請先自行安裝 Docker 並把使用者加入 `docker` 群組。
 
 ## 部署後
-- mock-sentry：`http://<DROPLET_HOST>:3001`（檢視器與 Sentry 接收端在同一個埠）
-- 華容道：`http://<DROPLET_HOST>:8080`，它的 Sentry SDK 會送到上面的 mock-sentry。
+- mock-sentry：`https://sentry.andrewdeveloper.tw`（檢視器與 Sentry 接收端在同一個網址）
+- 華容道：`https://game.andrewdeveloper.tw`，它的 Sentry SDK 會送到上面的 mock-sentry。
+- 只有 nginx 對外（80 轉址到 HTTPS、443）；mock-sentry 與華容道只在 Droplet 本機的 `127.0.0.1:3001`、`127.0.0.1:8080`，除錯時可 SSH 進去 `curl`。
+- 憑證由 `certbot` 容器每 12 小時檢查續期，nginx 每 6 小時重新載入。
 - mock-sentry 的資料存在 Docker volume `mock-sentry-data`，重新部署不會遺失；在畫面上按「清除全部」才會刪除。
-- 其他應用程式要送資料到線上的 mock-sentry，把 DSN 設成 `http://public@<DROPLET_HOST>:3001/<專案 ID>` 即可。
+- 其他應用程式要送資料到線上的 mock-sentry，把 DSN 設成 `https://public@sentry.andrewdeveloper.tw/<專案 ID>` 即可。
 
 ## 本機試跑
 ```

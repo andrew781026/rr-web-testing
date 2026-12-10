@@ -1,0 +1,63 @@
+# Rendered by the nginx image at startup: ${MOCK_SENTRY_DOMAIN} and ${HUARONGDAO_DOMAIN}
+# come from the container's environment; nginx variables such as $host are left alone.
+# Certificates are under /etc/nginx/certs/<domain>/ (see certs.sh).
+
+# HTTP: Let's Encrypt challenges, everything else goes to HTTPS
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name _;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+# mock-sentry: viewer, /api and the Sentry envelope endpoint on one origin
+server {
+    listen 443 ssl default_server;
+    listen [::]:443 ssl default_server;
+    http2 on;
+    server_name ${MOCK_SENTRY_DOMAIN};
+
+    ssl_certificate     /etc/nginx/certs/${MOCK_SENTRY_DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/${MOCK_SENTRY_DOMAIN}/privkey.pem;
+
+    # replay recordings can be large
+    client_max_body_size 20m;
+
+    location / {
+        proxy_pass http://mock-sentry:3001;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header Connection "";
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # /api/stream is Server-Sent Events: pass it through unbuffered and keep it open
+        proxy_buffering off;
+        proxy_read_timeout 1h;
+    }
+}
+
+# huarongdao
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name ${HUARONGDAO_DOMAIN};
+
+    ssl_certificate     /etc/nginx/certs/${HUARONGDAO_DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/${HUARONGDAO_DOMAIN}/privkey.pem;
+
+    location / {
+        proxy_pass http://huarongdao:80;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header Connection "";
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
