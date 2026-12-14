@@ -1,5 +1,6 @@
 import React from "react";
 import {
+  Easing,
   Img,
   Sequence,
   interpolate,
@@ -39,14 +40,267 @@ type Shot = {
   viewHeight?: number;
   /** the part the voice-over is talking about, in screenshot px; outlined after a moment */
   focus?: Rect;
+  /**
+   * Unnumbered opening part of the shot (same screenshot): the label reads "示範專案 <name>"
+   * and everything else (outline, overlays) starts once it is over. `share` is part of the shot's.
+   */
+  intro?: { share: number; name: string };
+  /** a second beat: pan down by `scroll` starting `share` frames in, then outline `focus` */
+  then?: { share: number; scroll: number; focus: Rect };
+  /** animation drawn over the screenshot */
+  overlay?: "error" | "replay";
+};
+
+/** Frames of the scene per share unit; shares are frames at the voice-over's natural length. */
+const useShareScale = () => {
+  const { durationInFrames } = useVideoConfig();
+  return durationInFrames / TOTAL_SHARE;
+};
+
+/** Purple outline around `rect` (screenshot px), dimming the rest of the page. */
+const Outline: React.FC<{ rect: Rect; scale: number; amount: number }> = ({
+  rect,
+  scale,
+  amount,
+}) => (
+  <div
+    style={{
+      position: "absolute",
+      left: (rect.x - 8) * scale,
+      top: (rect.y - 8) * scale,
+      width: (rect.w + 16) * scale,
+      height: (rect.h + 16) * scale,
+      border: `5px solid ${COLORS.accentStrong}`,
+      borderRadius: 14,
+      boxShadow: `0 0 0 4000px rgba(10,10,14,${0.35 * amount})`,
+      opacity: amount,
+    }}
+  />
+);
+
+/** A cursor glides onto the "送出測試錯誤" button and clicks it. */
+const ClickCursor: React.FC<{ target?: Rect; scale: number; at: number }> = ({
+  target,
+  scale,
+  at,
+}) => {
+  const frame = useCurrentFrame();
+  if (!target) return null;
+  const cx = target.x + target.w * 0.6;
+  const cy = target.y + target.h * 0.6;
+  const move = interpolate(frame, [at + 5, at + 30], [0, 1], {
+    ...clamp,
+    easing: Easing.out(Easing.cubic),
+  });
+  const press = interpolate(
+    frame,
+    [at + 34, at + 37, at + 41],
+    [1, 0.85, 1],
+    clamp,
+  );
+  const ripple = interpolate(frame, [at + 36, at + 56], [0, 1], clamp);
+  const x = cx + (1 - move) * 160;
+  const y = cy + (1 - move) * 120;
+  return (
+    <>
+      {ripple > 0 && ripple < 1 ? (
+        <div
+          style={{
+            position: "absolute",
+            left: (cx - 40 * ripple) * scale,
+            top: (cy - 40 * ripple) * scale,
+            width: 80 * ripple * scale,
+            height: 80 * ripple * scale,
+            borderRadius: "50%",
+            border: `4px solid ${COLORS.error}`,
+            opacity: 1 - ripple,
+          }}
+        />
+      ) : null}
+      <svg
+        width={30 * scale}
+        height={40 * scale}
+        viewBox="0 0 30 40"
+        style={{
+          position: "absolute",
+          left: x * scale,
+          top: y * scale,
+          opacity: interpolate(frame, [at + 5, at + 12], [0, 1], clamp),
+          transform: `scale(${press})`,
+          transformOrigin: "top left",
+          filter: "drop-shadow(0 3px 4px rgba(0,0,0,0.35))",
+        }}
+      >
+        <path
+          d="M2 2 L2 32 L10 25 L15 37 L21 34 L16 23 L27 23 Z"
+          fill="#111"
+          stroke="#fff"
+          strokeWidth={2.5}
+          strokeLinejoin="round"
+        />
+      </svg>
+    </>
+  );
+};
+
+/**
+ * The game shows nothing when it throws (Sentry reports it in the background), so the error is
+ * drawn the way the browser console would print it.
+ */
+const ErrorToast: React.FC<{ at: number }> = ({ at }) => {
+  const frame = useCurrentFrame();
+  const enter = interpolate(frame, [at, at + 12], [0, 1], {
+    ...clamp,
+    easing: Easing.out(Easing.cubic),
+  });
+  const sent = interpolate(frame, [at + 30, at + 40], [0, 1], clamp);
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: 60,
+        right: 60,
+        top: 30,
+        display: "flex",
+        alignItems: "center",
+        gap: 22,
+        padding: "22px 30px",
+        borderRadius: 16,
+        background: "#2b1215",
+        border: `2px solid ${COLORS.error}`,
+        boxShadow: "0 20px 50px rgba(0,0,0,0.45)",
+        fontFamily: MONO,
+        fontSize: 30,
+        color: "#fecaca",
+        opacity: enter,
+        transform: `translateY(${(enter - 1) * 60}px)`,
+      }}
+    >
+      <span style={{ color: COLORS.error, fontSize: 34 }}>✕</span>
+      <span>Uncaught Error: 華容道測試錯誤（第 2 步）</span>
+      <span
+        style={{
+          marginLeft: "auto",
+          fontFamily: "inherit",
+          fontSize: 24,
+          color: COLORS.muted,
+          whiteSpace: "nowrap",
+          opacity: sent,
+        }}
+      >
+        已送出到 Sentry ↗
+      </span>
+    </div>
+  );
+};
+
+/** replay.png's progress bar (screenshot px) and where the error sits on it. */
+const REPLAY_BAR = { x: 387, y: 889, w: 630 };
+const REPLAY_ERROR_AT = 0.82;
+
+/** The replay plays: its progress head runs up to the red error marker, which then pulses. */
+const ReplayProgress: React.FC<{ scale: number; at: number }> = ({
+  scale,
+  at,
+}) => {
+  const frame = useCurrentFrame();
+  const head = interpolate(
+    frame,
+    [at, at + 50],
+    [0.09, REPLAY_ERROR_AT],
+    clamp,
+  );
+  const hit = interpolate(frame, [at + 50, at + 56], [0, 1], clamp);
+  const pulse = 0.6 + 0.4 * Math.abs(Math.sin((frame - at) / 5));
+  const { x, y, w } = REPLAY_BAR;
+  return (
+    <>
+      {/* cover the screenshot's own (paused) bar */}
+      <div
+        style={{
+          position: "absolute",
+          left: (x - 4) * scale,
+          top: (y - 9) * scale,
+          width: (w + 8) * scale,
+          height: 18 * scale,
+          background: "#fff",
+        }}
+      />
+      <div
+        style={{
+          position: "absolute",
+          left: x * scale,
+          top: (y - 2) * scale,
+          width: w * scale,
+          height: 4 * scale,
+          borderRadius: 2,
+          background: "#e5e4e7",
+        }}
+      />
+      <div
+        style={{
+          position: "absolute",
+          left: x * scale,
+          top: (y - 2) * scale,
+          width: w * head * scale,
+          height: 4 * scale,
+          borderRadius: 2,
+          background: "#4f46e5",
+        }}
+      />
+      <div
+        style={{
+          position: "absolute",
+          left: (x + w * REPLAY_ERROR_AT - 3) * scale,
+          top: (y - 8) * scale,
+          width: 6 * scale,
+          height: 16 * scale,
+          borderRadius: 2,
+          background: COLORS.error,
+          boxShadow: `0 0 ${18 * hit * pulse}px ${COLORS.error}`,
+        }}
+      />
+      <div
+        style={{
+          position: "absolute",
+          left: (x + w * head - 8) * scale,
+          top: (y - 8) * scale,
+          width: 16 * scale,
+          height: 16 * scale,
+          borderRadius: "50%",
+          background: "#4f46e5",
+        }}
+      />
+      <div
+        style={{
+          position: "absolute",
+          left: (x + w * REPLAY_ERROR_AT) * scale,
+          top: (y - 58) * scale,
+          transform: "translateX(-50%)",
+          padding: "6px 16px",
+          borderRadius: 10,
+          background: COLORS.error,
+          color: "#fff",
+          fontSize: 24 * scale,
+          fontWeight: 700,
+          whiteSpace: "nowrap",
+          opacity: hit,
+        }}
+      >
+        ⚠ Error
+      </div>
+    </>
+  );
 };
 
 /** Screenshot shown inside a simple browser window, panning down and outlining its `focus`. */
-const BrowserShot: React.FC<{ shot: Shot; index: number; count: number }> = ({
-  shot,
-  index,
-  count,
-}) => {
+const BrowserShot: React.FC<{
+  shot: Shot;
+  index: number;
+  count: number;
+  /** frames per share unit, from the scene */
+  k: number;
+}> = ({ shot, index, count, k }) => {
   const {
     src,
     url,
@@ -56,6 +310,9 @@ const BrowserShot: React.FC<{ shot: Shot; index: number; count: number }> = ({
     scroll = 0,
     viewHeight = VIEW_H,
     focus,
+    intro,
+    then,
+    overlay,
   } = shot;
   const scale = crop ? WINDOW_W / crop.w : WINDOW_W / SHOT_W;
   const left = crop ? crop.x : 0;
@@ -67,11 +324,28 @@ const BrowserShot: React.FC<{ shot: Shot; index: number; count: number }> = ({
     [0, 1, 1, 0],
     clamp,
   );
+  /** frame the numbered part starts; outlines and overlays count from here */
+  const start = intro ? Math.round(intro.share * k) : 0;
+  // without a second beat, push it past the end of the shot
+  const thenAt = then ? Math.round(then.share * k) : durationInFrames + 100;
   const y =
     cropTop +
-    interpolate(frame, [15, durationInFrames - 15], [0, scroll], clamp);
+    (then
+      ? interpolate(frame, [thenAt, thenAt + 30], [0, then.scroll], clamp)
+      : interpolate(frame, [15, durationInFrames - 15], [0, scroll], clamp));
   const zoom = interpolate(frame, [0, durationInFrames], [0.98, 1], clamp);
-  const outline = interpolate(frame, [25, 35], [0, 1], clamp);
+  const outlineAt = start + (intro ? 8 : 25);
+  // the first outline gives way when the second beat pans in
+  const outline =
+    interpolate(frame, [outlineAt, outlineAt + 10], [0, 1], clamp) *
+    interpolate(frame, [thenAt, thenAt + 8], [1, 0], clamp);
+  const outline2 = interpolate(
+    frame,
+    [thenAt + 30, thenAt + 40],
+    [0, 1],
+    clamp,
+  );
+  const numbered = frame >= start;
   // centre the window in the space above the subtitles; the label sits just above it
   const windowTop = 90 + (860 - (56 + viewHeight)) / 2;
   return (
@@ -87,13 +361,19 @@ const BrowserShot: React.FC<{ shot: Shot; index: number; count: number }> = ({
           color: COLORS.accent,
         }}
       >
-        實際畫面
-        <span
-          style={{ color: COLORS.muted, fontWeight: 400, margin: "0 14px" }}
-        >
-          {index + 1}/{count}
+        {numbered ? "實際畫面" : "示範專案"}
+        {numbered ? (
+          <span
+            style={{ color: COLORS.muted, fontWeight: 400, margin: "0 14px" }}
+          >
+            {index + 1}/{count}
+          </span>
+        ) : (
+          <span style={{ margin: "0 7px" }} />
+        )}
+        <span style={{ color: COLORS.heading }}>
+          {numbered ? name : intro?.name}
         </span>
-        <span style={{ color: COLORS.heading }}>{name}</span>
       </div>
       <div
         style={{
@@ -168,37 +448,43 @@ const BrowserShot: React.FC<{ shot: Shot; index: number; count: number }> = ({
               style={{ display: "block", width: SHOT_W * scale }}
             />
             {focus ? (
-              <div
-                style={{
-                  position: "absolute",
-                  left: (focus.x - 8) * scale,
-                  top: (focus.y - 8) * scale,
-                  width: (focus.w + 16) * scale,
-                  height: (focus.h + 16) * scale,
-                  border: `5px solid ${COLORS.accentStrong}`,
-                  borderRadius: 14,
-                  boxShadow: `0 0 0 4000px rgba(10,10,14,${0.35 * outline})`,
-                  opacity: outline,
-                }}
-              />
+              <Outline rect={focus} scale={scale} amount={outline} />
+            ) : null}
+            {then ? (
+              <Outline rect={then.focus} scale={scale} amount={outline2} />
+            ) : null}
+            {overlay === "error" ? (
+              <ClickCursor target={focus} scale={scale} at={start} />
+            ) : null}
+            {overlay === "replay" ? (
+              <ReplayProgress scale={scale} at={start + 12} />
             ) : null}
           </div>
+          {overlay === "error" ? <ErrorToast at={start + 56} /> : null}
         </div>
       </div>
     </div>
   );
 };
 
+/**
+ * Shares are the frames between the voice-over phrases that introduce each screen
+ * (measured at the narration's natural length; scaled to the scene's actual length).
+ */
 const SHOTS: Shot[] = [
   {
-    share: 139,
+    // "實際操作看看。華容道是測試用的示範專案，" then "按下「送出測試錯誤」，就會丟出一個 JavaScript 錯誤。"
+    share: 295,
+    intro: { share: 142, name: "華容道" },
     src: "screens/game-played.png",
     url: "http://localhost:5174",
-    name: "華容道（測試用的示範專案）",
-    focus: { x: 778, y: 634, w: 124, h: 30 },
+    name: "錯誤發生",
+    focus: { x: 776, y: 636, w: 124, h: 34 },
+    overlay: "error",
   },
   {
-    share: 86,
+    // "錯誤馬上出現在儀表板，"
+    share: 71,
     src: "screens/dashboard.png",
     url: "http://localhost:5173",
     name: "儀表板",
@@ -208,7 +494,8 @@ const SHOTS: Shot[] = [
     focus: { x: 190, y: 537, w: 1060, h: 186 },
   },
   {
-    share: 67,
+    // "同類錯誤會合併成 Issue，"
+    share: 75,
     src: "screens/issues.png",
     url: "http://localhost:5173/issues",
     name: "Issues",
@@ -218,19 +505,37 @@ const SHOTS: Shot[] = [
     focus: { x: 190, y: 254, w: 1060, h: 41 },
   },
   {
-    share: 108,
+    // "事件詳情有堆疊和完整的操作時間軸，": Stack Trace first, then down to the Breadcrumbs
+    share: 111,
     src: "screens/event-detail.png",
     url: "http://localhost:5173/events/d12a264a…",
     name: "事件詳情",
     crop: MOCK_SENTRY_COLUMN,
     cropTop: MOCK_SENTRY_NAV,
-    scroll: 300,
     focus: { x: 190, y: 464, w: 1060, h: 127 },
+    then: {
+      share: 50,
+      scroll: 540,
+      focus: { x: 190, y: 604, w: 1060, h: 540 },
+    },
+  },
+  {
+    // "還能直接重播出錯前的畫面。"
+    share: 82,
+    src: "screens/replay.png",
+    url: "http://localhost:5173/replays/44ef3595…",
+    name: "Session Replay",
+    // zoomed out a little (crop wider than the screenshot) so the player's progress bar clears the window edge
+    crop: { x: -60, w: 1560 },
+    cropTop: 150,
+    focus: { x: 244, y: 300, w: 916, h: 592 },
+    overlay: "replay",
   },
 ];
 
 /** Share of the closing reveal: these screens run on localhost, not on sentry.io. */
-const REVEAL_SHARE = 197;
+const REVEAL_SHARE = 194;
+const TOTAL_SHARE = SHOTS.reduce((a, s) => a + s.share, 0) + REVEAL_SHARE;
 
 /** The twist before the title scene: it was mock-sentry on localhost all along. */
 const Reveal: React.FC = () => {
@@ -302,13 +607,10 @@ const Reveal: React.FC = () => {
 
 export const ScreensScene: React.FC = () => {
   const { durationInFrames } = useVideoConfig();
+  const k = useShareScale();
   const shares = [...SHOTS.map((s) => s.share), REVEAL_SHARE];
-  const total = shares.reduce((a, b) => a + b, 0);
   const starts = shares.map((_, i) =>
-    Math.round(
-      (shares.slice(0, i).reduce((a, b) => a + b, 0) / total) *
-        durationInFrames,
-    ),
+    Math.round(shares.slice(0, i).reduce((a, b) => a + b, 0) * k),
   );
   return (
     <Scene style={{ padding: 0 }}>
@@ -318,7 +620,7 @@ export const ScreensScene: React.FC = () => {
           from={starts[i]}
           durationInFrames={(starts[i + 1] ?? durationInFrames) - starts[i]}
         >
-          <BrowserShot shot={shot} index={i} count={SHOTS.length} />
+          <BrowserShot shot={shot} index={i} count={SHOTS.length} k={k} />
         </Sequence>
       ))}
       <Sequence from={starts[SHOTS.length]}>
