@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>mock-sentry 介紹影片</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <meta name="description" content="用一個「使用者回報壞了、本機卻重現不了」的故事，介紹 Sentry 的功能與在本機就能驗證 Sentry 整合的 mock-sentry。">
+  <!-- Published to GitHub Pages by .github/workflows/release.yml, which copies the release's
+       mock-sentry-intro.mp4 next to this page and fills in __TAG__ / __REPO__. -->
+  <style>
+    :root {
+      --bg: #16171d;
+      --panel: #1f2028;
+      --border: #2e303a;
+      --text: #c9cbd3;
+      --muted: #8b8f9c;
+      --heading: #f3f4f6;
+      --accent: #c084fc;
+      --accent-strong: #aa3bff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.6 system-ui, -apple-system, "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif;
+    }
+    main { max-width: 1080px; margin: 0 auto; padding: 48px 24px 64px; }
+    header p { margin: 0; }
+    .eyebrow { color: var(--accent); font-weight: 700; letter-spacing: .08em; font-size: 14px; }
+    h1 { margin: 6px 0 8px; color: var(--heading); font-size: clamp(28px, 4vw, 40px); line-height: 1.2; }
+    .lede { color: var(--muted); max-width: 46em; }
+    .player {
+      margin: 28px 0 16px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      background: #000;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
+    }
+    video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+    .meta { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; color: var(--muted); font-size: 14px; }
+    .tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--heading);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1px 8px;
+    }
+    .links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+    .links a {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 9px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--heading);
+      text-decoration: none;
+      font-size: 15px;
+    }
+    .links a:hover { border-color: var(--accent); }
+    .links a.primary { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; }
+    .links a.primary:hover { filter: brightness(1.1); }
+    a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    footer { margin-top: 40px; color: var(--muted); font-size: 13px; }
+    footer a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">MOCK-SENTRY</p>
+      <h1>介紹影片：重現不了的錯誤，怎麼查？</h1>
+      <p class="lede">使用者說「按了送出就壞了」，本機卻一切正常。這支約 3 分鐘的影片介紹 Sentry 怎麼帶回出錯現場——例外與堆疊、Breadcrumbs、Session Replay、Issue 分組——以及如何用 mock-sentry 在自己的電腦上驗證 Sentry 整合。</p>
+    </header>
+
+    <div class="player">
+      <!-- the copy published with this page first; the release asset if it is missing -->
+      <video controls playsinline preload="metadata">
+        <source src="mock-sentry-intro.mp4" type="video/mp4">
+        <source src="https://github.com/__REPO__/releases/latest/download/mock-sentry-intro.mp4" type="video/mp4">
+        您的瀏覽器無法播放影片，請改用下方的「下載 MP4」。
+      </video>
+    </div>
+
+    <div class="meta">
+      <span>版本 <span class="tag">__TAG__</span></span>
+      <span>1920×1080 · 中文口播與字幕</span>
+    </div>
+
+    <nav class="links" aria-label="相關連結">
+      <a class="primary" href="https://github.com/__REPO__/releases/latest/download/mock-sentry-intro.mp4">下載 MP4</a>
+      <a href="https://github.com/__REPO__/releases/tag/__TAG__">查看 Release</a>
+      <a href="https://sentry.andrewdeveloper.tw">線上 mock-sentry</a>
+      <a href="https://game.andrewdeveloper.tw">試玩華容道</a>
+      <a href="https://github.com/__REPO__">原始碼</a>
+    </nav>
+
+    <footer>影片以 <a href="https://www.remotion.dev">Remotion</a> 製作，每次發布新版本時自動更新。</footer>
+  </main>
+</body>
+</html>

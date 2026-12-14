@@ -249,11 +249,14 @@ jobs:
     name: GitHub Release
     needs: [deploy, video]
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.create.outputs.tag }}
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: intro-video
       - name: Create release
+        id: create
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DEPLOYED: ${{ needs.deploy.outputs.deployed }}
@@ -261,6 +264,7 @@ jobs:
           GAME_URL: ${{ needs.deploy.outputs.game_url }}
         run: |
           TAG="v$(date -u +%Y.%m.%d).${{ github.run_number }}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           IMAGE_PREFIX="ghcr.io/${GITHUB_REPOSITORY,,}"
           {
             echo "## Docker images"
@@ -280,3 +284,38 @@ jobs:
           gh release create "$TAG" mock-sentry-intro.mp4 \
             --repo "$GITHUB_REPOSITORY" --target "$SHA" \
             --title "$TAG" --notes-file notes.md --generate-notes
+
+  # The release's video on GitHub Pages (pages/video.html), so it plays in the browser:
+  # release assets are served as downloads (application/octet-stream), which some browsers won't play.
+  pages:
+    name: Publish video to GitHub Pages
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}video.html
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: intro-video
+          path: pages
+      - name: Fill in the release
+        env:
+          TAG: ${{ needs.release.outputs.tag }}
+        run: |
+          sed -i -e "s|__TAG__|$TAG|g" -e "s|__REPO__|$GITHUB_REPOSITORY|g" pages/*.html
+          cp mock-sentry/public/favicon.svg pages/
+          ls -la pages
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: pages
+      - id: deploy
+        uses: actions/deploy-pages@v4
