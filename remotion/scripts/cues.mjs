@@ -1,13 +1,14 @@
-// Lists when each narration phrase starts, measured from the pauses in the generated audio, so the
-// scenes' hard-coded `delay`s can be checked against the voice-over (each scene is timed by hand).
+// Measures when each narration phrase starts, from the pauses in the generated audio:
+//   - prints the start frames, so the scenes' hard-coded `delay`s can be checked against the voice-over;
+//   - writes src/MockSentryIntro/cues.json (scene -> phrase start seconds), which times the subtitles.
 //   narration/lines.json            text per scene, split into phrases at ，。？！：；、
 //   public/narration/<scene>.wav    16-bit PCM mono (as `npm run narration` writes it)
 //
-// Usage: npm run cues [-- pain stack]
+// Usage: npm run cues [-- pain stack]      (`npm run narration` also rewrites cues.json)
 // Frames are relative to the scene's start and include NARRATION_LEAD (the voice starts at frame 15),
 // i.e. the same numbers the scenes' `delay`s use. When the detected pauses don't match the phrase
 // count, the row is marked "?" and the phrase mapping from that point on is unreliable.
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -63,16 +64,35 @@ const phraseStarts = ({ rate, samples }) => {
   return starts;
 };
 
-const lines = JSON.parse(readFileSync(join(root, "narration/lines.json"), "utf8"));
-const keys = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(lines);
-for (const key of keys) {
-  if (!(key in lines)) throw new Error(`unknown scene "${key}"; known: ${Object.keys(lines).join(", ")}`);
-  const phrases = lines[key].match(/[^，。？！：；、]+[，。？！：；、]?/g) ?? [];
+/** Phrases of one scene's narration (same split as the subtitles) and their measured start times. */
+export const measure = (key, text) => {
+  const phrases = text.match(/[^，。？！：；、]+[，。？！：；、]?/g) ?? [];
   const starts = phraseStarts(readWav(join(root, `public/narration/${key}.wav`)));
-  const ok = starts.length === phrases.length;
-  console.log(`\n${key}${ok ? "" : `  ? ${starts.length} pauses for ${phrases.length} phrases`}`);
-  starts.forEach((s, i) => {
-    const frame = String(NARRATION_LEAD + Math.round(s * FPS)).padStart(4);
-    console.log(`  ${frame}  ${s.toFixed(2).padStart(6)}s  ${phrases[i] ?? "?"}`);
-  });
+  return { phrases, starts, ok: starts.length === phrases.length };
+};
+
+/** Rewrites cues.json for every scene; scenes whose pauses don't match their phrases are left out. */
+export const writeCues = (lines) => {
+  const cues = {};
+  for (const [key, text] of Object.entries(lines)) {
+    const { starts, ok } = measure(key, text);
+    if (ok) cues[key] = starts.map((s) => Math.round(s * 100) / 100);
+    else console.warn(`cues: ${key} has a pause count that doesn't match its phrases; subtitles fall back to character share`);
+  }
+  writeFileSync(join(root, "src/MockSentryIntro/cues.json"), JSON.stringify(cues) + "\n");
+};
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const lines = JSON.parse(readFileSync(join(root, "narration/lines.json"), "utf8"));
+  const keys = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(lines);
+  for (const key of keys) {
+    if (!(key in lines)) throw new Error(`unknown scene "${key}"; known: ${Object.keys(lines).join(", ")}`);
+    const { phrases, starts, ok } = measure(key, lines[key]);
+    console.log(`\n${key}${ok ? "" : `  ? ${starts.length} pauses for ${phrases.length} phrases`}`);
+    starts.forEach((s, i) => {
+      const frame = String(NARRATION_LEAD + Math.round(s * FPS)).padStart(4);
+      console.log(`  ${frame}  ${s.toFixed(2).padStart(6)}s  ${phrases[i] ?? "?"}`);
+    });
+  }
+  writeCues(lines);
 }
