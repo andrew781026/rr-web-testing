@@ -20,6 +20,13 @@ export interface StoredBreadcrumb {
 }
 
 /**
+ * Test details carrying a plain-language description of what the test verifies; it is shown in
+ * the HTML report and in the CI run summary (see summary-reporter.ts). Every test should have one:
+ *   test('title', about('what it checks'), async ({ page }) => { ... })
+ */
+export const about = (description: string) => ({ annotation: { type: 'description', description } })
+
+/**
  * Attaches a named full-page screenshot to the HTML report, so a passing run can be inspected
  * afterwards too (CI uploads the report as the `playwright-report` artifact).
  */

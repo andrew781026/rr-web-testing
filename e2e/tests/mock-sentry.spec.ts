@@ -1,12 +1,12 @@
 import { test, expect } from '@playwright/test'
 import { HUARONGDAO, MOCK_SENTRY_API, MOCK_SENTRY_UI } from '../urls'
-import { clearEvents, snap, waitForApi, waitForEvent } from './helpers'
+import { about, clearEvents, snap, waitForApi, waitForEvent } from './helpers'
 
 test.beforeEach(async ({ request }) => {
   await clearEvents(request)
 })
 
-test('事件列表與 breadcrumbs 詳情頁顯示收到的事件', async ({ page, request }) => {
+test('事件列表與 breadcrumbs 詳情頁顯示收到的事件', about('在華容道移動棋子後按「回報目前狀態」，確認事件出現在 mock-sentry 事件列表，詳情頁列出 game.select、game.move 與帶 data-sentry-id 的 ui.click breadcrumbs。'), async ({ page, request }) => {
   // Produce a real event through the Sentry SDK in the game.
   await page.goto(HUARONGDAO)
   await page.locator('[data-piece="soldier3"]').click()
@@ -30,7 +30,7 @@ test('事件列表與 breadcrumbs 詳情頁顯示收到的事件', async ({ page
   await snap(page, '事件詳情：Breadcrumbs')
 })
 
-test('錯誤事件顯示 stack trace，並連到所屬 issue', async ({ page, request }) => {
+test('錯誤事件顯示 stack trace，並連到所屬 issue', about('按「送出測試錯誤」丟出例外，確認事件詳情頁的 Stack Trace 指到 throwTestError（src/App.vue），並能從「查看同類事件」連到所屬 Issue。'), async ({ page, request }) => {
   await page.goto(HUARONGDAO)
   await page.getByRole('button', { name: '送出測試錯誤' }).click()
   const event = await waitForEvent(request, /華容道測試錯誤/)
@@ -46,7 +46,7 @@ test('錯誤事件顯示 stack trace，並連到所屬 issue', async ({ page, re
   await expect(page.getByRole('heading', { name: /華容道測試錯誤/ })).toBeVisible()
 })
 
-test('同類錯誤合併成一個 issue 並累計次數', async ({ page, request }) => {
+test('同類錯誤合併成一個 issue 並累計次數', about('在不同步數各送出一次測試錯誤，確認兩筆事件依錯誤類型與出錯位置合併成同一個 Issue，Issues 列表的次數為 2。'), async ({ page, request }) => {
   await page.goto(HUARONGDAO)
   // The two errors differ ("第 0 步" vs "第 1 步") but share type and throw site, so they group.
   await page.getByRole('button', { name: '送出測試錯誤' }).click()
@@ -67,7 +67,7 @@ test('同類錯誤合併成一個 issue 並累計次數', async ({ page, request
   await snap(page, 'Issues 列表')
 })
 
-test('搜尋與等級篩選只留下符合的事件', async ({ page, request }) => {
+test('搜尋與等級篩選只留下符合的事件', about('送出一筆 info 與一筆 error 事件，確認事件列表的「等級」篩選與「搜尋」關鍵字只留下符合的事件，查無結果時顯示提示。'), async ({ page, request }) => {
   await page.goto(HUARONGDAO)
   await page.getByRole('button', { name: '回報目前狀態' }).click()
   await page.getByRole('button', { name: '送出測試錯誤' }).click()
@@ -91,7 +91,7 @@ test('搜尋與等級篩選只留下符合的事件', async ({ page, request }) 
   await expect(page.getByText('沒有符合條件的事件。')).toBeVisible()
 })
 
-test('事件列表即時更新，不需重新整理', async ({ context, request }) => {
+test('事件列表即時更新，不需重新整理', about('先開著 mock-sentry 事件列表，再從另一個分頁送出事件，確認列表透過 SSE 即時出現新事件，不需重新整理。'), async ({ context, request }) => {
   const viewer = await context.newPage()
   await viewer.goto(`${MOCK_SENTRY_UI}/events`)
   await expect(viewer.getByTestId('live-status')).toHaveText(/即時更新中/)
@@ -106,7 +106,7 @@ test('事件列表即時更新，不需重新整理', async ({ context, request 
   await snap(viewer, '即時更新後的事件列表')
 })
 
-test('錯誤連結到 session replay，並可播放出錯前的畫面', async ({ page, request }) => {
+test('錯誤連結到 session replay，並可播放出錯前的畫面', about('操作後送出測試錯誤，等 replay 片段上傳，確認事件頁的「觀看出錯前的操作」連到 Session Replay，播放器重建出華容道的盤面。'), async ({ page, request }) => {
   await page.goto(HUARONGDAO)
   await page.locator('[data-piece="soldier3"]').click()
   await page.keyboard.press('ArrowRight')
@@ -132,7 +132,7 @@ test('錯誤連結到 session replay，並可播放出錯前的畫面', async ({
   await expect(page.locator('.related')).toContainText('華容道測試錯誤')
 })
 
-test('Web Vitals 依頁面顯示 p75 與評等', async ({ context, request }) => {
+test('Web Vitals 依頁面顯示 p75 與評等', about('開啟華容道並互動後關閉分頁觸發上報，確認 Web Vitals 頁面為首頁列出 LCP、FCP、TTFB 的 p75 與評等。'), async ({ context, request }) => {
   const game = await context.newPage()
   await game.goto(HUARONGDAO)
   await game.locator('[data-piece="soldier3"]').click() // an interaction, for INP
@@ -154,7 +154,7 @@ test('Web Vitals 依頁面顯示 p75 與評等', async ({ context, request }) =>
   }
 })
 
-test('儀表板顯示統計與最常發生的 issues', async ({ page, request }) => {
+test('儀表板顯示統計與最常發生的 issues', about('送出一筆測試錯誤，確認儀表板的「錯誤」統計為 1、顯示事件時間軸圖表，並在「最常發生的 Issues」列出該錯誤。'), async ({ page, request }) => {
   await page.goto(HUARONGDAO)
   await page.getByRole('button', { name: '送出測試錯誤' }).click()
   await waitForEvent(request, /華容道測試錯誤/)
@@ -166,7 +166,7 @@ test('儀表板顯示統計與最常發生的 issues', async ({ page, request })
   await expect(page.locator('.card', { hasText: '最常發生的 Issues' })).toContainText('華容道測試錯誤')
 })
 
-test('清除全部會清空事件、replay 與 Web Vitals', async ({ context, request }) => {
+test('清除全部會清空事件、replay 與 Web Vitals', about('先累積事件、replay 與 Web Vitals 樣本，按事件頁的「清除全部」後，確認 /api/stats 的各項計數全部歸零。'), async ({ context, request }) => {
   const game = await context.newPage()
   await game.goto(HUARONGDAO)
   await game.getByRole('button', { name: '送出測試錯誤' }).click()

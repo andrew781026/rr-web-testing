@@ -9,7 +9,8 @@ export default defineConfig({
   workers: 1,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  reporter: [['list'], ['html', { open: 'never' }]],
+  // summary-reporter writes summary/ (descriptions + screenshots) for the CI run summary
+  reporter: [['list'], ['html', { open: 'never' }], ['./summary-reporter.ts']],
   use: {
     trace: 'retain-on-failure',
     // every test keeps its final screen (plus the `snap()` checkpoints), so passing runs can be reviewed too

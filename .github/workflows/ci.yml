@@ -76,6 +76,15 @@ jobs:
         working-directory: e2e
       - run: npm test
         working-directory: e2e
+        env:
+          # summary-reporter links screenshots here; the e2e-summary job publishes them to this path
+          E2E_SCREENSHOT_BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/e2e-screenshots/runs/${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: e2e-summary
+          path: e2e/summary/
+          retention-days: 14
       # uploaded on success too: every test keeps its final screen and `snap()` checkpoints
       - uses: actions/upload-artifact@v4
         id: report
@@ -96,3 +105,60 @@ jobs:
             echo "下載 [playwright-report]($URL)，解壓縮後執行 \`npx playwright show-report playwright-report\`。"
             echo "每個測試都附有最終畫面，關鍵步驟另有命名截圖（Attachments）。"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # Shows every test's description and screenshots on the run's Summary page. The Summary can only
+  # reference images by URL, so the screenshots go to the orphan branch e2e-screenshots
+  # (runs/<run id>-<attempt>/), rebuilt as a single commit that keeps only the latest 20 runs.
+  e2e-summary:
+    name: E2E summary & screenshots
+    needs: e2e
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # one publisher at a time, so runs don't overwrite each other's folders on the branch
+    concurrency:
+      group: e2e-screenshots
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        id: download
+        continue-on-error: true
+        with:
+          name: e2e-summary
+          path: summary
+      - name: Publish screenshots to the e2e-screenshots branch
+        id: publish
+        # fork PRs get a read-only token and can't push; they fall back to the text-only summary
+        if: >-
+          steps.download.outcome == 'success' &&
+          (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_DIR: runs/${{ github.run_id }}-${{ github.run_attempt }}
+          KEEP: 20
+        run: |
+          set -euo pipefail
+          git init -q site && cd site
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          remote="https://github.com/$GITHUB_REPOSITORY.git"
+          if git -c http.extraheader="$auth" fetch -q --depth=1 "$remote" e2e-screenshots; then
+            git checkout -q FETCH_HEAD -- . || true
+          fi
+          mkdir -p "$RUN_DIR"
+          cp -r ../summary/shots "$RUN_DIR/"
+          # keep the newest $KEEP runs (folders are <run id>-<attempt>)
+          ls -1 runs | sort -t- -k1,1n -k2,2n | head -n -"$KEEP" | sed 's|^|runs/|' | xargs -r rm -rf
+          printf '# E2E screenshots\n\nCI 自動產生，供 Actions run Summary 顯示截圖；只保留最近 %s 次。\n' "$KEEP" > README.md
+          git checkout -q --orphan publish
+          git add -A
+          git commit -q -m "E2E screenshots for run $GITHUB_RUN_ID"
+          git -c http.extraheader="$auth" push -q -f "$remote" HEAD:refs/heads/e2e-screenshots
+      - name: Write the run summary
+        if: steps.download.outcome == 'success'
+        env:
+          PUBLISHED: ${{ steps.publish.outcome == 'success' }}
+        run: |
+          if [ "$PUBLISHED" = true ]; then cat summary/README.md; else cat summary/TEXT.md; fi >> "$GITHUB_STEP_SUMMARY"
