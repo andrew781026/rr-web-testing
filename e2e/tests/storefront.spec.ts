@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { MOCK_SENTRY_UI, STOREFRONT } from '../urls'
-import { clearEvents, getBreadcrumbs, waitForApi, waitForEvent } from './helpers'
+import { clearEvents, getBreadcrumbs, snap, waitForApi, waitForEvent } from './helpers'
 
 interface StoredLog {
   level: string
@@ -30,6 +30,7 @@ test('加入購物車、修改數量與移除，數量與合計會跟著更新',
   await page.getByRole('link', { name: /購物車/ }).click()
   await expect(page).toHaveURL(/\/cart$/)
   await expect(page.locator('.total')).toHaveText('合計：NT$ 2,050')
+  await snap(page, '購物車')
 
   const mug = page.locator('tr[data-product="mug"]')
   await mug.locator('input.qty').fill('5')
@@ -65,6 +66,7 @@ test('送出訂單後清空購物車，mock-sentry 收到訂單訊息（專案 2
   await page.getByRole('button', { name: '送出訂單' }).click()
 
   await expect(page.getByText(/感謝您的訂購！訂單編號 ORD-/)).toBeVisible()
+  await snap(page, '訂單完成')
   await expect(badge(page)).toHaveText('0')
 
   const event = await waitForEvent(request, /^訂單成立 ORD-\w+（1 件，NT\$ 590）$/)
@@ -86,6 +88,7 @@ test('模擬付款失敗：錯誤連同購物 breadcrumbs 送到 mock-sentry，�
   await page.getByRole('link', { name: /購物車/ }).click()
   await page.getByRole('link', { name: '前往結帳' }).click()
   await page.getByRole('button', { name: '模擬付款失敗' }).click()
+  await snap(page, '按下模擬付款失敗')
 
   const event = await waitForEvent(request, 'Error: 付款失敗：金流回應 402（2 件，NT$ 1,670）')
   expect(event.level).toBe('error')

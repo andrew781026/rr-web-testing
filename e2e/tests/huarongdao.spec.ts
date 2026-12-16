@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { HUARONGDAO } from '../urls'
-import { clearEvents, getBreadcrumbs, solve, waitForEvent } from './helpers'
+import { clearEvents, getBreadcrumbs, snap, solve, waitForEvent } from './helpers'
 
 const KEYS = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' } as const
 
@@ -17,6 +17,7 @@ test('移動棋子會更新位置與步數', async ({ page }) => {
 
   await expect(piece(page, 'soldier3')).toHaveCSS('grid-column-start', '2')
   await expect(page.getByText('步數：1')).toBeVisible()
+  await snap(page, '移動後的盤面')
 })
 
 test('無法移動時顯示提示且不計步數', async ({ page }) => {
@@ -25,6 +26,7 @@ test('無法移動時顯示提示且不計步數', async ({ page }) => {
 
   await expect(page.getByText('曹操 無法往該方向移動')).toBeVisible()
   await expect(page.getByText('步數：0')).toBeVisible()
+  await snap(page, '無法移動的提示')
 })
 
 test('測試錯誤連同遊戲 breadcrumbs 送到 mock-sentry', async ({ page, request }) => {
@@ -33,6 +35,7 @@ test('測試錯誤連同遊戲 breadcrumbs 送到 mock-sentry', async ({ page, r
   await piece(page, 'caocao').click()
   await page.keyboard.press('ArrowUp')
   await page.getByRole('button', { name: '送出測試錯誤' }).click()
+  await snap(page, '送出測試錯誤時的盤面')
 
   const event = await waitForEvent(request, 'Error: 華容道測試錯誤（第 1 步）')
   expect(event.level).toBe('error')
@@ -68,6 +71,7 @@ test('解開華容道後送出過關訊息', async ({ page, request }) => {
 
   await expect(page.getByText('過關！')).toBeVisible()
   await expect(page.getByText(`步數：${steps.length}`)).toBeVisible()
+  await snap(page, '過關畫面')
 
   const event = await waitForEvent(request, `華容道過關（${steps.length} 步）`)
   expect(event.level).toBe('info')
