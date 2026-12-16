@@ -18,6 +18,9 @@ GitHub Actions（`.github/workflows/ci.yml`）在 push 到 `main` 與 PR 時執�
 
 合併到 `main` 且 CI 通過後，`.github/workflows/release.yml`（`workflow_run` 觸發）會把 `mock-sentry`、`huarongdao` 建成 Docker 映像推到 GHCR，用 `digitalocean/action-doctl` 安裝 doctl、依 `DROPLET_NAME` 查出 Droplet 的 IP（找不到就用 `deploy/cloud-init.sh` 自動建立一台並裝好 Docker；或直接用 `DROPLET_HOST`），確認主機上有 Docker 後，透過 SSH 以 `deploy/docker-compose.yml` 部署到 DigitalOcean Droplet（nginx 在 443 依網域分流：`sentry.andrewdeveloper.tw` → mock-sentry、`game.andrewdeveloper.tw` → 華容道，憑證由 certbot 向 Let's Encrypt 申請，設定在 `deploy/nginx/` 與 `deploy/issue-certs.sh`），在 CI 上 render 介紹影片，並建立 GitHub Release（標籤 `vYYYY.MM.DD.<執行編號>`，附 `mock-sentry-intro.mp4`）。需要的 Secrets 與 Droplet 設定寫在 `deploy/README.md`；沒設 Secrets 時只略過部署。
 
+`.github/workflows/claude-loop.yml` 是以 GitHub issue 為起點的 Claude 迴圈，完全由 label 狀態控制：人工在 issue 或 PR 加上 `claude:ready` 才會啟動，執行中為 `claude:working`；成功改成 `claude:review`（issue 會開出分支 `claude/issue-<N>` 與 PR，PR 則是修好 CI／review 意見），失敗改成 `claude:failed` 並留言附上 run 連結。跑完一律拿掉 `claude:ready`，不會自動重試，要重跑請再加一次。使用 `claude-sonnet-5-5`、`--max-turns 40`、`timeout-minutes: 30`，只允許 git、`gh issue/pr` 與 `npm ci/install/run build/run lint` 等指令。需要 Secret `CLAUDE_CODE_OAUTH_TOKEN`（`claude setup-token` 產生）或 `ANTHROPIC_API_KEY`；建議安裝 Claude GitHub App，否則用 `GITHUB_TOKEN` 推的 commit 與開的 PR 不會觸發 CI。
+本機版本是 `.claude/loop.md`：在 Claude Code 輸入不帶 prompt 的 `/loop` 就會依它處理標上 `claude:local` 的 issue（每輪一個，狀態 label 與上面相同；`claude:ready` 留給 Actions，兩邊不會搶同一個 issue）。
+
 ## 常用指令
 
 ### rr-web（Nuxt）
