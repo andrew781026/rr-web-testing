@@ -5,7 +5,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { COLORS, FONT } from "./theme";
+import { COLORS, FONT, FPS } from "./theme";
 
 const clamp = {
   extrapolateLeft: "clamp",
@@ -81,22 +81,41 @@ const toCues = (text: string, maxChars = 26) => {
   });
 };
 
+/** Narration phrases, split like `scripts/cues.mjs` does when it measures their start times. */
+const PHRASE = /[^，。？！：；、]+[，。？！：；、]?/g;
+
 /**
- * Burned-in subtitles for one scene's narration: cues are timed by their share of the characters
- * over `durationInFrames` (the voice-over's length), starting at frame 0 of the enclosing Sequence.
+ * Frame each cue starts at. Cues always begin at a phrase boundary, so with the phrases' measured
+ * start times (`cues.json`, seconds) a cue starts when the voice reaches its first phrase; without
+ * them (or if the phrase count doesn't match), cues are timed by their share of the characters.
  */
-export const Subtitle: React.FC<{ text: string; durationInFrames: number }> = ({
+const cueStarts = (text: string, cues: string[], durationInFrames: number, phraseStarts?: number[]) => {
+  const phrases = text.match(PHRASE) ?? [];
+  const measured = phraseStarts && phraseStarts.length === phrases.length;
+  const offsets = phrases.map((_, i) => phrases.slice(0, i).join("").length);
+  let at = 0;
+  return cues.map((c) => {
+    const i = offsets.indexOf(at);
+    const start =
+      measured && i >= 0 ? phraseStarts[i] * FPS : (at / text.length) * durationInFrames;
+    at += c.length;
+    return start;
+  });
+};
+
+/**
+ * Burned-in subtitles for one scene's narration, from frame 0 of the enclosing Sequence (where the
+ * voice-over starts) to `durationInFrames` (its length). Each cue stays up until the next one starts.
+ */
+export const Subtitle: React.FC<{ text: string; durationInFrames: number; phraseStarts?: number[] }> = ({
   text,
   durationInFrames,
+  phraseStarts,
 }) => {
   const frame = useCurrentFrame();
   const cues = toCues(text);
-  const total = cues.reduce((a, c) => a + c.length, 0);
-  let start = 0;
-  const cue = cues.find((c) => {
-    start += (c.length / total) * durationInFrames;
-    return frame < start;
-  });
+  const starts = cueStarts(text, cues, durationInFrames, phraseStarts);
+  const cue = cues.filter((_, i) => frame >= starts[i]).pop();
   if (!cue || frame >= durationInFrames) return null;
   const shown = WRITTEN.reduce((t, [from, to]) => t.replace(from, to), cue).replace(/[，。：；]$/, "");
   return (

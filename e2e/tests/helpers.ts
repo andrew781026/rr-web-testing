@@ -5,6 +5,7 @@ import { canMove, createInitialPieces, isSolved, COLS, ROWS, type Direction, typ
 export interface StoredEvent {
   id: string
   issueId: string
+  projectId: string
   replayId: string | null
   title: string
   level: string

@@ -3,6 +3,7 @@
 //   narration/lines.json                 scene key -> text, extracted from SCRIPT.md (used for subtitles)
 //   public/narration/<scene>.wav         generated audio
 //   src/MockSentryIntro/narration.json   generated durations; scene lengths stretch to fit them
+//   src/MockSentryIntro/cues.json        measured phrase starts; subtitles follow them (scripts/cues.mjs)
 //
 // Usage: npm run narration [-- --voice <name> --rate <n> --only pain,replay --all]
 //   By default only scenes whose text changed (or whose wav is missing) are synthesized;
@@ -17,6 +18,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { writeCues } from "./cues.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = join(root, "public/narration");
@@ -143,3 +145,5 @@ const durations = Object.fromEntries(
 );
 for (const key of keys) console.log(`${key.padEnd(12)} ${durations[key].toFixed(2).padStart(6)} s`);
 writeFileSync(durationsFile, JSON.stringify(durations, null, 2) + "\n");
+// subtitles follow the measured start of each phrase (see scripts/cues.mjs)
+writeCues(lines);

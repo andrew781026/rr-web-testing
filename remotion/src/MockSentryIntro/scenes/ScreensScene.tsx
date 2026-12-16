@@ -474,8 +474,8 @@ const BrowserShot: React.FC<{
 const SHOTS: Shot[] = [
   {
     // "實際操作看看。華容道是測試用的示範專案，" then "按下「送出測試錯誤」，就會丟出一個 JavaScript 錯誤。"
-    share: 295,
-    intro: { share: 142, name: "華容道" },
+    share: 320,
+    intro: { share: 167, name: "華容道" },
     src: "screens/game-played.png",
     url: "http://localhost:5174",
     name: "錯誤發生",
@@ -484,7 +484,7 @@ const SHOTS: Shot[] = [
   },
   {
     // "錯誤馬上出現在儀表板，"
-    share: 71,
+    share: 69,
     src: "screens/dashboard.png",
     url: "http://localhost:5173",
     name: "儀表板",
@@ -495,7 +495,7 @@ const SHOTS: Shot[] = [
   },
   {
     // "同類錯誤會合併成 Issue，"
-    share: 75,
+    share: 61,
     src: "screens/issues.png",
     url: "http://localhost:5173/issues",
     name: "Issues",
@@ -506,7 +506,7 @@ const SHOTS: Shot[] = [
   },
   {
     // "事件詳情有堆疊和完整的操作時間軸，": Stack Trace first, then down to the Breadcrumbs
-    share: 111,
+    share: 109,
     src: "screens/event-detail.png",
     url: "http://localhost:5173/events/d12a264a…",
     name: "事件詳情",
@@ -521,7 +521,7 @@ const SHOTS: Shot[] = [
   },
   {
     // "還能直接重播出錯前的畫面。"
-    share: 82,
+    share: 99,
     src: "screens/replay.png",
     url: "http://localhost:5173/replays/44ef3595…",
     name: "Session Replay",
@@ -534,7 +534,7 @@ const SHOTS: Shot[] = [
 ];
 
 /** Share of the closing reveal: these screens run on localhost, not on sentry.io. */
-const REVEAL_SHARE = 194;
+const REVEAL_SHARE = 209;
 const TOTAL_SHARE = SHOTS.reduce((a, s) => a + s.share, 0) + REVEAL_SHARE;
 
 /** The twist before the title scene: it was mock-sentry on localhost all along. */

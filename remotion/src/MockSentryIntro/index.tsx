@@ -4,6 +4,7 @@ import { TransitionSeries, linearTiming } from "@remotion/transitions";
 import { fade } from "@remotion/transitions/fade";
 import { ProgressBar, Subtitle } from "./anim";
 import lines from "../../narration/lines.json";
+import cues from "./cues.json";
 import {
   COLORS,
   NARRATION_LEAD,
@@ -42,6 +43,8 @@ const COMPONENTS: Record<SceneKey, React.FC> = {
 };
 
 const NARRATION: Record<string, string> = lines;
+/** Measured start (s) of each narration phrase, from `npm run cues` / `npm run narration`. */
+const CUES: Record<string, number[]> = cues;
 
 /**
  * Scenes cross-fade into each other. Each one plays its AI voice-over
@@ -59,7 +62,7 @@ export const MockSentryIntro: React.FC = () => (
             {voice ? (
               <Sequence from={NARRATION_LEAD} durationInFrames={voice}>
                 <Html5Audio src={staticFile(`narration/${key}.wav`)} />
-                <Subtitle text={NARRATION[key]} durationInFrames={voice} />
+                <Subtitle text={NARRATION[key]} durationInFrames={voice} phraseStarts={CUES[key]} />
               </Sequence>
             ) : null}
           </TransitionSeries.Sequence>

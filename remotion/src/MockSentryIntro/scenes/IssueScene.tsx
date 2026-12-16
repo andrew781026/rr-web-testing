@@ -5,9 +5,9 @@ import { COLORS, MONO } from "../theme";
 
 /** Frame each beat appears, following the voice-over. */
 const AT = {
-  events: 80,
-  card: 174,
-  merge: 273,
+  events: 107,
+  card: 216,
+  merge: 305,
 };
 /** Frames between incoming events, and how long each takes to fly into the issue. */
 const GAP = 14;

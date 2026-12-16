@@ -118,7 +118,7 @@ export const FlowScene: React.FC = () => (
       <Box
         title="你的 App"
         lines={["@sentry/vue", "@sentry/nuxt", "DSN → localhost"]}
-        delay={55}
+        delay={82}
       />
       <Arrow start={150} label="envelope" />
       <Box
@@ -129,16 +129,16 @@ export const FlowScene: React.FC = () => (
           "解析效能資料",
         ]}
         highlight
-        delay={165}
+        delay={167}
       />
       <Arrow start={370} label="/api + SSE" />
       <Box
         title="檢視器"
         lines={["Vue + Pinia :5173", "儀表板 · Issues", "Replay · Web Vitals"]}
-        delay={380}
+        delay={385}
       />
     </div>
-    <Appear delay={480}>
+    <Appear delay={494}>
       <div style={{ fontSize: 36, color: COLORS.muted }}>
         資料存在本機檔案，重啟後仍保留；有新資料時即時更新畫面。
       </div>

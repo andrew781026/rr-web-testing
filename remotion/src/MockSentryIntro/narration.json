@@ -2,13 +2,13 @@
   "pain": 22.008,
   "sentry": 21.192,
   "stack": 17.76,
-  "breadcrumbs": 12.648,
+  "breadcrumbs": 14.232,
   "replay": 13.536,
   "issue": 15.84,
   "screens": 27.576,
-  "title": 4.2,
+  "title": 5.136,
   "selfHost": 17.688,
-  "flow": 19.992,
-  "setup": 7.512,
-  "outro": 14.328
+  "flow": 20.592,
+  "setup": 8.544,
+  "outro": 15.816
 }

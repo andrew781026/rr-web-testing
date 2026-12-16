@@ -34,8 +34,9 @@ export const BreadcrumbMark: React.FC<{ size?: number; delay?: number }> = ({
 };
 
 export const TitleScene: React.FC = () => {
-  const title = useEnter(10, 14);
-  const sub = useEnter(28);
+  // name and tagline land as the voice-over says them ("它叫做 mock sentry，在本機驗證…")
+  const title = useEnter(38, 14);
+  const sub = useEnter(65);
   return (
     <Scene
       style={{
@@ -59,7 +60,7 @@ export const TitleScene: React.FC = () => {
         mock-<span style={{ color: COLORS.accent }}>sentry</span>
       </div>
       <div style={{ fontSize: 52, opacity: sub, color: COLORS.text }}>
-        自架 Sentry 的輕量起點
+        在本機驗證 Sentry 整合的輕量工具
       </div>
     </Scene>
   );
