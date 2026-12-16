@@ -1,0 +1,33 @@
+:root {
+  font-family: system-ui, -apple-system, 'Noto Sans TC', sans-serif;
+  color: #1f2937;
+  background: #f8fafc;
+  --accent: #0f766e;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+a { color: var(--accent); }
+.topbar { display: flex; justify-content: space-between; align-items: center; padding: 12px 24px; background: #fff; border-bottom: 1px solid #e5e7eb; }
+.brand { font-weight: 700; font-size: 1.2rem; text-decoration: none; }
+.cart-link { text-decoration: none; }
+.badge { display: inline-block; min-width: 1.5em; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #fff; text-align: center; font-size: 0.85rem; }
+.container { max-width: 960px; margin: 0 auto; padding: 24px; }
+.grid { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+.card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.card-body { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: inherit; }
+.emoji { font-size: 2.5rem; }
+.emoji.big { font-size: 6rem; }
+.name { font-weight: 600; }
+.price { color: var(--accent); font-weight: 600; }
+.detail { display: flex; gap: 32px; align-items: flex-start; }
+.row { display: flex; gap: 8px; align-items: center; margin: 12px 0; }
+.qty { width: 4em; padding: 6px; }
+button, .button { padding: 8px 14px; border-radius: 8px; border: 1px solid #d1d5db; background: #fff; cursor: pointer; font: inherit; text-decoration: none; display: inline-block; }
+.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.danger { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+.cart { width: 100%; border-collapse: collapse; background: #fff; }
+.cart td { padding: 10px; border-bottom: 1px solid #e5e7eb; }
+.total { font-size: 1.2rem; font-weight: 700; text-align: right; }
+.checkout { display: flex; flex-direction: column; gap: 12px; max-width: 400px; }
+.checkout label { display: flex; flex-direction: column; gap: 4px; }
+.checkout input { padding: 8px; }

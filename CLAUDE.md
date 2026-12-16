@@ -9,12 +9,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `rr-web/` — Nuxt 4 應用（Vue 3、Element Plus、Sentry、rrweb）。注意：它的 `package.json` `name` 仍是 `mock-sentry`（歷史遺留），請以資料夾名稱為準。
 - `mock-sentry/` — Vite + Vue 3（TS）前端搭配 Express 後端，使用 vue-router 與 Pinia。本機替代 Sentry 的服務：接收錯誤事件、Sentry Logs、Session Replay（rrweb）與 Web Vitals，並提供儀表板、Issue 分組、搜尋篩選、即時更新、資料持久化與 JSON 匯出。
 - `huarongdao/` — Vite + Vue 3（TS）華容道小遊戲，透過 `@sentry/vue` 把事件送到 mock-sentry，作為測試用的資料來源。
+- `storefront/` — Vite + Vue 3（TS）示範電商網站（商品列表、詳情、購物車、結帳，假資料不接後端），使用 vue-router 與 Pinia，透過 `@sentry/vue` 把事件送到 mock-sentry 的 project 2，作為第二個測試資料來源。
 - `e2e/` — Playwright 端對端測試，同時測試 huarongdao 與 mock-sentry。
 - `remotion/` — Remotion 4（React 19）影片專案，由 `create-video` 的 Hello World 範本建立。
 
 只有 `remotion/` 設定了 linter（`npm run lint`）；唯一的測試是 `e2e/` 的 Playwright 測試。
 
-GitHub Actions（`.github/workflows/ci.yml`）在 push 到 `main` 與 PR 時執行：建置 `mock-sentry`、`huarongdao`、`rr-web`，執行 `remotion` 的 lint 與 bundle，以及 `e2e/` 的 Playwright 測試（失敗時報告會上傳成 artifact `playwright-report`）。新增專案時記得一併加進 workflow。
+GitHub Actions（`.github/workflows/ci.yml`）在 push 到 `main` 與 PR 時執行：建置 `mock-sentry`、`huarongdao`、`rr-web`、`storefront`，執行 `remotion` 的 lint 與 bundle，以及 `e2e/` 的 Playwright 測試（失敗時報告會上傳成 artifact `playwright-report`）。新增專案時記得一併加進 workflow。
 
 合併到 `main` 且 CI 通過後，`.github/workflows/release.yml`（`workflow_run` 觸發）會把 `mock-sentry`、`huarongdao` 建成 Docker 映像推到 GHCR，用 `digitalocean/action-doctl` 安裝 doctl、依 `DROPLET_NAME` 查出 Droplet 的 IP（找不到就用 `deploy/cloud-init.sh` 自動建立一台並裝好 Docker；或直接用 `DROPLET_HOST`），確認主機上有 Docker 後，透過 SSH 以 `deploy/docker-compose.yml` 部署到 DigitalOcean Droplet（nginx 在 443 依網域分流：`sentry.andrewdeveloper.tw` → mock-sentry、`game.andrewdeveloper.tw` → 華容道，憑證由 certbot 向 Let's Encrypt 申請，設定在 `deploy/nginx/` 與 `deploy/issue-certs.sh`），在 CI 上 render 介紹影片，並建立 GitHub Release（標籤 `vYYYY.MM.DD.<執行編號>`，附 `mock-sentry-intro.mp4`）。需要的 Secrets 與 Droplet 設定寫在 `deploy/README.md`；沒設 Secrets 時只略過部署。
 
@@ -43,6 +44,14 @@ npm run build        # vue-tsc -b && vite build（型別檢查就靠這個）
 ```
 cd huarongdao
 npm run dev          # http://localhost:5174（5173 已被 mock-sentry 使用）
+npm run build        # vue-tsc -b && vite build
+```
+測試時先啟動 mock-sentry 的 `npm run dev`。
+
+### storefront（示範電商網站）
+```
+cd storefront
+npm run dev          # http://localhost:5175（5173、5174 已被 mock-sentry、huarongdao 使用）
 npm run build        # vue-tsc -b && vite build
 ```
 測試時先啟動 mock-sentry 的 `npm run dev`。
@@ -104,6 +113,11 @@ npm run screens                   # 重新擷取 remotion 影片用的截圖到 
 - `src/sentry.ts` 初始化 `@sentry/vue`，DSN 依序取：執行期設定 `window.__HUARONGDAO_CONFIG__.sentryDsn`（`public/config.js`，Docker 映像啟動時由 `docker/entrypoint.sh` 依 `SENTRY_DSN` 環境變數改寫）、建置時的 `VITE_SENTRY_DSN`、預設 `http://public@localhost:3001/1`。`huarongdao/Dockerfile` 以 nginx 提供靜態檔。另外啟用 `browserTracingIntegration`（Web Vitals）與 `replayIntegration`（不遮蔽文字），取樣率都是 1.0。
 - 自訂 breadcrumbs：`game.select`、`game.move`（無法移動時為 `warning`）、`game.reset`，透過 `src/sentry.ts` 的 `record()` 記錄，同一筆也會以 `Sentry.logger.info/warn` 送成日誌（屬性含 `category` 與 data 欄位）。`throwTestError` 位於 `App.vue` 第 87 行，remotion 影片有引用這個行號，修改 `App.vue` 時請留意；過關與「回報目前狀態」會送 `captureMessage`，「送出測試錯誤」會丟出錯誤，由 Sentry 的 Vue errorHandler 捕捉。SDK 也會自動記錄 `ui.click`、`console` 等 breadcrumbs。
 - 可點擊元素都有 `data-sentry-id`（如 `piece-caocao`、`move-up`、`throw-test-error`），搭配 `breadcrumbsIntegration({ dom: { serializeAttribute: ['data-sentry-id'] } })`，讓 `ui.click` breadcrumb 帶出語意化 ID；mock-sentry 的 `BreadcrumbList.vue` 會取出被點擊元素的 ID 顯示為「點擊 move-up」。新增可點擊元素時請一併加上。棋子另有 `data-piece`，供 e2e 定位。
+
+### storefront
+- 路由（`src/router/index.ts`，history 模式）：`/` 商品列表、`/products/:id`、`/cart`、`/checkout`，頁面在 `src/views/`。商品假資料在 `src/data/products.ts`，購物車是 setup 風格的 Pinia store `src/stores/cart.ts`（`add`、`setQty`、`remove`、`clear`、`total`）。
+- `src/sentry.ts` 與 huarongdao 同樣提供 `initSentry` 與 `record()`（breadcrumb + `Sentry.logger`）；DSN 取 `VITE_SENTRY_DSN`，預設 `http://public@localhost:3001/2`，`environment` 為 `storefront-dev`，`browserTracingIntegration({ router })` 會記錄路由切換。
+- 自訂 breadcrumbs：`cart.add`、`cart.update`、`cart.remove`、`checkout.submit`；送出訂單會 `captureMessage`，結帳頁「模擬付款失敗」會丟出錯誤。可點擊元素都有 `data-sentry-id`（如 `add-to-cart`、`checkout-submit`、`simulate-payment-failure`），新增時請一併加上。尚未有 e2e 測試與 Docker 部署。
 
 ### e2e
 - `playwright.config.ts` 的 `webServer` 啟動兩個專案；網址集中在 `urls.ts`。
