@@ -17,8 +17,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # vue-tsc type-checks mock-sentry and huarongdao as part of `npm run build`
-        project: [mock-sentry, huarongdao, rr-web]
+        # vue-tsc type-checks mock-sentry, huarongdao and storefront as part of `npm run build`
+        project: [mock-sentry, huarongdao, rr-web, storefront]
     defaults:
       run:
         working-directory: ${{ matrix.project }}
