@@ -16,11 +16,6 @@ on:
   pull_request:
     types: [labeled]
 
-# 同一個 issue／PR 同時只跑一個
-concurrency:
-  group: claude-loop-${{ github.event.issue.number || github.event.pull_request.number }}
-  cancel-in-progress: false
-
 jobs:
   claude:
     if: >-
@@ -28,6 +23,10 @@ jobs:
       (github.event_name == 'issues' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # 同一個 issue／PR 同時只跑一個；放在 job 層級，label 變更觸發但被 if 略過的 run 不會佔用或取代排隊中的 run
+    concurrency:
+      group: claude-loop-${{ github.event.issue.number || github.event.pull_request.number }}
+      cancel-in-progress: false
     permissions:
       contents: write
       pull-requests: write
@@ -35,13 +34,15 @@ jobs:
       id-token: write
       actions: read
     env:
-      GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
       KIND: ${{ github.event_name == 'issues' && 'issue' || 'pr' }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - name: Mark as working
+        env:
+          # 只在改 label 的步驟用 GITHUB_TOKEN；Claude 的步驟不設 GH_TOKEN，讓 action 用 Claude App 的 token 推送與開 PR（才會觸發 CI）
+          GH_TOKEN: ${{ github.token }}
         run: |
           gh api -X DELETE "repos/$GH_REPO/issues/$NUMBER/labels/claude:ready" --silent || true
           gh api -X DELETE "repos/$GH_REPO/issues/$NUMBER/labels/claude:failed" --silent || true
@@ -92,6 +93,7 @@ jobs:
       - name: Update state label
         if: always()
         env:
+          GH_TOKEN: ${{ github.token }}
           CONCLUSION: ${{ steps.claude.outputs.conclusion }}
         run: |
           state=failed
