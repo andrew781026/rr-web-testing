@@ -100,7 +100,9 @@ jobs:
           if [ "$CONCLUSION" = "success" ]; then
             if [ "$KIND" = "pr" ]; then
               state=review
-            elif [ -n "$(gh pr list --head "claude/issue-$NUMBER" --state open --json number --jq '.[].number')" ]; then
+            # 分支名稱可能被佔用而改成 claude/issue-N-<後綴>，所以比對前綴（但不能讓 issue-1 吃到 issue-12）
+            elif [ "$(gh pr list --state open --limit 100 --json headRefName \
+                --jq "[.[] | select(.headRefName == \"claude/issue-$NUMBER\" or (.headRefName | startswith(\"claude/issue-$NUMBER-\")))] | length")" != "0" ]; then
               state=review
             fi
           fi
