@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext } from '@playwright/test'
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import { MOCK_SENTRY_API } from '../urls'
 import { canMove, createInitialPieces, isSolved, COLS, ROWS, type Direction, type Piece } from '../../huarongdao/src/game/board'
 
@@ -17,6 +17,14 @@ export interface StoredBreadcrumb {
   level: string
   message: string | null
   data: Record<string, unknown> | null
+}
+
+/**
+ * Attaches a named full-page screenshot to the HTML report, so a passing run can be inspected
+ * afterwards too (CI uploads the report as the `playwright-report` artifact).
+ */
+export async function snap(page: Page, name: string) {
+  await test.info().attach(name, { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' })
 }
 
 export async function clearEvents(request: APIRequestContext) {

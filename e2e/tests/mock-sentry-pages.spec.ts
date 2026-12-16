@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { HUARONGDAO, MOCK_SENTRY_UI, STOREFRONT } from '../urls'
-import { clearEvents, waitForApi, waitForEvent } from './helpers'
+import { clearEvents, snap, waitForApi, waitForEvent } from './helpers'
 
 test.beforeEach(async ({ request }) => {
   await clearEvents(request)
@@ -45,6 +45,7 @@ test('儀表板顯示統計數字與最常發生的 Issues，可點進 issue 詳
   const top = page.locator('section', { has: page.getByRole('heading', { name: '最常發生的 Issues' }) })
   const row = top.getByRole('row', { name: /華容道測試錯誤/ })
   await expect(row.getByRole('cell').nth(2)).toHaveText('2')
+  await snap(page, '儀表板')
   await row.getByRole('link').click()
 
   await expect(page).toHaveURL(new RegExp(`/issues/${issue.id}$`))
@@ -52,6 +53,7 @@ test('儀表板顯示統計數字與最常發生的 Issues，可點進 issue 詳
   await expect(page.locator('dl.meta')).toContainText('發生次數2')
   await expect(page.getByRole('heading', { name: '事件（2）' })).toBeVisible()
   await expect(page.locator('table.data-table tbody tr')).toHaveCount(2)
+  await snap(page, 'Issue 詳情')
 
   await page.getByRole('link', { name: '← 返回 Issues' }).click()
   await expect(page).toHaveURL(/\/issues$/)
@@ -68,6 +70,7 @@ test('專案篩選可區分華容道（專案 1）與 storefront（專案 2）�
   await page.getByLabel('專案').selectOption('2')
   await expect(rows).toHaveCount(1)
   await expect(rows.first()).toContainText('付款失敗')
+  await snap(page, '篩選專案 2')
   await page.getByLabel('專案').selectOption('1')
   await expect(rows).toHaveCount(1)
   await expect(rows.first()).toContainText('華容道測試錯誤')
@@ -95,6 +98,7 @@ test('Replays 列表顯示收到的 replay，並可進入播放頁', async ({ pa
   await expect(page.getByRole('heading', { name: 'Session Replays' })).toBeVisible()
   const row = page.locator('table.data-table tbody tr').first()
   await expect(row).toBeVisible()
+  await snap(page, 'Replays 列表')
   await row.getByRole('link', { name: '▶ 播放' }).click()
   await expect(page).toHaveURL(new RegExp(`/replays/${event.replayId}$`))
   await expect(page.getByTestId('replay-player')).toBeVisible()

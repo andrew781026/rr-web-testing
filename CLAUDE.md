@@ -15,7 +15,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 只有 `remotion/` 設定了 linter（`npm run lint`）；唯一的測試是 `e2e/` 的 Playwright 測試。
 
-GitHub Actions（`.github/workflows/ci.yml`）在 push 到 `main` 與 PR 時執行：建置 `mock-sentry`、`huarongdao`、`rr-web`、`storefront`，執行 `remotion` 的 lint 與 bundle，以及 `e2e/` 的 Playwright 測試（失敗時報告會上傳成 artifact `playwright-report`）。新增專案時記得一併加進 workflow。
+GitHub Actions（`.github/workflows/ci.yml`）在 push 到 `main` 與 PR 時執行：建置 `mock-sentry`、`huarongdao`、`rr-web`、`storefront`，執行 `remotion` 的 lint 與 bundle，以及 `e2e/` 的 Playwright 測試（不論成敗，HTML 報告與截圖都會上傳成 artifact `playwright-report`，run 的 Summary 附下載連結）。新增專案時記得一併加進 workflow。
 
 合併到 `main` 且 CI 通過後，`.github/workflows/release.yml`（`workflow_run` 觸發）會把 `mock-sentry`、`huarongdao` 建成 Docker 映像推到 GHCR，用 `digitalocean/action-doctl` 安裝 doctl、依 `DROPLET_NAME` 查出 Droplet 的 IP（找不到就用 `deploy/cloud-init.sh` 自動建立一台並裝好 Docker；或直接用 `DROPLET_HOST`），確認主機上有 Docker 後，透過 SSH 以 `deploy/docker-compose.yml` 部署到 DigitalOcean Droplet（nginx 在 443 依網域分流：`sentry.andrewdeveloper.tw` → mock-sentry、`game.andrewdeveloper.tw` → 華容道，憑證由 certbot 向 Let's Encrypt 申請，設定在 `deploy/nginx/` 與 `deploy/issue-certs.sh`），在 CI 上 render 介紹影片，並建立 GitHub Release（標籤 `vYYYY.MM.DD.<執行編號>`，附 `mock-sentry-intro.mp4`）。需要的 Secrets 與 Droplet 設定寫在 `deploy/README.md`；沒設 Secrets 時只略過部署。
 
@@ -128,6 +128,7 @@ npm run screens                   # 重新擷取 remotion 影片用的截圖到 
 ### e2e
 - `playwright.config.ts` 的 `webServer` 啟動 mock-sentry、huarongdao、storefront 三個專案；網址集中在 `urls.ts`。
 - 測試檔：`huarongdao.spec.ts`（遊戲與事件）、`storefront.spec.ts`（購物車、結帳、付款失敗錯誤與日誌，事件屬於專案 2）、`mock-sentry.spec.ts`（事件列表、stack trace、Issue 合併、搜尋篩選、即時更新、replay、Web Vitals）、`mock-sentry-pages.spec.ts`（儀表板、Issue 詳情、專案篩選、Replays 列表、清除全部）、`logs-and-storage.spec.ts`（日誌、匯出、持久化）。
+- 截圖：`screenshot: 'on'` 讓每個測試都留下最終畫面；關鍵步驟用 `helpers.ts` 的 `snap(page, '名稱')` 另存命名截圖（附在 HTML 報告的 Attachments），新增測試時請在重要畫面加上。`npm run report` 可在本機查看。
 - storefront 的購物車只存在記憶體，測試要透過頁內連結切換頁面，直接 `goto` 結帳頁會是空的購物車。
 - mock-sentry 的事件存在共用的記憶體中，因此測試以 `workers: 1` 依序執行，每個測試開始前先呼叫 `DELETE /api/events` 清空。
 - SDK 是非同步送出事件，驗證時用 `tests/helpers.ts` 的 `waitForEvent` / `waitForApi` 輪詢 mock-sentry API。Replay 片段約每 5 秒上傳；LCP/CLS/INP 要等頁面隱藏才送，測試會關閉遊戲分頁觸發。

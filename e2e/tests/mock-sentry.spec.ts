@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { HUARONGDAO, MOCK_SENTRY_API, MOCK_SENTRY_UI } from '../urls'
-import { clearEvents, waitForApi, waitForEvent } from './helpers'
+import { clearEvents, snap, waitForApi, waitForEvent } from './helpers'
 
 test.beforeEach(async ({ request }) => {
   await clearEvents(request)
@@ -27,6 +27,7 @@ test('事件列表與 breadcrumbs 詳情頁顯示收到的事件', async ({ page
   await expect(crumbs.getByRole('row', { name: /game\.move.*兵 往 right 移動/ })).toBeVisible()
   await expect(crumbs.getByRole('row', { name: /ui\.click.*點擊 piece-soldier3/ })).toBeVisible()
   await expect(crumbs.getByRole('row', { name: /ui\.click.*點擊 report-state/ })).toBeVisible()
+  await snap(page, '事件詳情：Breadcrumbs')
 })
 
 test('錯誤事件顯示 stack trace，並連到所屬 issue', async ({ page, request }) => {
@@ -38,6 +39,7 @@ test('錯誤事件顯示 stack trace，並連到所屬 issue', async ({ page, re
   await expect(page.getByRole('heading', { name: 'Stack Trace' })).toBeVisible()
   await expect(page.locator('.stack__frames')).toContainText('throwTestError')
   await expect(page.locator('.stack__frames')).toContainText('/src/App.vue')
+  await snap(page, '事件詳情：Stack Trace')
 
   await page.getByRole('link', { name: '查看同類事件' }).click()
   await expect(page).toHaveURL(new RegExp(`/issues/${event.issueId}$`))
@@ -62,6 +64,7 @@ test('同類錯誤合併成一個 issue 並累計次數', async ({ page, request
   const row = page.getByRole('row', { name: /華容道測試錯誤/ })
   await expect(row).toHaveCount(1)
   await expect(row.getByRole('cell').nth(2)).toHaveText('2')
+  await snap(page, 'Issues 列表')
 })
 
 test('搜尋與等級篩選只留下符合的事件', async ({ page, request }) => {
@@ -100,6 +103,7 @@ test('事件列表即時更新，不需重新整理', async ({ context, request 
   await waitForEvent(request, '華容道目前狀態回報')
 
   await expect(viewer.getByRole('link', { name: '華容道目前狀態回報' })).toBeVisible()
+  await snap(viewer, '即時更新後的事件列表')
 })
 
 test('錯誤連結到 session replay，並可播放出錯前的畫面', async ({ page, request }) => {
@@ -124,6 +128,7 @@ test('錯誤連結到 session replay，並可播放出錯前的畫面', async ({
   // rrweb rebuilds the game's DOM inside the player's iframe.
   const replayed = page.frameLocator('[data-testid="replay-player"] iframe')
   await expect(replayed.locator('[data-piece="caocao"]')).toBeAttached()
+  await snap(page, 'Session Replay 播放')
   await expect(page.locator('.related')).toContainText('華容道測試錯誤')
 })
 
