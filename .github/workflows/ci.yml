@@ -62,11 +62,14 @@ jobs:
             e2e/package-lock.json
             mock-sentry/package-lock.json
             huarongdao/package-lock.json
-      # Playwright's webServer starts both apps' dev servers, so they need their dependencies too.
+            storefront/package-lock.json
+      # Playwright's webServer starts the apps' dev servers, so they need their dependencies too.
       - run: npm ci
         working-directory: mock-sentry
       - run: npm ci
         working-directory: huarongdao
+      - run: npm ci
+        working-directory: storefront
       - run: npm ci
         working-directory: e2e
       - run: npx playwright install --with-deps chromium

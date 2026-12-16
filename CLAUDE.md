@@ -10,7 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `mock-sentry/` — Vite + Vue 3（TS）前端搭配 Express 後端，使用 vue-router 與 Pinia。本機替代 Sentry 的服務：接收錯誤事件、Sentry Logs、Session Replay（rrweb）與 Web Vitals，並提供儀表板、Issue 分組、搜尋篩選、即時更新、資料持久化與 JSON 匯出。
 - `huarongdao/` — Vite + Vue 3（TS）華容道小遊戲，透過 `@sentry/vue` 把事件送到 mock-sentry，作為測試用的資料來源。
 - `storefront/` — Vite + Vue 3（TS）示範電商網站（商品列表、詳情、購物車、結帳，假資料不接後端），使用 vue-router 與 Pinia，透過 `@sentry/vue` 把事件送到 mock-sentry 的 project 2，作為第二個測試資料來源。
-- `e2e/` — Playwright 端對端測試，同時測試 huarongdao 與 mock-sentry。
+- `e2e/` — Playwright 端對端測試，測試 huarongdao、storefront 與 mock-sentry。
 - `remotion/` — Remotion 4（React 19）影片專案，由 `create-video` 的 Hello World 範本建立。
 
 只有 `remotion/` 設定了 linter（`npm run lint`）；唯一的測試是 `e2e/` 的 Playwright 測試。
@@ -84,7 +84,7 @@ npm run still -- --frame=300   # 輸出單格畫面 out/still.png（0.5 倍）�
 ```
 cd e2e
 npx playwright install chromium   # 第一次使用時下載瀏覽器
-npm test                          # 執行全部測試（會自動啟動 mock-sentry 與 huarongdao 的 dev server）
+npm test                          # 執行全部測試（會自動啟動 mock-sentry、huarongdao 與 storefront 的 dev server）
 npx playwright test tests/huarongdao.spec.ts       # 只跑單一檔案
 npx playwright test -g "解開華容道"                 # 依測試名稱篩選
 npm run test:ui                   # Playwright UI 模式
@@ -123,10 +123,12 @@ npm run screens                   # 重新擷取 remotion 影片用的截圖到 
 ### storefront
 - 路由（`src/router/index.ts`，history 模式）：`/` 商品列表、`/products/:id`、`/cart`、`/checkout`，頁面在 `src/views/`。商品假資料在 `src/data/products.ts`，購物車是 setup 風格的 Pinia store `src/stores/cart.ts`（`add`、`setQty`、`remove`、`clear`、`total`）。
 - `src/sentry.ts` 與 huarongdao 同樣提供 `initSentry` 與 `record()`（breadcrumb + `Sentry.logger`）；DSN 取 `VITE_SENTRY_DSN`，預設 `http://public@localhost:3001/2`，`environment` 為 `storefront-dev`，`browserTracingIntegration({ router })` 會記錄路由切換。
-- 自訂 breadcrumbs：`cart.add`、`cart.update`、`cart.remove`、`checkout.submit`；送出訂單會 `captureMessage`，結帳頁「模擬付款失敗」會丟出錯誤。可點擊元素都有 `data-sentry-id`（如 `add-to-cart`、`checkout-submit`、`simulate-payment-failure`），新增時請一併加上。尚未有 e2e 測試與 Docker 部署。
+- 自訂 breadcrumbs：`cart.add`、`cart.update`、`cart.remove`、`checkout.submit`；送出訂單會 `captureMessage`，結帳頁「模擬付款失敗」會丟出錯誤。可點擊元素都有 `data-sentry-id`（如 `add-to-cart`、`checkout-submit`、`simulate-payment-failure`），新增時請一併加上；商品卡片與購物車列另有 `data-product`，供 e2e 定位。尚未有 Docker 部署。
 
 ### e2e
-- `playwright.config.ts` 的 `webServer` 啟動兩個專案；網址集中在 `urls.ts`。
+- `playwright.config.ts` 的 `webServer` 啟動 mock-sentry、huarongdao、storefront 三個專案；網址集中在 `urls.ts`。
+- 測試檔：`huarongdao.spec.ts`（遊戲與事件）、`storefront.spec.ts`（購物車、結帳、付款失敗錯誤與日誌，事件屬於專案 2）、`mock-sentry.spec.ts`（事件列表、stack trace、Issue 合併、搜尋篩選、即時更新、replay、Web Vitals）、`mock-sentry-pages.spec.ts`（儀表板、Issue 詳情、專案篩選、Replays 列表、清除全部）、`logs-and-storage.spec.ts`（日誌、匯出、持久化）。
+- storefront 的購物車只存在記憶體，測試要透過頁內連結切換頁面，直接 `goto` 結帳頁會是空的購物車。
 - mock-sentry 的事件存在共用的記憶體中，因此測試以 `workers: 1` 依序執行，每個測試開始前先呼叫 `DELETE /api/events` 清空。
 - SDK 是非同步送出事件，驗證時用 `tests/helpers.ts` 的 `waitForEvent` / `waitForApi` 輪詢 mock-sentry API。Replay 片段約每 5 秒上傳；LCP/CLS/INP 要等頁面隱藏才送，測試會關閉遊戲分頁觸發。
 - SDK 的 Dedupe 會丟掉連續兩個完全相同的事件，測試若要送兩次同樣的訊息，中間需讓內容不同（例如先移動棋子改變步數）。

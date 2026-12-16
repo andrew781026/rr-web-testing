@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test'
 
-import { HUARONGDAO, MOCK_SENTRY_UI } from './urls'
+import { HUARONGDAO, MOCK_SENTRY_UI, STOREFRONT } from './urls'
 
 export default defineConfig({
   testDir: './tests',
@@ -27,6 +27,12 @@ export default defineConfig({
       command: 'npm run dev',
       cwd: '../huarongdao',
       url: HUARONGDAO,
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      command: 'npm run dev',
+      cwd: '../storefront',
+      url: STOREFRONT,
       reuseExistingServer: !process.env.CI,
     },
   ],
