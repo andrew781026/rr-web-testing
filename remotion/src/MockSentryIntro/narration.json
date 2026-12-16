@@ -1,14 +1,14 @@
 {
-  "pain": 17.772,
-  "sentry": 20.957,
-  "stack": 16.101,
-  "breadcrumbs": 11.873,
-  "replay": 12.257,
-  "issue": 14.532,
-  "screens": 26.306,
-  "title": 3.975,
-  "selfHost": 17.4,
-  "flow": 19.218,
-  "setup": 7.4,
-  "outro": 14.266
+  "pain": 22.008,
+  "sentry": 21.192,
+  "stack": 17.76,
+  "breadcrumbs": 12.648,
+  "replay": 13.536,
+  "issue": 15.84,
+  "screens": 27.576,
+  "title": 4.2,
+  "selfHost": 17.688,
+  "flow": 19.992,
+  "setup": 7.512,
+  "outro": 14.328
 }

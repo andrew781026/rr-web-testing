@@ -8,7 +8,7 @@
   "screens": "實際操作看看。華容道是測試用的示範專案，按下「送出測試錯誤」，就會丟出一個 JavaScript 錯誤。錯誤馬上出現在儀表板，同類錯誤會合併成 Issue，事件詳情有堆疊和完整的操作時間軸，還能直接重播出錯前的畫面。其實，這些畫面都不在 Sentry 雲端，而是跑在你自己的電腦上。",
   "title": "它叫做 mock sentry，自架 Sentry 的輕量起點。",
   "selfHost": "為什麼不直接架官方版？官方自架要用 Docker Compose 跑一整組服務，至少需要四核心和十六 GB 記憶體。如果只是想在本機驗證 SDK，mock sentry 只要一個 Node 程序，一行指令就能啟動。",
-  "flow": "它是怎麼運作的？只要把 SDK 的 DSN 指向本機，錯誤、replay 和效能資料都會送進 mock sentry。Express 負責接收與解析，Vue 檢視器透過即時串流自動更新。資料只存在記憶體，重新啟動就清空。",
+  "flow": "它是怎麼運作的？只要把 SDK 的 DSN 指向本機，錯誤、replay 和效能資料都會送進 mock sentry。Express 負責接收與解析，Vue 檢視器透過即時串流自動更新。資料存在本機檔案，重新啟動後仍會保留。",
   "setup": "開始使用只要三個步驟：啟動 mock sentry，把 DSN 指向本機，再打開儀表板。",
   "outro": "下次使用者說壞了，你已經知道發生了什麼。mock sentry，在本機就能驗證 Sentry 整合，準備好了，只要把 DSN 換成自架的 Sentry，程式碼完全不用改。"
 }

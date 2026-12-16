@@ -140,7 +140,7 @@ export const FlowScene: React.FC = () => (
     </div>
     <Appear delay={480}>
       <div style={{ fontSize: 36, color: COLORS.muted }}>
-        資料只存在記憶體，重啟即清空；有新資料時即時更新畫面。
+        資料存在本機檔案，重啟後仍保留；有新資料時即時更新畫面。
       </div>
     </Appear>
   </Scene>
