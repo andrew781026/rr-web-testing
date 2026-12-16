@@ -8,6 +8,8 @@
 //   By default only scenes whose text changed (or whose wav is missing) are synthesized;
 //   --all regenerates every scene, --only picks scenes explicitly.
 //   macOS:   `say` + `afconvert`. Default voice Meijia (zh_TW); rate in words per minute (default 190).
+//   Linux:   `edge-tts` (pip install edge-tts, needs network) + `ffmpeg`. Default voice zh-TW-HsiaoChenNeural;
+//            rate is a percentage string like +10% / -5% (default +0%). Used by GitHub Actions.
 //   Windows: scripts/narration.ps1 (OneCore). Default voice Yating; rate 0.5–6.0 (default 1.15).
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -100,9 +102,25 @@ if (!keys.length) {
   if (args.rate) ps.push("-Rate", args.rate);
   ps.push("-Only", keys.join(","));
   execFileSync("powershell", ps, { stdio: "inherit" });
+} else if (process.platform === "linux") {
+  const voice = args.voice ?? "zh-TW-HsiaoChenNeural";
+  const rate = args.rate ?? "+0%";
+  const tmp = mkdtempSync(join(tmpdir(), "narration-"));
+  try {
+    for (const key of keys) {
+      const mp3 = join(tmp, `${key}.mp3`);
+      execFileSync("edge-tts", ["--voice", voice, `--rate=${rate}`, "--text", lines[key], "--write-media", mp3], {
+        stdio: ["ignore", "ignore", "inherit"],
+      });
+      execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", mp3, "-ac", "1", "-ar", "24000", "-c:a", "pcm_s16le", join(outDir, `${key}.wav`)]);
+    }
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+  console.log(`voice: ${voice}, rate: ${rate}`);
 } else {
   throw new Error(
-    `No built-in voice support for ${process.platform}: run this on macOS or Windows (the generated wav files are committed).`,
+    `No voice support for ${process.platform}: run this on macOS, Windows or Linux (the generated wav files are committed).`,
   );
 }
 
