@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { HUARONGDAO, MOCK_SENTRY_UI, STOREFRONT } from '../urls'
-import { clearEvents, snap, waitForApi, waitForEvent } from './helpers'
+import { about, clearEvents, snap, waitForApi, waitForEvent } from './helpers'
 
 test.beforeEach(async ({ request }) => {
   await clearEvents(request)
@@ -18,7 +18,7 @@ async function sendErrorsFromBothProjects(page: Page) {
   await page.getByRole('button', { name: '模擬付款失敗' }).click()
 }
 
-test('儀表板顯示統計數字與最常發生的 Issues，可點進 issue 詳情', async ({ page, request }) => {
+test('儀表板顯示統計數字與最常發生的 Issues，可點進 issue 詳情', about('送出兩次同類錯誤與一筆狀態回報，確認儀表板的事件、Issues、錯誤統計，並從「最常發生的 Issues」點進 Issue 詳情，看到發生次數與 2 筆事件。'), async ({ page, request }) => {
   await page.goto(HUARONGDAO)
   await page.getByRole('button', { name: '送出測試錯誤' }).click()
   await page.locator('[data-piece="soldier3"]').click() // change the step count so Dedupe keeps the second error
@@ -59,7 +59,7 @@ test('儀表板顯示統計數字與最常發生的 Issues，可點進 issue 詳
   await expect(page).toHaveURL(/\/issues$/)
 })
 
-test('專案篩選可區分華容道（專案 1）與 storefront（專案 2）的事件', async ({ page, request }) => {
+test('專案篩選可區分華容道（專案 1）與 storefront（專案 2）的事件', about('華容道與 storefront 各送出一筆錯誤，確認事件列表的「專案」篩選能分別只顯示專案 1 或專案 2 的事件。'), async ({ page, request }) => {
   await sendErrorsFromBothProjects(page)
   await waitForEvent(request, /華容道測試錯誤/)
   await waitForEvent(request, /付款失敗/)
@@ -78,7 +78,7 @@ test('專案篩選可區分華容道（專案 1）與 storefront（專案 2）�
   await expect(rows).toHaveCount(2)
 })
 
-test('Replays 列表顯示收到的 replay，並可進入播放頁', async ({ page, request }) => {
+test('Replays 列表顯示收到的 replay，並可進入播放頁', about('在 storefront 觸發付款失敗並等 replay 上傳，確認 Session Replays 列表出現該 replay，按「▶ 播放」進入播放器頁面。'), async ({ page, request }) => {
   await page.goto(STOREFRONT)
   await page.locator('[data-product="mug"]').getByRole('button', { name: '加入購物車' }).click()
   await page.getByRole('link', { name: /購物車/ }).click()
@@ -104,7 +104,7 @@ test('Replays 列表顯示收到的 replay，並可進入播放頁', async ({ pa
   await expect(page.getByTestId('replay-player')).toBeVisible()
 })
 
-test('事件頁的「清除全部」會清空事件，儀表板也歸零', async ({ page, request }) => {
+test('事件頁的「清除全部」會清空事件，儀表板也歸零', about('送出一筆事件後在事件頁按「清除全部」，確認列表顯示「尚未收到任何事件」、按鈕變為停用，API 與儀表板也清空。'), async ({ page, request }) => {
   await page.goto(HUARONGDAO)
   await page.getByRole('button', { name: '回報目前狀態' }).click()
   await waitForEvent(request, '華容道目前狀態回報')

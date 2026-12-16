@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { HUARONGDAO, MOCK_SENTRY_API, MOCK_SENTRY_UI } from '../urls'
-import { clearEvents, waitForApi, waitForEvent } from './helpers'
+import { about, clearEvents, waitForApi, waitForEvent } from './helpers'
 
 interface StoredLog {
   level: string
@@ -17,7 +17,7 @@ test.beforeEach(async ({ request }) => {
   await clearEvents(request)
 })
 
-test('Sentry.logger 送出的日誌出現在日誌頁，並可依等級篩選', async ({ context, request }) => {
+test('Sentry.logger 送出的日誌出現在日誌頁，並可依等級篩選', about('在華容道移動與嘗試無效移動後關閉分頁，確認日誌頁列出 info 與 warn 日誌、屬性正確，並可依等級只顯示 warn。'), async ({ context, request }) => {
   const game = await context.newPage()
   await game.goto(HUARONGDAO)
   await game.locator('[data-piece="soldier3"]').click()
@@ -46,7 +46,7 @@ test('Sentry.logger 送出的日誌出現在日誌頁，並可依等級篩選', 
   await expect(rows.first()).toContainText('曹操 無法往 up 移動')
 })
 
-test('匯出 API 以 JSON 檔下載事件、日誌與全部資料', async ({ page, request }) => {
+test('匯出 API 以 JSON 檔下載事件、日誌與全部資料', about('送出一筆事件後呼叫匯出 API，確認以附件形式回傳 JSON，事件包含原始 payload，全部匯出含事件、日誌與 replay。（只呼叫 API，沒有畫面）'), async ({ page, request }) => {
   await page.goto(HUARONGDAO)
   await page.getByRole('button', { name: '回報目前狀態' }).click()
   await waitForEvent(request, '華容道目前狀態回報')
@@ -61,7 +61,7 @@ test('匯出 API 以 JSON 檔下載事件、日誌與全部資料', async ({ pag
   expect(all).toMatchObject({ version: 1, events: expect.any(Array), logs: expect.any(Array), replays: expect.any(Array) })
 })
 
-test('資料寫到磁碟，伺服器重啟後仍保留；清除全部也會清掉磁碟上的資料', async ({ request }) => {
+test('資料寫到磁碟，伺服器重啟後仍保留；清除全部也會清掉磁碟上的資料', about('另外啟動一個 mock-sentry 並送入事件，重啟後確認事件仍在；清除全部後再重啟，確認磁碟上的資料也被清掉。（只呼叫 API，沒有畫面）'), async ({ request }) => {
   const dataDir = mkdtempSync(join(tmpdir(), 'mock-sentry-data-'))
   const port = 3101
   const api = `http://localhost:${port}/api`
