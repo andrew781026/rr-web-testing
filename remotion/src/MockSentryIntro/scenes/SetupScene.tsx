@@ -17,7 +17,7 @@ const Typed: React.FC<{ text: string; start: number; speed?: number }> = ({ text
 };
 
 /** Each step appears as the voice-over names it. */
-const STEP_DELAYS = [90, 150, 208];
+const STEP_DELAYS = [86, 129, 208];
 
 const STEPS = [
   { title: "啟動 mock-sentry", code: "cd mock-sentry && npm run dev" },

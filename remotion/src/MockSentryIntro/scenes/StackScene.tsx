@@ -5,12 +5,12 @@ import { COLORS, MONO } from "../theme";
 
 /** Frame each beat appears, following the voice-over. */
 const AT = {
-  error: 104,
-  frames: [213, 228, 243, 258],
+  error: 130,
+  frames: [236, 251, 266, 281],
   /** "略過函式庫的部分": library frames fade, your own frame gets outlined */
-  mark: 299,
-  code: 348,
-  highlight: 380,
+  mark: 337,
+  code: 392,
+  highlight: 424,
 };
 
 /** The stack Sentry captured for huarongdao's test error, newest frame first. */

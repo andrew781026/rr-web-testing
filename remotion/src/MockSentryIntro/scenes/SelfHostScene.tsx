@@ -7,9 +7,9 @@ const OPTIONS = [
   {
     name: "官方 self-hosted",
     highlight: false,
-    delay: 70,
+    delay: 96,
     /** the hardware requirements appear when the voice-over reaches "至少需要四核心" */
-    pointDelays: [80, 86, 195, 201, 207],
+    pointDelays: [106, 112, 207, 213, 219],
     points: [
       "Docker Compose 部署",
       "資料庫、訊息佇列等多個服務",
@@ -21,8 +21,8 @@ const OPTIONS = [
   {
     name: "mock-sentry",
     highlight: true,
-    delay: 300,
-    pointDelays: [310, 316, 322, 328, 334],
+    delay: 323,
+    pointDelays: [333, 339, 345, 351, 357],
     points: [
       "一個 Node 程序",
       "資料存在本機檔案",
@@ -80,7 +80,7 @@ export const SelfHostScene: React.FC = () => (
         </Appear>
       ))}
     </div>
-    <Appear delay={500}>
+    <Appear delay={471}>
       <div style={{ fontSize: 40, color: COLORS.heading }}>
         先用 <span style={{ color: COLORS.accent, fontWeight: 700 }}>mock-sentry</span>{" "}
         在本機驗證 SDK，需要完整功能時再換成正式自架。
