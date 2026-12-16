@@ -21,7 +21,7 @@
 | 6 | Issue 分組 | 「最後，影響了多少人？」 |
 | 7 | 實際畫面與揭曉 | 「實際操作看看」，最後揭曉「這些畫面都不在 Sentry 雲端」 |
 | 8 | 片名 | 「它叫做 mock sentry」 |
-| 9 | 為什麼不直接架官方版？ | 從片名的「自架 Sentry 的輕量起點」帶出比較 |
+| 9 | 為什麼不直接架官方版？ | 從片名的「在本機驗證 Sentry 整合的輕量工具」帶出比較 |
 | 10 | 運作方式 | 「它是怎麼運作的？」 |
 | 11 | 三步驟開始使用 | 從架構講到實際設定 |
 | 12 | 結尾 | 呼應開場的「壞了」 |
@@ -77,8 +77,8 @@ Sentry 能回答開場的問題，每個功能對應一個問題。
 | --- | --- |
 | 標題「Breadcrumbs：錯誤發生前，使用者做了什麼？」 | 再來，使用者做了什麼？ |
 | 左邊時間軸一筆一筆出現六個操作：點擊兵、選取兵、兵往右移、點擊關羽、關羽無法往下移（黃色警告）、點擊「送出測試錯誤」；最後跳出紅色錯誤卡片 | Breadcrumbs 把出錯前的每一步操作排成時間軸。 |
-| 右邊出現說明卡片「data-sentry-id」 | 搭配 data sentry id， |
-| 說明：點擊紀錄不再是一長串看不懂的路徑，而是直接寫「點擊 throw-test-error」 | 點擊紀錄會直接顯示有意義的名稱。 |
+| 右邊出現說明卡片「data-sentry-id」 | 在按鈕上加一個 data sentry id 屬性， |
+| 說明：點擊紀錄不再是一長串看不懂的路徑，而是直接寫「點擊 throw-test-error」 | 點擊紀錄就會直接顯示有意義的名稱。 |
 
 ## 5. Session Replay：當時畫面長怎樣？
 
@@ -129,7 +129,7 @@ Sentry 能回答開場的問題，每個功能對應一個問題。
 
 | 畫面 | 口播 |
 | --- | --- |
-| 三個紫色小點加一個紅色大點依序彈出（象徵一路走到錯誤的足跡），接著大標題「mock-sentry」放大出現，副標「自架 Sentry 的輕量起點」 | 它叫做 mock sentry，自架 Sentry 的輕量起點。 |
+| 三個紫色小點加一個紅色大點依序彈出（象徵一路走到錯誤的足跡），接著大標題「mock-sentry」放大出現，副標「在本機驗證 Sentry 整合的輕量工具」 | 它叫做 mock sentry，在本機驗證 Sentry 整合的輕量工具。 |
 
 ## 9. 為什麼不直接架官方版？
 
@@ -153,7 +153,7 @@ Sentry 能回答開場的問題，每個功能對應一個問題。
 | --- | --- |
 | 標題「運作方式」 | 它是怎麼運作的？ |
 | 左邊方塊「你的 App」：使用 Sentry SDK，DSN 指向 localhost | 只要把 SDK 的 DSN 指向本機， |
-| 箭頭畫出，資料點沿著箭頭流動；中間方塊「mock-sentry」亮起 | 錯誤、replay 和效能資料都會送進 mock sentry。 |
+| 箭頭畫出，資料點沿著箭頭流動；中間方塊「mock-sentry」亮起 | 錯誤、replay 和 Web Vitals 效能資料都會送進 mock sentry。 |
 | 中間方塊寫著：Express 接收端、解析錯誤／replay／效能資料 | Express 負責接收與解析， |
 | 第二條箭頭畫出，右邊方塊「檢視器」：儀表板、Issues、Replay、Web Vitals | Vue 檢視器透過即時串流自動更新。 |
 | 下方註記「資料存在本機檔案，重啟後仍保留；有新資料時即時更新畫面。」 | 資料存在本機檔案，重新啟動後仍會保留。 |
@@ -165,7 +165,7 @@ Sentry 能回答開場的問題，每個功能對應一個問題。
 | 畫面 | 口播 |
 | --- | --- |
 | 標題「三步驟開始使用」；第 1 步「啟動 mock-sentry」，程式碼框打出 `cd mock-sentry && npm run dev` | 開始使用只要三個步驟：啟動 mock sentry， |
-| 第 2 步「把 DSN 指向本機」，打出 `Sentry.init({ dsn: 'http://public@localhost:3001/1' })` | 把 DSN 指向本機， |
+| 第 2 步「把 DSN 指向本機」，打出 `Sentry.init({ dsn: 'http://public@localhost:3001/1' })` | 把 DSN 改成 localhost 3001， |
 | 第 3 步「打開儀表板」，打出 `http://localhost:5173` | 再打開儀表板。 |
 
 ## 12. 結尾
@@ -176,8 +176,8 @@ Sentry 能回答開場的問題，每個功能對應一個問題。
 | --- | --- |
 | 大字：「下次使用者說「壞了」，你已經知道發生了什麼。」 | 下次使用者說壞了，你已經知道發生了什麼。 |
 | 足跡圓點標誌與「mock-sentry」大字出現 | mock sentry， |
-| 五個標籤依序出現：一個 Node 程序、Breadcrumbs、Session Replay、Issue 分組、Web Vitals | 在本機就能驗證 Sentry 整合，準備好了， |
-| 結語：「準備好了？把 DSN 換成自架 Sentry，程式碼不用改。」，畫面淡出 | 只要把 DSN 換成自架的 Sentry，程式碼完全不用改。 |
+| 五個標籤依序出現：一個 Node 程序、Breadcrumbs、Session Replay、Issue 分組、Web Vitals | 在本機就能驗證 Sentry 整合。 |
+| 結語：「準備好了？把 DSN 換成自架 Sentry，程式碼不用改。」，畫面淡出 | 準備好了嗎？只要把 DSN 換成自架的 Sentry，程式碼完全不用改。 |
 
 ---
 
@@ -204,7 +204,7 @@ Sentry 能回答開場的問題，每個功能對應一個問題。
 
 ### 4. Breadcrumbs：使用者做了什麼？（`breadcrumbs`）
 
-再來，使用者做了什麼？Breadcrumbs 把出錯前的每一步操作排成時間軸。搭配 data sentry id，點擊紀錄會直接顯示有意義的名稱。
+再來，使用者做了什麼？Breadcrumbs 把出錯前的每一步操作排成時間軸。在按鈕上加一個 data sentry id 屬性，點擊紀錄就會直接顯示有意義的名稱。
 
 ### 5. Session Replay：當時畫面長怎樣？（`replay`）
 
@@ -220,7 +220,7 @@ Sentry 能回答開場的問題，每個功能對應一個問題。
 
 ### 8. 片名：mock-sentry（`title`）
 
-它叫做 mock sentry，自架 Sentry 的輕量起點。
+它叫做 mock sentry，在本機驗證 Sentry 整合的輕量工具。
 
 ### 9. 為什麼不直接架官方版？（`selfHost`）
 
@@ -228,12 +228,12 @@ Sentry 能回答開場的問題，每個功能對應一個問題。
 
 ### 10. 運作方式（`flow`）
 
-它是怎麼運作的？只要把 SDK 的 DSN 指向本機，錯誤、replay 和效能資料都會送進 mock sentry。Express 負責接收與解析，Vue 檢視器透過即時串流自動更新。資料存在本機檔案，重新啟動後仍會保留。
+它是怎麼運作的？只要把 SDK 的 DSN 指向本機，錯誤、replay 和 Web Vitals 效能資料都會送進 mock sentry。Express 負責接收與解析，Vue 檢視器透過即時串流自動更新。資料存在本機檔案，重新啟動後仍會保留。
 
 ### 11. 三步驟開始使用（`setup`）
 
-開始使用只要三個步驟：啟動 mock sentry，把 DSN 指向本機，再打開儀表板。
+開始使用只要三個步驟：啟動 mock sentry，把 DSN 改成 localhost 3001，再打開儀表板。
 
 ### 12. 結尾（`outro`）
 
-下次使用者說壞了，你已經知道發生了什麼。mock sentry，在本機就能驗證 Sentry 整合，準備好了，只要把 DSN 換成自架的 Sentry，程式碼完全不用改。
+下次使用者說壞了，你已經知道發生了什麼。mock sentry，在本機就能驗證 Sentry 整合。準備好了嗎？只要把 DSN 換成自架的 Sentry，程式碼完全不用改。

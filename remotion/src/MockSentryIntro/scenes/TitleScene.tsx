@@ -59,7 +59,7 @@ export const TitleScene: React.FC = () => {
         mock-<span style={{ color: COLORS.accent }}>sentry</span>
       </div>
       <div style={{ fontSize: 52, opacity: sub, color: COLORS.text }}>
-        自架 Sentry 的輕量起點
+        在本機驗證 Sentry 整合的輕量工具
       </div>
     </Scene>
   );

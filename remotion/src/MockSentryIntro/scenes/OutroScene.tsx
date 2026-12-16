@@ -56,7 +56,7 @@ export const OutroScene: React.FC = () => {
           </Appear>
         ))}
       </div>
-      <Appear delay={291}>
+      <Appear delay={305}>
         <div style={{ fontSize: 40, color: COLORS.text, marginTop: 20 }}>
           準備好了？把 <span style={{ fontFamily: MONO, color: COLORS.accent }}>DSN</span>{" "}
           換成自架 Sentry，程式碼不用改。
