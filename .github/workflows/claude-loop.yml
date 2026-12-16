@@ -1,0 +1,112 @@
+# Claude issue → PR 迴圈，完全由 label 狀態控制，避免失敗時自動重試一直燒 token。
+#
+#   (人) 加上 claude:ready ──▶ claude:working ──┬─▶ claude:review  （成功：issue 已開 PR／PR 已修好，等人看）
+#                                               └─▶ claude:failed  （失敗：停下來，留言附上 run 連結）
+#
+# - 只有「加上 claude:ready」會啟動，而且只有具 triage 以上權限的人能加 label。
+# - 不論成功或失敗，跑完都會把 claude:ready 拿掉，所以不會自己再跑第二次；要重跑請人工再加一次 claude:ready。
+# - 加在 issue 上：依 issue 實作，開分支 claude/issue-<N> 並開 PR。
+# - 加在 PR 上：在該 PR 的分支上修正 CI 失敗與 review 意見。
+# 需要的 Secret 與 label 設定見 CLAUDE.md。
+name: Claude loop
+
+on:
+  issues:
+    types: [labeled]
+  pull_request:
+    types: [labeled]
+
+jobs:
+  claude:
+    if: >-
+      github.event.label.name == 'claude:ready' &&
+      (github.event_name == 'issues' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # 同一個 issue／PR 同時只跑一個；放在 job 層級，label 變更觸發但被 if 略過的 run 不會佔用或取代排隊中的 run
+    concurrency:
+      group: claude-loop-${{ github.event.issue.number || github.event.pull_request.number }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    env:
+      GH_REPO: ${{ github.repository }}
+      NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
+      KIND: ${{ github.event_name == 'issues' && 'issue' || 'pr' }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Mark as working
+        env:
+          # 只在改 label 的步驟用 GITHUB_TOKEN；Claude 的步驟不設 GH_TOKEN，讓 action 用 Claude App 的 token 推送與開 PR（才會觸發 CI）
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X DELETE "repos/$GH_REPO/issues/$NUMBER/labels/claude:ready" --silent || true
+          gh api -X DELETE "repos/$GH_REPO/issues/$NUMBER/labels/claude:failed" --silent || true
+          gh api -X DELETE "repos/$GH_REPO/issues/$NUMBER/labels/claude:review" --silent || true
+          gh api "repos/$GH_REPO/issues/$NUMBER/labels" -f "labels[]=claude:working" --silent
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.event.repository.default_branch }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run Claude
+        id: claude
+        uses: anthropics/claude-code-action@v1
+        with:
+          # 擇一設定：訂閱用 `claude setup-token` 產生的 CLAUDE_CODE_OAUTH_TOKEN，或 API 的 ANTHROPIC_API_KEY
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # 只傳編號：issue 標題與內文由 Claude 自己用 gh 讀取
+          prompt: |
+            REPO: ${{ github.repository }}
+            KIND: ${{ env.KIND }}
+            NUMBER: ${{ env.NUMBER }}
+
+            你在 GitHub Actions 上無人值守地執行，請遵守 CLAUDE.md（各專案要先 cd 進資料夾再跑 npm）。
+
+            若 KIND 是 issue：
+            1. 用 `gh issue view NUMBER --comments` 讀取需求。
+            2. 建立分支 `claude/issue-NUMBER`（名稱必須完全一致），實作需求。
+            3. 在受影響的專案執行 `npm ci` 與 `npm run build`（remotion 另跑 `npm run lint`），確認通過。
+            4. commit、`git push -u origin claude/issue-NUMBER`，再用 `gh pr create --base main` 開 PR，內文寫明 `Closes #NUMBER` 與驗證方式。
+
+            若 KIND 是 pr：
+            1. 用 `gh pr view NUMBER --comments` 與 `gh pr checks NUMBER` 找出 review 意見與失敗的 CI，必要時用 `gh run view <id> --log-failed` 看 log。
+            2. 在目前的分支上修正、跑 build 驗證後 commit 並 push，最後用 `gh pr comment` 摘要改了什麼。
+
+            控制花費：需求不清楚、需要密鑰或人為決定、或同一個做法失敗兩次時，不要繼續嘗試；
+            用 `gh issue comment`／`gh pr comment` 說明卡在哪裡、需要什麼，然後直接結束。
+          claude_args: |
+            --model claude-sonnet-5-5
+            --max-turns 40
+            --allowedTools "Edit,Write,Read,Glob,Grep,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git switch:*),Bash(git checkout:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(gh issue view:*),Bash(gh issue comment:*),Bash(gh pr view:*),Bash(gh pr checks:*),Bash(gh pr create:*),Bash(gh pr comment:*),Bash(gh run view:*),Bash(npm ci:*),Bash(npm install:*),Bash(npm run build:*),Bash(npm run lint:*)"
+
+      - name: Update state label
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONCLUSION: ${{ steps.claude.outputs.conclusion }}
+        run: |
+          state=failed
+          if [ "$CONCLUSION" = "success" ]; then
+            if [ "$KIND" = "pr" ]; then
+              state=review
+            elif [ -n "$(gh pr list --head "claude/issue-$NUMBER" --state open --json number --jq '.[].number')" ]; then
+              state=review
+            fi
+          fi
+          gh api -X DELETE "repos/$GH_REPO/issues/$NUMBER/labels/claude:working" --silent || true
+          gh api "repos/$GH_REPO/issues/$NUMBER/labels" -f "labels[]=claude:$state" --silent
+          if [ "$state" = "failed" ]; then
+            gh api "repos/$GH_REPO/issues/$NUMBER/comments" --silent \
+              -f body="Claude 這次沒有完成（$RUN_URL），已標上 \`claude:failed\` 並停止。看過原因、補充說明後，再加一次 \`claude:ready\` 即可重跑。"
+          fi
