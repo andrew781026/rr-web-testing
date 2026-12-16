@@ -140,7 +140,7 @@ Sentry 能回答開場的問題，每個功能對應一個問題。
 | 標題「為什麼不直接架官方版？」 | 為什麼不直接架官方版？ |
 | 左欄「官方 self-hosted」逐條出現：Docker Compose 部署、資料庫與訊息佇列等多個服務 | 官方自架要用 Docker Compose 跑一整組服務， |
 | 左欄繼續：最低 4 核 CPU、16 GB RAM + 16 GB swap、20 GB 磁碟 | 至少需要四核心和十六 GB 記憶體。 |
-| 右欄「mock-sentry」以紫框強調，逐條打勾：一個 Node 程序、資料存在記憶體、`npm run dev` 秒啟動、接收同樣的 Sentry SDK 資料、Issue／Replay／Web Vitals 檢視器 | 如果只是想在本機驗證 SDK，mock sentry 只要一個 Node 程序， |
+| 右欄「mock-sentry」以紫框強調，逐條打勾：一個 Node 程序、資料存在本機檔案、`npm run dev` 秒啟動、接收同樣的 Sentry SDK 資料、Issue／Replay／Web Vitals 檢視器 | 如果只是想在本機驗證 SDK，mock sentry 只要一個 Node 程序， |
 | 下方結語：「先用 mock-sentry 在本機驗證 SDK，需要完整功能時再換成正式自架。」 | 一行指令就能啟動。 |
 
 官方需求的數字來自 <https://develop.sentry.dev/self-hosted/>。
@@ -156,7 +156,7 @@ Sentry 能回答開場的問題，每個功能對應一個問題。
 | 箭頭畫出，資料點沿著箭頭流動；中間方塊「mock-sentry」亮起 | 錯誤、replay 和效能資料都會送進 mock sentry。 |
 | 中間方塊寫著：Express 接收端、解析錯誤／replay／效能資料 | Express 負責接收與解析， |
 | 第二條箭頭畫出，右邊方塊「檢視器」：儀表板、Issues、Replay、Web Vitals | Vue 檢視器透過即時串流自動更新。 |
-| 下方註記「資料只存在記憶體，重啟即清空；有新資料時即時更新畫面。」 | 資料只存在記憶體，重新啟動就清空。 |
+| 下方註記「資料存在本機檔案，重啟後仍保留；有新資料時即時更新畫面。」 | 資料存在本機檔案，重新啟動後仍會保留。 |
 
 ## 11. 三步驟開始使用
 
@@ -228,7 +228,7 @@ Sentry 能回答開場的問題，每個功能對應一個問題。
 
 ### 10. 運作方式（`flow`）
 
-它是怎麼運作的？只要把 SDK 的 DSN 指向本機，錯誤、replay 和效能資料都會送進 mock sentry。Express 負責接收與解析，Vue 檢視器透過即時串流自動更新。資料只存在記憶體，重新啟動就清空。
+它是怎麼運作的？只要把 SDK 的 DSN 指向本機，錯誤、replay 和效能資料都會送進 mock sentry。Express 負責接收與解析，Vue 檢視器透過即時串流自動更新。資料存在本機檔案，重新啟動後仍會保留。
 
 ### 11. 三步驟開始使用（`setup`）
 

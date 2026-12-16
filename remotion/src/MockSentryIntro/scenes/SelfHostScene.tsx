@@ -25,7 +25,7 @@ const OPTIONS = [
     pointDelays: [310, 316, 322, 328, 334],
     points: [
       "一個 Node 程序",
-      "資料存在記憶體",
+      "資料存在本機檔案",
       "npm run dev 秒啟動",
       "接收同樣的 Sentry SDK 資料",
       "Issue、Replay、Web Vitals 檢視器",
