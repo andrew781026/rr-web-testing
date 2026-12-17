@@ -1,0 +1,29 @@
+# Layer 1 (edge): the demo-sentry site. Rendered by the nginx image at startup:
+# ${DEMO_DOMAIN} comes from the container's environment; nginx variables such as $host are left alone.
+# TLS ends here; the whole site goes to the demo-sentry router (layer 2), which routes by path.
+# Certificates are under /etc/nginx/certs/<domain>/ (see certs.sh).
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name ${DEMO_DOMAIN};
+
+    ssl_certificate     /etc/nginx/certs/${DEMO_DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/${DEMO_DOMAIN}/privkey.pem;
+
+    # replay recordings can be large (the router checks the same limit)
+    client_max_body_size 20m;
+
+    location / {
+        proxy_pass http://demo-sentry:80;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header Connection "";
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # Server-Sent Events (/mock-sentry/api/stream) stay open; buffering is switched off per
+        # response by the app's X-Accel-Buffering: no, which the router passes up to here
+        proxy_read_timeout 1h;
+    }
+}

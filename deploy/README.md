@@ -3,7 +3,7 @@
 每次合併到 `main` 且 CI 通過後，`.github/workflows/release.yml` 會：
 
 1. 建置 `mock-sentry`、`huarongdao`、`storefront` 的 Docker 映像（以 build arg `BASE=/<專案>/` 建成子路徑版），推到 GHCR（`ghcr.io/<owner>/rr-web-testing/<專案>:<commit>` 與 `:latest`）。
-2. 自動安裝 DigitalOcean CLI（`doctl`），依 Droplet 名稱查出它的 IP；**找不到就自動建立一台**（Ubuntu，開機時由 `deploy/cloud-init.sh` 安裝 Docker 並建立部署使用者）。等 SSH 可以連線後，確認主機上有 Docker（手動建立的主機若還沒裝，會自動安裝），再透過 SSH 把 `deploy/docker-compose.yml` 複製到 Droplet 的 `~/rr-web-testing/`，寫好 `.env`，執行 `docker compose pull && up -d`；接著用 certbot 申請 Let's Encrypt 憑證，由 nginx 在 443 以 HTTPS 在同一個網域下依路徑提供三個服務，最後檢查網址是否回應。
+2. 自動安裝 DigitalOcean CLI（`doctl`），依 Droplet 名稱查出它的 IP；**找不到就自動建立一台**（Ubuntu，開機時由 `deploy/cloud-init.sh` 安裝 Docker 並建立部署使用者）。等 SSH 可以連線後，確認主機上有 Docker（手動建立的主機若還沒裝，會自動安裝），再透過 SSH 把 `deploy/docker-compose.yml` 複製到 Droplet 的 `~/rr-web-testing/`，寫好 `.env`，執行 `docker compose pull && up -d`；接著用 certbot 申請 Let's Encrypt 憑證，由兩層 nginx 提供服務（外層 `edge` 在 443 以 HTTPS 依網域分流，內層 `demo-sentry` 在同一個網域下依路徑分流到三個服務），最後檢查兩層是否都有回應。
 3. 在 CI 上 render 介紹影片。
 4. 建立 GitHub Release（標籤 `vYYYY.MM.DD.<執行編號>`），附上 `mock-sentry-intro.mp4`。
 
@@ -55,8 +55,23 @@ ssh-keygen -t ed25519 -f droplet-deploy -N "" -C rr-web-testing-deploy
 - `/mock-sentry/`：檢視器與 Sentry 接收端（API 在 `/mock-sentry/api/...`）。`/` 會轉到這裡。
 - `/huarongdao/`：華容道，Sentry SDK 送到 `/mock-sentry/1`。
 - `/storefront/`：示範電商網站，Sentry SDK 送到 `/mock-sentry/2`。
-- 只有 nginx 對外（80 轉址到 HTTPS、443）；三個應用只在 Droplet 本機的 `127.0.0.1:3001`、`8080`、`8081`，除錯時可 SSH 進去 `curl`。
-- 憑證由 `certbot` 容器每 12 小時檢查續期，nginx 每 6 小時重新載入。
+- 只有 `edge` 對外（80 轉址到 HTTPS、443）；內層 router 與三個應用只在 Droplet 本機的 `127.0.0.1:8090`（router）、`3001`、`8080`、`8081`，除錯時可 SSH 進去 `curl`。
+- 憑證由 `certbot` 容器每 12 小時檢查續期，`edge` 每 6 小時重新載入。
+
+### 兩層 nginx
+```
+瀏覽器 ──80/443──▶ edge ──HTTP──▶ demo-sentry（router） ──▶ mock-sentry:3001 / huarongdao:80 / storefront:80
+                  依網域分流、TLS、         依路徑分流、去掉前綴、
+                  ACME、未知網域回 444      / → /mock-sentry/
+```
+- **外層 `edge`**（`deploy/nginx/edge/`）：`templates/default.conf.template` 是 80（ACME 驗證、其餘轉 HTTPS）與 443 的 catch-all（不認識的網域回 444，用自簽憑證）；每個網站一份 `templates/<網站>.conf.template`，以 `server_name` 對應網域並轉給該網站的 router。憑證每個網域各一張，清單是 `.env` 的 `EDGE_DOMAINS`（空白分隔），`certs.sh` 與 `../issue-certs.sh` 都依它處理。
+- **內層 `demo-sentry`**（`deploy/nginx/demo-sentry/default.conf`）：只收 `edge` 轉來的 HTTP，不需要知道網域；`Host`、`X-Forwarded-For`、`X-Forwarded-Proto` 原樣往下傳，轉址一律用相對網址（`absolute_redirect off`）。
+- 兩層都設 `client_max_body_size 20m`（replay 上傳）與 `proxy_read_timeout 1h`（SSE）；SSE 不緩衝是靠 mock-sentry 回應的 `X-Accel-Buffering: no`，router 以 `proxy_pass_header` 把它交給 `edge`，所以兩層都不會緩衝。
+
+### 新增一個網域
+1. 在 `deploy/nginx/edge/templates/` 加一份 `<網站>.conf.template`（參考 `demo-sentry.conf.template`，`server_name` 用新的環境變數），並在 `docker-compose.yml` 加上該網站的服務（自己的 router 或直接是 app），傳入 `edge` 的 `environment`。
+2. `release.yml` 寫 `.env` 時把網域加進 `EDGE_DOMAINS`。
+3. DNS 加一筆指向 Droplet 的 A 紀錄（DNS only）。下次部署會自動申請它的憑證。
 - mock-sentry 的資料存在 Docker volume `mock-sentry-data`，重新部署不會遺失；在畫面上按「清除全部」才會刪除。
 - 其他應用程式要送資料到線上的 mock-sentry，把 DSN 設成 `https://public@demo-sentry.andrewdeveloper.tw/mock-sentry/<專案 ID>` 即可。
 
@@ -69,4 +84,13 @@ docker run -p 8080:80 -e SENTRY_DSN=http://public@localhost:3001/1 huarongdao
 docker build -t storefront storefront
 docker run -p 8081:80 -e SENTRY_DSN=http://public@localhost:3001/2 storefront
 # 子路徑版（與線上相同）：加 --build-arg BASE=/<專案>/，並放在會去掉前綴的反向代理後面
+```
+
+驗證兩層 nginx：在 Droplet（或本機設好 `.env` 後）`docker compose up -d`，在 DNS 生效、或 Let's Encrypt 尚未發證時，用 `--resolve` 把網域指到主機並以 `-k` 接受自簽憑證：
+```
+H=demo-sentry.andrewdeveloper.tw
+curl -k --resolve $H:443:127.0.0.1 https://$H/mock-sentry/api/health                     # 兩層 → mock-sentry
+curl -k --resolve $H:443:127.0.0.1 -o /dev/null -w '%{http_code} %{redirect_url}\n' https://$H/   # 302 → /mock-sentry/（router）
+curl -k --resolve unknown.invalid:443:127.0.0.1 https://unknown.invalid/                 # Empty reply（edge 回 444）
+curl http://127.0.0.1:8090/mock-sentry/api/health                                        # 略過 edge，直接打 router
 ```

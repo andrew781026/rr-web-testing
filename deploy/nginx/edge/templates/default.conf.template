@@ -1,0 +1,29 @@
+# Layer 1 (edge): catch-all servers. Each site has its own <site>.conf.template next to this one.
+# Named default.conf.template so it replaces the nginx image's stock default.conf.
+
+# HTTP for every domain: Let's Encrypt challenges, everything else goes to HTTPS
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name _;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+# HTTPS for a domain no site claims (bare IP, stray DNS): close the connection (444).
+# The self-signed certificate is made by certs.sh; it is never a real site's certificate.
+server {
+    listen 443 ssl default_server;
+    listen [::]:443 ssl default_server;
+    server_name _;
+
+    ssl_certificate     /etc/nginx/certs/_default/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/_default/privkey.pem;
+
+    return 444;
+}
