@@ -215,9 +215,9 @@ jobs:
             [ "$i" = 30 ] && { echo "::error::the deployed services did not respond on https://$H/{mock-sentry/api/health,huarongdao/,storefront/}"; exit 1; }
             sleep 2
           done
-          # / is redirected by the router (layer 2)
+          # / is redirected by the router (layer 2) to the intro video page on GitHub Pages
           root=$(curl -ksS -o /dev/null -w '%{http_code} %{redirect_url}' --resolve "$H:443:$TARGET_HOST" "https://$H/")
-          [ "$root" = "302 https://$H/mock-sentry/" ] || { echo "::error::https://$H/ answered '$root', expected a 302 to /mock-sentry/ from the router"; exit 1; }
+          [ "$root" = "301 https://andrew781026.github.io/rr-web-testing/video.html" ] || { echo "::error::https://$H/ answered '$root', expected a 301 to the video page from the router"; exit 1; }
           # a domain the edge doesn't know gets its connection closed (444: no HTTP response at all)
           code=$(curl -ksS -o /dev/null -w '%{http_code}' --resolve "unknown.invalid:443:$TARGET_HOST" https://unknown.invalid/ 2>/dev/null || true)
           [ "$code" = "000" ] || echo "::warning::an unknown domain got HTTP $code from the edge instead of a closed connection (444)"

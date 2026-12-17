@@ -52,9 +52,10 @@ ssh-keygen -t ed25519 -f droplet-deploy -N "" -C rr-web-testing-deploy
 
 ## 部署後
 同一個網域 `https://demo-sentry.andrewdeveloper.tw`，依路徑分成三個專案（nginx 轉發時會去掉路徑前綴）：
-- `/mock-sentry/`：檢視器與 Sentry 接收端（API 在 `/mock-sentry/api/...`）。`/` 會轉到這裡。
+- `/mock-sentry/`：檢視器與 Sentry 接收端（API 在 `/mock-sentry/api/...`）。
 - `/huarongdao/`：華容道，Sentry SDK 送到 `/mock-sentry/1`。
 - `/storefront/`：示範電商網站，Sentry SDK 送到 `/mock-sentry/2`。
+- `/`：301 轉到 GitHub Pages 上的介紹影片頁 `https://andrew781026.github.io/rr-web-testing/video.html`。
 - 只有 `edge` 對外（80 轉址到 HTTPS、443）；內層 router 與三個應用只在 Droplet 本機的 `127.0.0.1:8090`（router）、`3001`、`8080`、`8081`，除錯時可 SSH 進去 `curl`。
 - 憑證由 `certbot` 容器每 12 小時檢查續期，`edge` 每 6 小時重新載入。
 
@@ -62,7 +63,7 @@ ssh-keygen -t ed25519 -f droplet-deploy -N "" -C rr-web-testing-deploy
 ```
 瀏覽器 ──80/443──▶ edge ──HTTP──▶ demo-sentry（router） ──▶ mock-sentry:3001 / huarongdao:80 / storefront:80
                   依網域分流、TLS、         依路徑分流、去掉前綴、
-                  ACME、未知網域回 444      / → /mock-sentry/
+                  ACME、未知網域回 444      / → 301 介紹影片頁
 ```
 - **外層 `edge`**（`deploy/nginx/edge/`）：`templates/default.conf.template` 是 80（ACME 驗證、其餘轉 HTTPS）與 443 的 catch-all（不認識的網域回 444，用自簽憑證）；每個網站一份 `templates/<網站>.conf.template`，以 `server_name` 對應網域並轉給該網站的 router。憑證每個網域各一張，清單是 `.env` 的 `EDGE_DOMAINS`（空白分隔），`certs.sh` 與 `../issue-certs.sh` 都依它處理。
 - **內層 `demo-sentry`**（`deploy/nginx/demo-sentry/default.conf`）：只收 `edge` 轉來的 HTTP，不需要知道網域；`Host`、`X-Forwarded-For`、`X-Forwarded-Proto` 原樣往下傳，轉址一律用相對網址（`absolute_redirect off`）。
@@ -90,7 +91,7 @@ docker run -p 8081:80 -e SENTRY_DSN=http://public@localhost:3001/2 storefront
 ```
 H=demo-sentry.andrewdeveloper.tw
 curl -k --resolve $H:443:127.0.0.1 https://$H/mock-sentry/api/health                     # 兩層 → mock-sentry
-curl -k --resolve $H:443:127.0.0.1 -o /dev/null -w '%{http_code} %{redirect_url}\n' https://$H/   # 302 → /mock-sentry/（router）
+curl -k --resolve $H:443:127.0.0.1 -o /dev/null -w '%{http_code} %{redirect_url}\n' https://$H/   # 301 → 介紹影片頁（router）
 curl -k --resolve unknown.invalid:443:127.0.0.1 https://unknown.invalid/                 # Empty reply（edge 回 444）
 curl http://127.0.0.1:8090/mock-sentry/api/health                                        # 略過 edge，直接打 router
 ```
