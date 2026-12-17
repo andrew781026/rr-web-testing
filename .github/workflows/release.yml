@@ -14,10 +14,11 @@ name: Release
 # Repository variables (optional):
 #   DROPLET_NAME (default rr-web-testing), DROPLET_REGION (sgp1), DROPLET_SIZE (s-1vcpu-1gb),
 #   DROPLET_IMAGE (ubuntu-24-04-x64),
-#   MOCK_SENTRY_DOMAIN (default sentry.andrewdeveloper.tw), HUARONGDAO_DOMAIN (default
-#   game.andrewdeveloper.tw): DNS A records pointing at the Droplet, DNS only (not proxied);
-#   LETSENCRYPT_EMAIL (expiry notices; optional)
-# nginx serves both apps over HTTPS on 443 with Let's Encrypt certificates (deploy/nginx/).
+#   DEMO_DOMAIN (default demo-sentry.andrewdeveloper.tw): DNS A record pointing at the Droplet,
+#   DNS only (not proxied); LETSENCRYPT_EMAIL (expiry notices; optional)
+# Two nginx layers (deploy/nginx/): edge serves HTTPS on 443 with Let's Encrypt certificates and
+# routes by domain; the demo-sentry router serves the three apps under DEMO_DOMAIN by path
+# (/mock-sentry/, /huarongdao/, /storefront/).
 # Without the secrets the deploy step is skipped; images and the release are still made.
 
 on:
@@ -46,7 +47,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        project: [mock-sentry, huarongdao]
+        project: [mock-sentry, huarongdao, storefront]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -61,6 +62,8 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.project }}
+          # served under /<project>/ (the router strips the prefix; asset URLs keep it)
+          build-args: BASE=/${{ matrix.project }}/
           push: true
           tags: |
             ${{ env.IMAGE_PREFIX }}/${{ matrix.project }}:${{ env.SHA }}
@@ -74,8 +77,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       deployed: ${{ steps.check.outputs.deployed }}
-      sentry_url: ${{ steps.domains.outputs.sentry_url }}
-      game_url: ${{ steps.domains.outputs.game_url }}
+      site_url: ${{ steps.domains.outputs.site_url }}
     env:
       DIGITALOCEAN_ACCESS_TOKEN: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
       DROPLET_NAME: ${{ vars.DROPLET_NAME || 'rr-web-testing' }}
@@ -85,8 +87,7 @@ jobs:
       DROPLET_SIZE: ${{ vars.DROPLET_SIZE || 's-1vcpu-1gb' }}
       DROPLET_IMAGE: ${{ vars.DROPLET_IMAGE || 'ubuntu-24-04-x64' }}
       DROPLET_SSH_KEY: ${{ secrets.DROPLET_SSH_KEY }}
-      MOCK_SENTRY_DOMAIN: ${{ vars.MOCK_SENTRY_DOMAIN || 'sentry.andrewdeveloper.tw' }}
-      HUARONGDAO_DOMAIN: ${{ vars.HUARONGDAO_DOMAIN || 'game.andrewdeveloper.tw' }}
+      DEMO_DOMAIN: ${{ vars.DEMO_DOMAIN || 'demo-sentry.andrewdeveloper.tw' }}
       LETSENCRYPT_EMAIL: ${{ vars.LETSENCRYPT_EMAIL }}
     steps:
       - id: check
@@ -143,20 +144,14 @@ jobs:
         run: echo "TARGET_HOST=$DROPLET_HOST" >> "$GITHUB_ENV"
       - if: steps.check.outputs.deployed == 'true'
         id: domains
-        name: Pick the domains
+        name: Pick the domain
         run: |
-          # without the variables, sslip.io names resolve to the Droplet's IP with no DNS setup
-          DASHED="${TARGET_HOST//./-}"
-          SENTRY_HOSTNAME="${MOCK_SENTRY_DOMAIN:-sentry.$DASHED.sslip.io}"
-          GAME_HOSTNAME="${HUARONGDAO_DOMAIN:-game.$DASHED.sslip.io}"
-          echo "SENTRY_HOSTNAME=$SENTRY_HOSTNAME" >> "$GITHUB_ENV"
-          echo "GAME_HOSTNAME=$GAME_HOSTNAME" >> "$GITHUB_ENV"
-          echo "sentry_url=https://$SENTRY_HOSTNAME" >> "$GITHUB_OUTPUT"
-          echo "game_url=https://$GAME_HOSTNAME" >> "$GITHUB_OUTPUT"
-          for h in "$SENTRY_HOSTNAME" "$GAME_HOSTNAME"; do
-            ip=$(getent ahostsv4 "$h" | awk 'NR == 1 { print $1 }')
-            [ "$ip" = "$TARGET_HOST" ] || echo "::warning::$h resolves to '${ip:-nothing}', not $TARGET_HOST: add a DNS A record, or Let's Encrypt can't issue its certificate"
-          done
+          # without the variable, an sslip.io name resolves to the Droplet's IP with no DNS setup
+          DEMO_HOSTNAME="${DEMO_DOMAIN:-demo-sentry.${TARGET_HOST//./-}.sslip.io}"
+          echo "DEMO_HOSTNAME=$DEMO_HOSTNAME" >> "$GITHUB_ENV"
+          echo "site_url=https://$DEMO_HOSTNAME" >> "$GITHUB_OUTPUT"
+          ip=$(getent ahostsv4 "$DEMO_HOSTNAME" | awk 'NR == 1 { print $1 }')
+          [ "$ip" = "$TARGET_HOST" ] || echo "::warning::$DEMO_HOSTNAME resolves to '${ip:-nothing}', not $TARGET_HOST: add a DNS A record, or Let's Encrypt can't issue its certificate"
       - if: steps.check.outputs.deployed == 'true'
         name: Wait for SSH and make sure Docker is installed
         run: |
@@ -188,36 +183,45 @@ jobs:
           IMAGE_PREFIX="ghcr.io/${GITHUB_REPOSITORY,,}"
           TARGET="$DROPLET_USER@$TARGET_HOST"
           SSH="ssh -i $HOME/.ssh/droplet $TARGET"
-          $SSH 'mkdir -p ~/rr-web-testing'
+          # replace the nginx folder wholesale so files removed from the repo don't linger
+          $SSH 'mkdir -p ~/rr-web-testing && rm -rf ~/rr-web-testing/nginx'
           scp -i ~/.ssh/droplet -r deploy/docker-compose.yml deploy/issue-certs.sh deploy/nginx "$TARGET:~/rr-web-testing/"
           $SSH "cat > ~/rr-web-testing/.env" <<ENV
           IMAGE_PREFIX=$IMAGE_PREFIX
           TAG=$SHA
-          MOCK_SENTRY_DOMAIN=$SENTRY_HOSTNAME
-          HUARONGDAO_DOMAIN=$GAME_HOSTNAME
-          HUARONGDAO_SENTRY_DSN=https://public@$SENTRY_HOSTNAME/1
+          DEMO_DOMAIN=$DEMO_HOSTNAME
+          EDGE_DOMAINS=$DEMO_HOSTNAME
+          HUARONGDAO_SENTRY_DSN=https://public@$DEMO_HOSTNAME/mock-sentry/1
+          STOREFRONT_SENTRY_DSN=https://public@$DEMO_HOSTNAME/mock-sentry/2
           LETSENCRYPT_EMAIL=$LETSENCRYPT_EMAIL
           ENV
           # the job's token can pull the (possibly private) images; log out afterwards
           echo "$GHCR_TOKEN" | $SSH "docker login ghcr.io -u '${{ github.actor }}' --password-stdin"
-          # restarting nginx re-renders its config and re-resolves the recreated app containers
-          $SSH 'cd ~/rr-web-testing && docker compose pull && docker compose up -d --remove-orphans && docker compose restart nginx && docker image prune -f; docker logout ghcr.io'
+          # restarting both nginx layers re-renders their config and re-resolves the recreated containers
+          # (--remove-orphans also removes the single-layer "nginx" service of earlier deploys)
+          $SSH 'cd ~/rr-web-testing && docker compose pull && docker compose up -d --remove-orphans && docker compose restart demo-sentry edge && docker image prune -f; docker logout ghcr.io'
       - if: steps.check.outputs.deployed == 'true'
         name: Issue HTTPS certificates
         run: ssh -i ~/.ssh/droplet "$DROPLET_USER@$TARGET_HOST" 'sh ~/rr-web-testing/issue-certs.sh'
       - if: steps.check.outputs.deployed == 'true'
         name: Smoke test
         run: |
+          H="$DEMO_HOSTNAME"
           # --resolve sends the request to the Droplet whatever DNS says
-          get() { curl -fsS -o /dev/null --resolve "$1:443:$TARGET_HOST" "${@:2}" "https://$1${PATH_:-/}"; }
+          get() { curl -fsS -o /dev/null --resolve "$H:443:$TARGET_HOST" "${@:2}" "https://$H$1"; }
+          # through both layers: edge (by domain) → router (by path) → each app
           for i in $(seq 1 30); do
-            PATH_=/api/health get "$SENTRY_HOSTNAME" -k && get "$GAME_HOSTNAME" -k && break
-            [ "$i" = 30 ] && { echo "::error::the deployed services did not respond on https://$SENTRY_HOSTNAME and https://$GAME_HOSTNAME"; exit 1; }
+            get /mock-sentry/api/health -k && get /huarongdao/ -k && get /storefront/ -k && break
+            [ "$i" = 30 ] && { echo "::error::the deployed services did not respond on https://$H/{mock-sentry/api/health,huarongdao/,storefront/}"; exit 1; }
             sleep 2
           done
-          for h in "$SENTRY_HOSTNAME" "$GAME_HOSTNAME"; do
-            get "$h" || echo "::warning::https://$h answers, but not with a trusted certificate yet"
-          done
+          # / is redirected by the router (layer 2)
+          root=$(curl -ksS -o /dev/null -w '%{http_code} %{redirect_url}' --resolve "$H:443:$TARGET_HOST" "https://$H/")
+          [ "$root" = "302 https://$H/mock-sentry/" ] || { echo "::error::https://$H/ answered '$root', expected a 302 to /mock-sentry/ from the router"; exit 1; }
+          # a domain the edge doesn't know gets its connection closed (444: no HTTP response at all)
+          code=$(curl -ksS -o /dev/null -w '%{http_code}' --resolve "unknown.invalid:443:$TARGET_HOST" https://unknown.invalid/ 2>/dev/null || true)
+          [ "$code" = "000" ] || echo "::warning::an unknown domain got HTTP $code from the edge instead of a closed connection (444)"
+          get / || echo "::warning::https://$H answers, but not with a trusted certificate yet"
 
   video:
     name: Render intro video
@@ -260,8 +264,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DEPLOYED: ${{ needs.deploy.outputs.deployed }}
-          SENTRY_URL: ${{ needs.deploy.outputs.sentry_url }}
-          GAME_URL: ${{ needs.deploy.outputs.game_url }}
+          SITE_URL: ${{ needs.deploy.outputs.site_url }}
         run: |
           TAG="v$(date -u +%Y.%m.%d).${{ github.run_number }}"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
@@ -270,11 +273,13 @@ jobs:
             echo "## Docker images"
             echo "- \`$IMAGE_PREFIX/mock-sentry:$SHA\`"
             echo "- \`$IMAGE_PREFIX/huarongdao:$SHA\`"
+            echo "- \`$IMAGE_PREFIX/storefront:$SHA\`"
             echo
             if [ "$DEPLOYED" = "true" ]; then
               echo "Deployed to the DigitalOcean Droplet:"
-              echo "- mock-sentry: $SENTRY_URL"
-              echo "- huarongdao: $GAME_URL"
+              echo "- mock-sentry: $SITE_URL/mock-sentry/"
+              echo "- huarongdao: $SITE_URL/huarongdao/"
+              echo "- storefront: $SITE_URL/storefront/"
             else
               echo "Not deployed (Droplet secrets are not set)."
             fi

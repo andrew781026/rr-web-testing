@@ -1,8 +1,10 @@
 # Runs on the DigitalOcean Droplet. The release workflow copies this folder to
 # ~/rr-web-testing/ and writes the .env next to it (IMAGE_PREFIX, TAG, DEMO_DOMAIN,
-# HUARONGDAO_SENTRY_DSN, STOREFRONT_SENTRY_DSN, LETSENCRYPT_EMAIL).
-# Only nginx is public (80 → HTTPS redirect, 443); the apps are reachable from the
-# Droplet itself on 127.0.0.1:3001, 8080 and 8081 for debugging.
+# EDGE_DOMAINS, HUARONGDAO_SENTRY_DSN, STOREFRONT_SENTRY_DSN, LETSENCRYPT_EMAIL).
+# Two nginx layers: edge (public 80 → HTTPS redirect, 443; TLS, routes by domain) →
+# demo-sentry router (routes by path, strips the prefix) → the apps.
+# Only edge is public; the router and the apps are reachable from the Droplet itself on
+# 127.0.0.1:8090, 3001, 8080 and 8081 for debugging.
 services:
   mock-sentry:
     image: ${IMAGE_PREFIX}/mock-sentry:${TAG:-latest}
@@ -35,8 +37,22 @@ services:
     depends_on:
       - mock-sentry
 
-  # HTTPS for the three apps on 443 of one domain, routed by path (/mock-sentry, /huarongdao, /storefront)
-  nginx:
+  # layer 2: one site, three apps by path (/mock-sentry, /huarongdao, /storefront)
+  demo-sentry:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8090:80"
+    volumes:
+      - ./nginx/demo-sentry/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - mock-sentry
+      - huarongdao
+      - storefront
+
+  # layer 1: HTTPS on 443 for every domain in EDGE_DOMAINS, routed by domain
+  # (DEMO_DOMAIN → demo-sentry); unknown domains get 444
+  edge:
     image: nginx:1.27-alpine
     restart: unless-stopped
     ports:
@@ -44,9 +60,10 @@ services:
       - "443:443"
     environment:
       DEMO_DOMAIN: ${DEMO_DOMAIN}
+      EDGE_DOMAINS: ${EDGE_DOMAINS}
     volumes:
-      - ./nginx/templates:/etc/nginx/templates:ro
-      - ./nginx/certs.sh:/opt/certs.sh:ro
+      - ./nginx/edge/templates:/etc/nginx/templates:ro
+      - ./nginx/edge/certs.sh:/opt/certs.sh:ro
       - letsencrypt:/etc/letsencrypt:ro
       - certbot-www:/var/www/certbot:ro
     # pick up certificates before starting, and renewed ones every 6 hours
@@ -58,9 +75,7 @@ services:
         (while sleep 6h; do sh /opt/certs.sh && nginx -s reload; done) &
         exec /docker-entrypoint.sh nginx -g 'daemon off;'
     depends_on:
-      - mock-sentry
-      - huarongdao
-      - storefront
+      - demo-sentry
 
   # renews the Let's Encrypt certificates (first issued by issue-certs.sh)
   certbot:
