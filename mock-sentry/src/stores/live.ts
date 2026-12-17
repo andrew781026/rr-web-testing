@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { withBase } from '../api'
 import { ref } from 'vue'
 import { useEventsStore } from './events'
 import { useInsightsStore } from './insights'
@@ -38,7 +39,7 @@ export const useLiveStore = defineStore('live', () => {
 
   function connect() {
     if (source) return
-    source = new EventSource('/api/stream')
+    source = new EventSource(withBase('/api/stream'))
     source.onopen = () => (connected.value = true)
     source.onerror = () => (connected.value = false) // EventSource retries on its own
     source.onmessage = (msg) => {

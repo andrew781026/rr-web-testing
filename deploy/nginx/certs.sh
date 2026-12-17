@@ -3,7 +3,7 @@
 # certificate once certbot has issued it; until then uses a self-signed one so nginx can
 # start (and answer the HTTP challenge that gets the real certificate).
 set -e
-for d in "$MOCK_SENTRY_DOMAIN" "$HUARONGDAO_DOMAIN"; do
+for d in "$DEMO_DOMAIN"; do
   link="/etc/nginx/certs/$d"
   live="/etc/letsencrypt/live/$d"
   if [ -f "$live/fullchain.pem" ]; then

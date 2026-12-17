@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withBase } from '../api'
 import { onMounted } from 'vue'
 import { formatDate } from '../api'
 import FilterBar from '../components/FilterBar.vue'
@@ -30,7 +31,7 @@ function exportFiltered() {
       <div class="actions">
         <button :disabled="store.loading" @click="store.fetchLogs()">重新整理</button>
         <button :disabled="!store.filtered.length" @click="exportFiltered">匯出目前結果</button>
-        <a class="button" href="/api/export/logs" download>匯出全部日誌</a>
+        <a class="button" :href="withBase('/api/export/logs')" download>匯出全部日誌</a>
         <button :disabled="store.loading || !store.logs.length" @click="events.clearAll().then(store.fetchLogs)">清除全部</button>
       </div>
     </div>

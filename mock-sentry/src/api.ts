@@ -1,6 +1,9 @@
+/** 部署在子路徑時（Vite base），API 與匯出連結都要帶上同樣的前綴。 */
+export const withBase = (path: string) => import.meta.env.BASE_URL.replace(/\/$/, '') + path
+
 /** Fetch JSON from the mock-sentry API; 204 responses resolve to null. */
 export async function api<T>(url: string, init?: RequestInit): Promise<T | null> {
-  const res = await fetch(url, init)
+  const res = await fetch(withBase(url), init)
   if (!res.ok) throw new Error(`${res.status} ${res.statusText}`)
   return res.status === 204 ? null : ((await res.json()) as T)
 }
