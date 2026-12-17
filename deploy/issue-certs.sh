@@ -1,6 +1,6 @@
 #!/bin/sh
 # Runs on the Droplet after `docker compose up` (called by the release workflow).
-# Requests Let's Encrypt certificates for both domains over HTTP (port 80), skipping
+# Requests Let's Encrypt certificates for the domain over HTTP (port 80), skipping
 # ones that are still valid, then switches nginx over to them. A domain whose DNS
 # doesn't point at this Droplet yet keeps its self-signed certificate.
 cd "$(dirname "$0")"
@@ -12,7 +12,7 @@ else
   contact="--register-unsafely-without-email"
 fi
 
-for d in "$MOCK_SENTRY_DOMAIN" "$HUARONGDAO_DOMAIN"; do
+for d in "$DEMO_DOMAIN"; do
   docker compose run --rm --entrypoint certbot certbot certonly \
     --webroot -w /var/www/certbot -d "$d" \
     --agree-tos --non-interactive --keep-until-expiring $contact \

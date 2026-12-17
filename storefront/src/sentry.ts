@@ -2,8 +2,16 @@ import * as Sentry from '@sentry/vue'
 import type { App } from 'vue'
 import type { Router } from 'vue-router'
 
-/** DSN 依序取：建置時的 VITE_SENTRY_DSN > 本機的 mock-sentry（project 2，與華容道的 1 區分）。 */
-const DSN = import.meta.env.VITE_SENTRY_DSN || 'http://public@localhost:3001/2'
+declare global {
+  interface Window {
+    /** 由 public/config.js 提供；Docker 映像啟動時依 SENTRY_DSN 環境變數產生 */
+    __STOREFRONT_CONFIG__?: { sentryDsn?: string }
+  }
+}
+
+/** DSN 依序取：執行期設定（Docker 的 SENTRY_DSN）> 建置時的 VITE_SENTRY_DSN > 本機的 mock-sentry（project 2，與華容道的 1 區分）。 */
+const DSN =
+  window.__STOREFRONT_CONFIG__?.sentryDsn || import.meta.env.VITE_SENTRY_DSN || 'http://public@localhost:3001/2'
 
 export function initSentry(app: App, router: Router) {
   Sentry.init({

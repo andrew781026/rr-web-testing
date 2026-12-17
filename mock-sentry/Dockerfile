@@ -5,6 +5,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+# 子路徑部署（如 /huarongdao/）：nginx 反向代理會去掉前綴，資源網址則要帶前綴
+ARG BASE=/
+ENV VITE_BASE=$BASE
 RUN npm run build
 
 FROM node:22-alpine

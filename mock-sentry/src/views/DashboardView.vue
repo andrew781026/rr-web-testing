@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withBase } from '../api'
 import { computed, onMounted } from 'vue'
 import { formatDate } from '../api'
 import TimelineChart from '../components/TimelineChart.vue'
@@ -26,7 +27,7 @@ const tiles = computed(() => {
   <main class="page">
     <header class="page__header">
       <h1>儀表板</h1>
-      <div class="actions"><a class="button" href="/api/export" download>匯出全部資料</a></div>
+      <div class="actions"><a class="button" :href="withBase('/api/export')" download>匯出全部資料</a></div>
     </header>
 
     <p v-if="insights.error" class="error">{{ insights.error }}</p>
