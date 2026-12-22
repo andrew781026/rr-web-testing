@@ -18,6 +18,8 @@ const EVENTS = [1, 2, 5, 2, 8, 3, 12, 4];
 
 /** Where the count ends up once the sample events have landed. */
 const TOTAL = 128;
+/** Distinct users behind those events: answers the heading's "影響了多少人？" */
+const TOTAL_USERS = 41;
 
 const ISSUE_TITLE = "Error: 華容道測試錯誤（第 <n> 步）";
 
@@ -38,6 +40,16 @@ export const IssueScene: React.FC = () => {
         clamp,
       ),
   );
+  // each sample event comes from a different player, then users climb with the count
+  const users = Math.round(
+    landed +
+      interpolate(
+        frame,
+        [allIn + 5, allIn + 65],
+        [0, TOTAL_USERS - EVENTS.length],
+        clamp,
+      ),
+  );
   const summary = interpolate(frame, [allIn + 10, allIn + 25], [0, 1], clamp);
   const bump = EVENTS.some((_, i) => {
     const t = frame - (AT.merge + i * GAP + FLY);
@@ -45,7 +57,7 @@ export const IssueScene: React.FC = () => {
   });
   return (
     <Scene style={{ gap: 44 }}>
-      <Heading>
+      <Heading settleAt={AT.events}>
         Issue 分組：影響了<span style={{ color: COLORS.accent }}>多少人</span>？
       </Heading>
       <div style={{ display: "flex", gap: 60, alignItems: "center" }}>
@@ -154,6 +166,23 @@ export const IssueScene: React.FC = () => {
                   style={{ fontSize: 26, color: COLORS.muted, marginTop: 8 }}
                 >
                   次發生
+                </div>
+              </div>
+              <div>
+                <div
+                  style={{
+                    fontSize: 96,
+                    fontWeight: 800,
+                    color: COLORS.heading,
+                    lineHeight: 1,
+                  }}
+                >
+                  {users}
+                </div>
+                <div
+                  style={{ fontSize: 26, color: COLORS.muted, marginTop: 8 }}
+                >
+                  位使用者受影響
                 </div>
               </div>
             </div>

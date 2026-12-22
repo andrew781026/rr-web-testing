@@ -63,6 +63,7 @@ const WRITTEN: [RegExp, string][] = [
   [/mock sentry/g, "mock-sentry"],
   [/data sentry id/g, "data-sentry-id"],
   [/兩點四十七分/g, "2:47"],
+  [/使用者說壞了/g, "使用者說「壞了」"],
 ];
 
 /** Splits narration into subtitle cues at sentence ends, and at commas when a sentence runs long. */
@@ -155,23 +156,42 @@ export const ProgressBar: React.FC = () => {
   );
 };
 
-export const Heading: React.FC<{ children: React.ReactNode; delay?: number }> = ({
-  children,
-  delay = 0,
-}) => (
-  <Appear delay={delay}>
-    <h1
-      style={{
-        margin: 0,
-        fontSize: 72,
-        fontWeight: 700,
-        color: COLORS.heading,
-        letterSpacing: 2,
-      }}
-    >
-      {children}
-    </h1>
-  </Appear>
-);
+/** How far down a settling heading starts: roughly the middle of the content area. */
+const SETTLE_DROP = 300;
+
+/**
+ * Scene title. With `settleAt`, it starts larger in the middle of the empty frame while the
+ * voice-over asks the question, then moves up into place as the scene's content arrives.
+ */
+export const Heading: React.FC<{
+  children: React.ReactNode;
+  delay?: number;
+  settleAt?: number;
+  /** How much larger a settling heading starts (keep long headings at 1 so they fit the frame). */
+  settleScale?: number;
+}> = ({ children, delay = 0, settleAt, settleScale = 1.25 }) => {
+  const frame = useCurrentFrame();
+  const big =
+    settleAt === undefined
+      ? 0
+      : 1 - spring({ frame: frame - (settleAt - 18), fps: FPS, config: { damping: 200 }, durationInFrames: 18 });
+  return (
+    <Appear delay={delay}>
+      <h1
+        style={{
+          margin: 0,
+          fontSize: 72,
+          fontWeight: 700,
+          color: COLORS.heading,
+          letterSpacing: 2,
+          transform: `translateY(${big * SETTLE_DROP}px) scale(${1 + big * (settleScale - 1)})`,
+          transformOrigin: "left center",
+        }}
+      >
+        {children}
+      </h1>
+    </Appear>
+  );
+};
 
 export { clamp };
