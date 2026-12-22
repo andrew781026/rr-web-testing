@@ -12,11 +12,17 @@ on:
 
 jobs:
   claude:
+    # 已交給 claude-loop（標著 claude:ready／claude:working）的 issue／PR 不再回應 @claude，避免兩個 Claude 同時處理
     if: |
-      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
-      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
-      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
-      (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
+      !contains(github.event.issue.labels.*.name, 'claude:ready') &&
+      !contains(github.event.issue.labels.*.name, 'claude:working') &&
+      !contains(github.event.pull_request.labels.*.name, 'claude:ready') &&
+      !contains(github.event.pull_request.labels.*.name, 'claude:working') && (
+        (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
+        (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
+        (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
+        (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
+      )
     runs-on: ubuntu-latest
     permissions:
       contents: read

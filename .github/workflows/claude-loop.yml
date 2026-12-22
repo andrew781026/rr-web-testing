@@ -48,6 +48,8 @@ jobs:
           gh api -X DELETE "repos/$GH_REPO/issues/$NUMBER/labels/claude:failed" --silent || true
           gh api -X DELETE "repos/$GH_REPO/issues/$NUMBER/labels/claude:review" --silent || true
           gh api "repos/$GH_REPO/issues/$NUMBER/labels" -f "labels[]=claude:working" --silent
+          # 記下開始時間，跑完用來判斷 Claude 這次有沒有留言
+          echo "STARTED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v4
         with:
@@ -83,12 +85,14 @@ jobs:
             1. 用 `gh pr view NUMBER --comments` 與 `gh pr checks NUMBER` 找出 review 意見與失敗的 CI，必要時用 `gh run view <id> --log-failed` 看 log。
             2. 在目前的分支上修正、跑 build 驗證後 commit 並 push，最後用 `gh pr comment` 摘要改了什麼。
 
+            若需求不需要改程式（提問、評估、關閉 issue 等）：不開分支與 PR，直接做完，並用 `gh issue comment`／`gh pr comment` 回報結果。
+
             控制花費：需求不清楚、需要密鑰或人為決定、或同一個做法失敗兩次時，不要繼續嘗試；
-            用 `gh issue comment`／`gh pr comment` 說明卡在哪裡、需要什麼，然後直接結束。
+            用 `gh issue comment`／`gh pr comment` 說明卡在哪裡、需要什麼（留言最後一行加上 `<!-- claude-loop:blocked -->`），然後直接結束。
           claude_args: |
             --model claude-sonnet-5-5
             --max-turns 40
-            --allowedTools "Edit,Write,Read,Glob,Grep,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git switch:*),Bash(git checkout:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(gh issue view:*),Bash(gh issue comment:*),Bash(gh pr view:*),Bash(gh pr checks:*),Bash(gh pr create:*),Bash(gh pr comment:*),Bash(gh run view:*),Bash(npm ci:*),Bash(npm install:*),Bash(npm run build:*),Bash(npm run lint:*)"
+            --allowedTools "Edit,Write,Read,Glob,Grep,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git switch:*),Bash(git checkout:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(gh issue view:*),Bash(gh issue comment:*),Bash(gh issue close:*),Bash(gh pr view:*),Bash(gh pr checks:*),Bash(gh pr create:*),Bash(gh pr comment:*),Bash(gh run view:*),Bash(npm ci:*),Bash(npm install:*),Bash(npm run build:*),Bash(npm run lint:*)"
 
       - name: Update state label
         if: always()
@@ -96,13 +100,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CONCLUSION: ${{ steps.claude.outputs.conclusion }}
         run: |
+          # Claude 成功結束且這次有交付（開了 PR、關了 issue，或留言回報）就是 review；
+          # 動作失敗、什麼都沒留下，或留言標示卡住（claude-loop:blocked）則是 failed
           state=failed
           if [ "$CONCLUSION" = "success" ]; then
-            if [ "$KIND" = "pr" ]; then
-              state=review
             # 分支名稱可能被佔用而改成 claude/issue-N-<後綴>，所以比對前綴（但不能讓 issue-1 吃到 issue-12）
-            elif [ "$(gh pr list --state open --limit 100 --json headRefName \
-                --jq "[.[] | select(.headRefName == \"claude/issue-$NUMBER\" or (.headRefName | startswith(\"claude/issue-$NUMBER-\")))] | length")" != "0" ]; then
+            prs=0
+            if [ "$KIND" = "issue" ]; then
+              prs="$(gh pr list --state open --limit 100 --json headRefName \
+                --jq "[.[] | select(.headRefName == \"claude/issue-$NUMBER\" or (.headRefName | startswith(\"claude/issue-$NUMBER-\")))] | length")"
+            fi
+            closed="$(gh api "repos/$GH_REPO/issues/$NUMBER" --jq '.state == "closed"')"
+            # 這次執行期間 Claude 的留言（以 bot 身分留言；排除本 workflow 用 GITHUB_TOKEN 留的 github-actions[bot]）
+            comments="$(gh api "repos/$GH_REPO/issues/$NUMBER/comments?since=$STARTED_AT&per_page=100" \
+              --jq '[.[] | select(.user.type == "Bot" and .user.login != "github-actions[bot]")]')"
+            blocked="$(jq '[.[] | select(.body | contains("claude-loop:blocked"))] | length' <<<"$comments")"
+            replied="$(jq 'length' <<<"$comments")"
+            if [ "$blocked" = "0" ] && { [ "$prs" != "0" ] || [ "$closed" = "true" ] || [ "$replied" != "0" ] || [ "$KIND" = "pr" ]; }; then
               state=review
             fi
           fi
