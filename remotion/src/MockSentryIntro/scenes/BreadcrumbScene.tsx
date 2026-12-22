@@ -87,6 +87,7 @@ const Timeline: React.FC<{
 }> = ({ crumbs, rows, errorAt, errorText, focusAt, hideAt }) => {
   const frame = useCurrentFrame();
   const err = useEnter(errorAt, 12);
+  const rail = useEnter(rows[0]); // the rail shows up with the first crumb
   const hide = hideAt === undefined ? 0 : Math.min(1, Math.max(0, (frame - hideAt) / 12));
   return (
     <div style={{ position: "absolute", inset: 0, paddingTop: 20, opacity: 1 - hide }}>
@@ -99,6 +100,7 @@ const Timeline: React.FC<{
           height: (crumbs.length - 1) * ROW_H,
           width: 2,
           background: COLORS.border,
+          opacity: rail,
         }}
       />
       {crumbs.map((c, i) => (
@@ -137,7 +139,7 @@ export const BreadcrumbScene: React.FC = () => {
   const example = frame >= SWITCH_AT ? "點擊 add-to-cart" : "點擊 throw-test-error";
   return (
     <Scene style={{ gap: 40 }}>
-      <Heading>Breadcrumbs：錯誤發生前，使用者做了什麼？</Heading>
+      <Heading settleAt={GAME_ROWS[0]} settleScale={1}>Breadcrumbs：錯誤發生前，使用者做了什麼？</Heading>
       <div style={{ display: "flex", gap: 56, flex: 1 }}>
         <div style={{ flex: 1, position: "relative" }}>
           <Timeline

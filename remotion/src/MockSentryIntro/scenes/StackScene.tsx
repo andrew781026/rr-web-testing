@@ -45,7 +45,7 @@ export const StackScene: React.FC = () => {
   const mark = interpolate(frame, [AT.mark, AT.mark + 12], [0, 1], clamp);
   return (
     <Scene style={{ gap: 44 }}>
-      <Heading>
+      <Heading settleAt={AT.error}>
         例外與堆疊：<span style={{ color: COLORS.accent }}>哪一行</span>出錯？
       </Heading>
       <div style={{ display: "flex", gap: 24, alignItems: "flex-start" }}>

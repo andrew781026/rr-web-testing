@@ -13,6 +13,39 @@ const ERROR_AT = 0.82;
 const PLAY_FROM = 88;
 const PLAY_HIT = 320;
 
+/**
+ * The player's page is huarongdao's 1440-wide viewport scaled to fit, so game-played.png (same page,
+ * after two moves) lines up with it at this scale. Positions below are in that page's px.
+ */
+const PAGE_SCALE = VIEW_W / 1440;
+/** The replay shows the moves: a click on a soldier, the board changes, then the test-error button. */
+const CLICKS = [
+  { x: 606, y: 517, at: 150 }, // the bottom-left soldier
+  { x: 838, y: 653, at: 292 }, // 送出測試錯誤
+];
+const BOARD_CHANGES_AT = 162;
+
+const Ripple: React.FC<{ x: number; y: number; at: number }> = ({ x, y, at }) => {
+  const frame = useCurrentFrame();
+  const t = interpolate(frame, [at, at + 20], [0, 1], clamp);
+  if (frame < at || t >= 1) return null;
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: x * PAGE_SCALE - 30,
+        top: y * PAGE_SCALE - 30,
+        width: 60,
+        height: 60,
+        borderRadius: "50%",
+        border: `4px solid ${COLORS.accentStrong}`,
+        opacity: 1 - t,
+        transform: `scale(${0.4 + t})`,
+      }}
+    />
+  );
+};
+
 const POINTS = [
   { text: "不用再請使用者描述", delay: 98 },
   { text: "錄下出錯前的每個動作", delay: 177 },
@@ -23,6 +56,7 @@ export const ReplayScene: React.FC = () => {
   const frame = useCurrentFrame();
   const head = interpolate(frame, [PLAY_FROM, PLAY_HIT], [0, ERROR_AT], clamp);
   const hit = useEnter(PLAY_HIT, 12);
+  const played = interpolate(frame, [BOARD_CHANGES_AT, BOARD_CHANGES_AT + 8], [0, 1], clamp);
   const pulse = frame >= PLAY_HIT ? 0.5 + 0.5 * Math.sin((frame - PLAY_HIT) / 4) : 0;
   return (
     <Scene style={{ gap: 44 }}>
@@ -51,6 +85,13 @@ export const ReplayScene: React.FC = () => {
                   top: -PLAYER.y * SCALE,
                 }}
               />
+              <Img
+                src={staticFile("screens/game-played.png")}
+                style={{ position: "absolute", left: 0, top: 0, width: VIEW_W, opacity: played }}
+              />
+              {CLICKS.map((c) => (
+                <Ripple key={c.at} {...c} />
+              ))}
             </div>
             {/* our own timeline: the playhead runs up to the error marker */}
             <div style={{ position: "relative", height: 64, margin: "0 36px" }}>

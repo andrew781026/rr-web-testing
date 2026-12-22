@@ -57,7 +57,7 @@ export const IssueScene: React.FC = () => {
   });
   return (
     <Scene style={{ gap: 44 }}>
-      <Heading>
+      <Heading settleAt={AT.events}>
         Issue 分組：影響了<span style={{ color: COLORS.accent }}>多少人</span>？
       </Heading>
       <div style={{ display: "flex", gap: 60, alignItems: "center" }}>
