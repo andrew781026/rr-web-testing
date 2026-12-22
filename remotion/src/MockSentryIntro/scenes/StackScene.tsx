@@ -49,7 +49,7 @@ export const StackScene: React.FC = () => {
         例外與堆疊：<span style={{ color: COLORS.accent }}>哪一行</span>出錯？
       </Heading>
       <div style={{ display: "flex", gap: 24, alignItems: "flex-start" }}>
-        <Appear delay={AT.error} style={{ width: 660, flexShrink: 0 }}>
+        <Appear delay={AT.error} style={{ width: 600, flexShrink: 0 }}>
           <div
             style={{
               background: COLORS.panel,
@@ -81,10 +81,7 @@ export const StackScene: React.FC = () => {
               <Appear key={f.fn} delay={AT.frames[i] - AT.error} distance={12}>
                 <div
                   style={{
-                    display: "flex",
-                    gap: 20,
-                    alignItems: "baseline",
-                    padding: "12px 18px",
+                    padding: "8px 18px",
                     marginBottom: 8,
                     borderRadius: 12,
                     fontFamily: MONO,
@@ -93,6 +90,7 @@ export const StackScene: React.FC = () => {
                     opacity: f.inApp ? 1 : 1 - 0.45 * mark,
                   }}
                 >
+                  <div style={{ display: "flex", alignItems: "baseline", gap: 20 }}>
                   <span
                     style={{
                       fontSize: 28,
@@ -101,20 +99,11 @@ export const StackScene: React.FC = () => {
                   >
                     {f.fn}
                   </span>
-                  <span
-                    style={{
-                      fontSize: 20,
-                      color: COLORS.muted,
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {f.file}
-                  </span>
                   {f.inApp ? (
                     <span
                       style={{
                         marginLeft: "auto",
-                        fontSize: 18,
+                        fontSize: 22,
                         color: COLORS.accent,
                         whiteSpace: "nowrap",
                         opacity: mark,
@@ -123,6 +112,17 @@ export const StackScene: React.FC = () => {
                       你的程式碼
                     </span>
                   ) : null}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: 22,
+                      color: COLORS.muted,
+                      whiteSpace: "nowrap",
+                      marginTop: 2,
+                    }}
+                  >
+                    {f.file}
+                  </div>
                 </div>
               </Appear>
             ))}
@@ -168,8 +168,8 @@ export const StackScene: React.FC = () => {
                   style={{
                     display: "flex",
                     fontFamily: MONO,
-                    fontSize: 19,
-                    lineHeight: 2.2,
+                    fontSize: 24,
+                    lineHeight: 2,
                     whiteSpace: "pre",
                     background: hot
                       ? `rgba(248,113,113,${0.18 * hl})`
@@ -179,7 +179,7 @@ export const StackScene: React.FC = () => {
                 >
                   <span
                     style={{
-                      width: 50,
+                      width: 44,
                       flexShrink: 0,
                       textAlign: "right",
                       color: COLORS.muted,

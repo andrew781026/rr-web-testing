@@ -63,6 +63,7 @@ const WRITTEN: [RegExp, string][] = [
   [/mock sentry/g, "mock-sentry"],
   [/data sentry id/g, "data-sentry-id"],
   [/兩點四十七分/g, "2:47"],
+  [/使用者說壞了/g, "使用者說「壞了」"],
 ];
 
 /** Splits narration into subtitle cues at sentence ends, and at commas when a sentence runs long. */

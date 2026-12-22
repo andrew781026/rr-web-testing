@@ -46,7 +46,7 @@ const Row: React.FC<{ crumb: Crumb; delay: number; focusAt?: number }> = ({ crum
       style={{
         display: "flex",
         alignItems: "center",
-        gap: 34,
+        gap: 28,
         opacity: p,
         transform: `translateX(${(1 - p) * -60}px)`,
         fontSize: 34,
@@ -67,10 +67,10 @@ const Row: React.FC<{ crumb: Crumb; delay: number; focusAt?: number }> = ({ crum
           flexShrink: 0,
         }}
       />
-      <span style={{ fontFamily: MONO, fontSize: 26, color: COLORS.muted, width: 220 }}>
+      <span style={{ fontFamily: MONO, fontSize: 26, color: COLORS.muted, width: 220, flexShrink: 0 }}>
         {crumb.time}
       </span>
-      <span style={{ fontFamily: MONO, fontSize: 28, color, width: 300, flexShrink: 0 }}>{crumb.category}</span>
+      <span style={{ fontFamily: MONO, fontSize: 28, color, width: 270, flexShrink: 0 }}>{crumb.category}</span>
       <span style={{ color: COLORS.heading, whiteSpace: "nowrap" }}>{crumb.text}</span>
     </div>
   );
@@ -132,10 +132,13 @@ const Timeline: React.FC<{
 };
 
 export const BreadcrumbScene: React.FC = () => {
+  const frame = useCurrentFrame();
+  // The card's example follows whichever timeline is on screen
+  const example = frame >= SWITCH_AT ? "點擊 add-to-cart" : "點擊 throw-test-error";
   return (
     <Scene style={{ gap: 40 }}>
       <Heading>Breadcrumbs：錯誤發生前，使用者做了什麼？</Heading>
-      <div style={{ display: "flex", gap: 80, flex: 1 }}>
+      <div style={{ display: "flex", gap: 56, flex: 1 }}>
         <div style={{ flex: 1, position: "relative" }}>
           <Timeline
             crumbs={GAME}
@@ -147,7 +150,7 @@ export const BreadcrumbScene: React.FC = () => {
           />
           <Shop />
         </div>
-        <Appear delay={CARD_AT} style={{ width: 520 }}>
+        <Appear delay={CARD_AT} style={{ width: 480, flexShrink: 0 }}>
           <div
             style={{
               background: COLORS.panel,
@@ -162,7 +165,7 @@ export const BreadcrumbScene: React.FC = () => {
               data-sentry-id
             </div>
             點擊紀錄不再是一長串 CSS 路徑，而是一眼看懂的
-            <span style={{ fontFamily: MONO, color: COLORS.accent }}> 點擊 throw-test-error</span>。
+            <span style={{ fontFamily: MONO, color: COLORS.accent }}> {example}</span>。
           </div>
         </Appear>
       </div>

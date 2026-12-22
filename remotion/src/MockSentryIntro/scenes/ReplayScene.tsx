@@ -14,7 +14,7 @@ const PLAY_FROM = 88;
 const PLAY_HIT = 320;
 
 const POINTS = [
-  { text: "不必再請使用者描述", delay: 98 },
+  { text: "不用再請使用者描述", delay: 98 },
   { text: "錄下出錯前的每個動作", delay: 177 },
   { text: "從錯誤直接跳到重播", delay: 268 },
 ];
