@@ -527,7 +527,8 @@ const SHOTS: Shot[] = [
     name: "Session Replay",
     // zoomed out a little (crop wider than the screenshot) so the player's progress bar clears the window edge
     crop: { x: -60, w: 1560 },
-    cropTop: 150,
+    // start just below the page's "Session Replay" heading so it isn't cut in half under the URL bar
+    cropTop: 162,
     focus: { x: 244, y: 300, w: 916, h: 592 },
     overlay: "replay",
   },

@@ -49,16 +49,17 @@ export const SetupScene: React.FC = () => (
           >
             {i + 1}
           </div>
-          <div style={{ width: 380, fontSize: 42, color: COLORS.heading, fontWeight: 700 }}>{s.title}</div>
+          <div style={{ width: 380, flexShrink: 0, whiteSpace: "nowrap", fontSize: 42, color: COLORS.heading, fontWeight: 700 }}>{s.title}</div>
           <div
             style={{
               flex: 1,
+              minWidth: 0,
               background: COLORS.code,
               border: `2px solid ${COLORS.border}`,
               borderRadius: 16,
               padding: "24px 32px",
               fontFamily: MONO,
-              fontSize: 32,
+              fontSize: 28,
               color: COLORS.ok,
               whiteSpace: "pre",
             }}
