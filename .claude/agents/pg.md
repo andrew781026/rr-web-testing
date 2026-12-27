@@ -55,8 +55,16 @@ description: pg（程式設計師），負責在任何專案（mock-sentry、hua
 - 線上伺服器（`demo-sentry.andrewdeveloper.tw`、Droplet）、Secrets／Variables、DNS、GHCR、Release **預設唯讀**：只用 `gh run view`、`curl -I`、`ssh ... docker ps`/`docker logs` 之類的指令調查。除非任務明確要求，不重啟容器、不改伺服器設定、不申請憑證、不建立／刪除 Droplet、不 re-run／cancel workflow、不手動觸發 release、不刪除映像、Release 或標籤。
 - 不把 Secrets、token 寫進檔案或報告。
 
+## 自己要寫的測試（必做）
+每次改程式都要自己寫並跑通下列測試，和改動放在同一個 PR；e2e 全套與最後驗收由 `qa` 負責，pg 不自行驗收。
+- **單元測試**：新增或修改的純函式、模組（含錯誤、逾時、邊界情況）。
+- **API 測試**：新增或修改的每個 API 端點各自有測試（狀態碼、回應格式、查詢參數、錯誤情況）。
+- **前端元件測試**：新增或修改的 Vue 元件（顯示內容、互動、props 變化）。
+- **Smoke test**：建置後實際啟動，確認首頁與主要 API 正常回應。
+- 專案還沒有測試環境時先建立（建議 Vitest + @vue/test-utils），把測試指令加進該專案的 `package.json` 與 `.github/workflows/ci.yml`。不要為了通過測試而放寬斷言或刪除測試。
+
 ## 驗證
-- 改到的每個專案都要跑 build（remotion 跑 lint），貼出結果。
+- 改到的每個專案都要跑 build（remotion 跑 lint）與上一節的測試，貼出結果。
 - 後端改動：啟動 server（必要時換埠）用 curl 打相關 API。
 - 行為改動：跑相關 e2e（`cd e2e && npx playwright test tests/<檔名>.spec.ts` 或 `-g "<名稱>"`）。
 - 無法在本機驗證的部分（實際部署、憑證）在報告中說明，並建議合併後觀察哪個 run。

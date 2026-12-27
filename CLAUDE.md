@@ -157,6 +157,7 @@ npm run screens                   # 重新擷取 remotion 影片用的截圖到 
 - **專案記錄放在 repo**：需要跨 session 保留的資訊寫進這個檔案或 `TODO.md`，不要寫到使用者目錄（`~/.claude/`）的 memory。
 - **交辦的工作交給 subagent**：使用者每次交辦的工作（讀檔、改檔、執行指令等）都開一個 subagent（Agent 工具）執行，不要在主 agent 直接操作；主 agent 負責理解需求、交代任務與回報結果。
 - **委派給專家 agent**：交辦工作給 subagent 時，依角色選用 `.claude/agents/` 的專家：`pg`（程式設計師；寫程式、commit／PR／CI／部署）、`qa`（測試與驗證）、`designer`（介面與設計稿）、`pm`（需求釐清、拆解任務、`TODO.md`、issue）、`researcher`（查資料、搜尋程式碼，唯讀）；一個任務可依序交給多個角色。
+- **pg 開發、qa 驗收，合作完成**：改程式的任務由 `pg` 與 `qa` 一起完成。`pg` 負責開發，並自己寫、自己跑單元測試、每個 API 的 API 測試、前端元件測試與 smoke test（見 `.claude/agents/pg.md`），開 PR，但不自行驗收。`qa` 在 `pg` 開發時就先擬好驗收清單（每項附驗證方法）交給 `pg` 參考；`pg` 開 PR 後，`qa` 跑 e2e 全套並逐項嚴格驗收，也檢查 `pg` 的測試是否真的有意義。不通過就把重現步驟交回 `pg` 修正，修好後 `qa` 再驗收，來回到全部通過為止。使用者說「QA 驗收通過、CI 全綠就合併」時，兩項都通過才合併。
 - **每次修改都要 commit 並開 PR**：任何改動（程式、設定、文件、`.claude/agents/`）完成後都要從 `main` 開分支、commit、push 並開 PR，回報時附上 PR 連結；不要直接 commit 到 `main`，也不要把改動留在工作區沒提交。是否合併依使用者指示（使用者說「CI 全綠就合併」時才合併）。
 - **設計先出稿再實作**：designer 做事前先在 Claude Design 畫設計稿給使用者查閱，使用者確認 OK 後才實作。
 - **保存 session 紀錄**：使用者要求保留 session 時，用 `node docs/sessions/export-session.mjs` 匯出到 `docs/sessions/`，提交前檢查去識別化結果。
