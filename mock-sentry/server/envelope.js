@@ -8,6 +8,9 @@ const JSON_ITEM_TYPES = new Set(['event', 'transaction', 'replay_event', 'span',
  *
  * Each item keeps its raw `body` (Buffer); JSON item types also get a parsed `payload`.
  */
+/** A JSON object (not null, an array or a primitive): what envelope headers and JSON items must be. */
+export const isPlainObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)
+
 export function parseEnvelope(buf) {
   let pos = 0
 
@@ -20,12 +23,14 @@ export function parseEnvelope(buf) {
   }
 
   const header = JSON.parse(readLine().toString('utf8') || '{}')
+  if (!isPlainObject(header)) throw new Error('envelope header is not an object')
   const items = []
 
   while (pos < buf.length) {
     const headerLine = readLine().toString('utf8').trim()
     if (!headerLine) continue
     const itemHeader = JSON.parse(headerLine)
+    if (!isPlainObject(itemHeader)) throw new Error('item header is not an object')
 
     let body
     if (typeof itemHeader.length === 'number') {
@@ -43,6 +48,8 @@ export function parseEnvelope(buf) {
       } catch {
         payload = null
       }
+      // `null`, numbers, strings and arrays aren't events / spans / logs: the item is skipped
+      if (!isPlainObject(payload)) payload = null
     }
     items.push({ header: itemHeader, body, payload })
   }

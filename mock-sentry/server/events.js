@@ -15,16 +15,17 @@ function extractBreadcrumbs(raw) {
 }
 
 /** Last exception is the one actually thrown (earlier ones are its causes). */
-function mainException(raw) {
-  return raw.exception?.values?.at(-1) ?? null
+function mainException(values) {
+  return values?.at(-1) ?? null
 }
 
 /**
  * Exceptions with their stack frames, most recent call first
- * (Sentry sends frames oldest-first).
+ * (Sentry sends frames oldest-first). `generated` is where the browser reported a frame
+ * when sourcemaps.js mapped it back to the original source.
  */
-function extractExceptions(raw) {
-  return (raw.exception?.values ?? [])
+function extractExceptions(values) {
+  return (values ?? [])
     .map((e) => ({
       type: e.type ?? null,
       value: e.value ?? null,
@@ -35,14 +36,15 @@ function extractExceptions(raw) {
           lineno: f.lineno ?? null,
           colno: f.colno ?? null,
           inApp: f.in_app !== false,
+          ...(f.generated ? { generated: f.generated } : {}),
         }))
         .reverse(),
     }))
     .reverse()
 }
 
-function extractTitle(raw) {
-  const exception = mainException(raw)
+function extractTitle(raw, values) {
+  const exception = mainException(values)
   // captureMessage with a synthetic stacktrace arrives as an exception without `type`
   if (exception && !exception.type && exception.value) return exception.value
   if (exception) return `${exception.type ?? 'Error'}: ${exception.value ?? ''}`.trim()
@@ -63,12 +65,15 @@ export function normalizeText(text) {
 /**
  * Group key for an event, a simplified version of Sentry's grouping:
  * custom `fingerprint` > exception type + top in-app frame > normalised title.
+ * Frames are the source-mapped ones: file and function only (no line numbers), so editing a
+ * file doesn't split an issue, and with Vite's dev server the mapped file URL equals the
+ * reported one (`/src/App.vue`), so dev issues group exactly as before source mapping.
  */
-function fingerprintOf(raw, title) {
+function fingerprintOf(raw, values, title) {
   if (Array.isArray(raw.fingerprint) && !raw.fingerprint.includes('{{ default }}')) {
     return raw.fingerprint.join('|')
   }
-  const exception = mainException(raw)
+  const exception = mainException(values)
   if (exception?.type) {
     const frames = exception.stacktrace?.frames ?? []
     const top = [...frames].reverse().find((f) => f.in_app !== false) ?? frames.at(-1)
@@ -78,9 +83,13 @@ function fingerprintOf(raw, title) {
   return `message|${normalizeText(title)}`
 }
 
-export function toStoredEvent(projectId, raw) {
-  const title = extractTitle(raw)
-  const fingerprint = fingerprintOf(raw, title)
+/**
+ * @param exceptionValues `exception.values` with source-mapped frames (sourcemaps.js);
+ *   defaults to the raw ones. `raw` itself is stored untouched.
+ */
+export function toStoredEvent(projectId, raw, exceptionValues = raw.exception?.values) {
+  const title = extractTitle(raw, exceptionValues)
+  const fingerprint = fingerprintOf(raw, exceptionValues, title)
   return {
     id: raw.event_id ?? randomUUID().replaceAll('-', ''),
     projectId,
@@ -93,7 +102,7 @@ export function toStoredEvent(projectId, raw) {
     replayId: raw.tags?.replayId ?? raw.contexts?.replay?.replay_id ?? null,
     timestamp: toIso(raw.timestamp) ?? new Date().toISOString(),
     receivedAt: new Date().toISOString(),
-    exceptions: extractExceptions(raw),
+    exceptions: extractExceptions(exceptionValues),
     breadcrumbs: extractBreadcrumbs(raw),
     raw,
   }

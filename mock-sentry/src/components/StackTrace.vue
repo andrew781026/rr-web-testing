@@ -19,14 +19,24 @@ const frames = computed(() =>
 const libraryCount = computed(() => props.exception.frames.filter((f) => isLibrary(f.filename)).length)
 
 function shortFile(f: StackFrame) {
-  let file = f.filename ?? '(unknown)'
+  return location(f.filename, f.lineno, f.colno)
+}
+
+/** Hover text: the position in the code the browser actually ran (before source mapping). */
+function generatedTitle(f: StackFrame) {
+  const g = f.generated
+  return g ? `建置後的位置：${location(g.filename, g.lineno, g.colno)}` : undefined
+}
+
+function location(filename: string | null, lineno: number | null, colno: number | null) {
+  let file = filename ?? '(unknown)'
   try {
     const url = new URL(file)
     file = url.pathname + (url.search && !url.search.startsWith('?v=') ? url.search : '')
   } catch {
     /* not a URL */
   }
-  return f.lineno ? `${file}:${f.lineno}:${f.colno}` : file
+  return lineno ? `${file}:${lineno}:${colno}` : file
 }
 </script>
 
@@ -39,7 +49,7 @@ function shortFile(f: StackFrame) {
     <ol v-else class="stack__frames">
       <li v-for="(f, i) in frames" :key="i" :class="['stack__frame', { 'stack__frame--app': f === appFrame }]">
         <code>{{ f.function ?? '<anonymous>' }}</code>
-        <span class="stack__file">{{ shortFile(f) }}</span>
+        <span class="stack__file" :title="generatedTitle(f)">{{ shortFile(f) }}</span>
         <span v-if="f === appFrame" class="stack__badge">你的程式碼</span>
       </li>
     </ol>

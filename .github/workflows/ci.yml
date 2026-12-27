@@ -31,6 +31,11 @@ jobs:
           cache-dependency-path: ${{ matrix.project }}/package-lock.json
       - run: npm ci
       - run: npm run build
+      # mock-sentry's Vitest unit / API / component tests, then a smoke test of the production build
+      - if: matrix.project == 'mock-sentry'
+        run: npm test
+      - if: matrix.project == 'mock-sentry'
+        run: npm run test:smoke
 
   lint-remotion:
     name: Lint & bundle remotion

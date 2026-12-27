@@ -17,6 +17,8 @@ export interface StackFrame {
   lineno: number | null
   colno: number | null
   inApp: boolean
+  /** Where the browser reported the frame, when the server mapped it back with a source map. */
+  generated?: { filename: string | null; lineno: number | null; colno: number | null; function?: string | null }
 }
 
 export interface ExceptionInfo {

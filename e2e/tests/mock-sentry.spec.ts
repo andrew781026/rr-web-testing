@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { test, expect } from '@playwright/test'
 import { HUARONGDAO, MOCK_SENTRY_API, MOCK_SENTRY_UI } from '../urls'
 import { about, clearEvents, snap, waitForApi, waitForEvent } from './helpers'
@@ -59,6 +61,36 @@ test('錯誤事件在所屬 Issue 頁顯示 stack trace 與原始 JSON', about('
   await page.keyboard.press('Escape')
   await expect(drawer).toBeHidden()
   await expect(page).toHaveURL(new RegExp(`/issues/${event.issueId}`))
+})
+
+test('Stack frame 經 source map 換回原始碼行號', about('按「送出測試錯誤」後，確認 mock-sentry 用 source map 把最上層的專案 frame 換回 src/App.vue 裡 throw new Error(...) 的那一行（第 87 行，介紹影片引用此行號），保留瀏覽器回報的轉換後位置，且 Issue 詳情的 culprit 與 Stack Trace 都顯示 App.vue:87。'), async ({ page, request }) => {
+  // the line huarongdao actually throws on, read from the source so the test points at the real cause if it moves
+  const source = readFileSync(fileURLToPath(new URL('../../huarongdao/src/App.vue', import.meta.url)), 'utf8')
+  const throwLine = source.split('\n').findIndex((l) => l.includes('throw new Error(`華容道測試錯誤')) + 1
+  expect(throwLine, 'remotion 影片引用 App.vue 第 87 行').toBe(87)
+
+  await page.goto(HUARONGDAO)
+  await page.getByRole('button', { name: '送出測試錯誤' }).click()
+  const event = await waitForEvent(request, /華容道測試錯誤/)
+
+  const detail = await (await request.get(`${MOCK_SENTRY_API}/api/events/${event.id}`)).json()
+  const top = detail.exceptions[0].frames.find(
+    (f: { inApp: boolean; filename: string | null }) => f.inApp && !/node_modules|\.vite\/deps/.test(f.filename ?? ''),
+  )
+  expect(top).toMatchObject({ function: 'throwTestError', lineno: throwLine })
+  expect(new URL(top.filename).pathname).toBe('/src/App.vue')
+  // Vite's dev server reports the compiled module's line; it is kept as `generated`
+  expect(top.generated.lineno).not.toBe(throwLine)
+
+  await page.goto(`${MOCK_SENTRY_UI}/issues/${event.issueId}?event=${event.id}`)
+  await expect(page.locator('.issue-head__culprit')).toHaveText(`throwTestError · src/App.vue:${throwLine}`)
+  await snap(page, 'Issue 標頭：culprit 顯示 src/App.vue:87')
+  const appFrame = page.locator('.stack__frame--app')
+  await expect(appFrame).toContainText(`/src/App.vue:${throwLine}:`)
+  await expect(appFrame.locator('.stack__file')).toHaveAttribute('title', /建置後的位置：\/src\/App\.vue:\d+/)
+  // the hover text is a native tooltip (not drawn in screenshots), so it is asserted above
+  await appFrame.hover()
+  await snap(page, 'Stack Trace：你的程式碼在 /src/App.vue:87（滑過檔名顯示建置後的位置）')
 })
 
 test('同類錯誤合併成一個 issue 並累計次數', about('在不同步數各送出一次測試錯誤，確認兩筆事件依錯誤類型與出錯位置合併成同一個 Issue，Issues 列表的次數為 2。'), async ({ page, request }) => {

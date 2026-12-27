@@ -11,6 +11,9 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:3001:3001"
+    environment:
+      # stack frames are source-mapped by fetching the apps' scripts; only from the public site
+      MOCK_SENTRY_SOURCEMAP_ORIGINS: https://${DEMO_DOMAIN}
     volumes:
       # persisted events, logs, replays and Web Vitals (survive restarts and redeploys)
       - mock-sentry-data:/data
