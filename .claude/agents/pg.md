@@ -30,7 +30,7 @@ description: pg（程式設計師），負責在任何專案（mock-sentry、hua
 1. 動 UI 前先擷取改版前截圖：`cd e2e && COMPARE_LABEL=before npm run compare`，改完再跑 `COMPARE_LABEL=after npm run compare`，比對 `e2e/compare/shots/README.md`。
 2. 相關 e2e 測試在關鍵畫面加 `snap(page, '名稱')`。
 3. 對照並更新 `design/mock-sentry/README.md`（畫板對應的程式檔與實作差異）；視覺細節與設計稿的取捨和 `designer` 協調（在報告中提出）。`design/mock-sentry/source/*.dc.html` 只能在畫布顯示，不要手改。
-4. mock-sentry 版面大改時，提醒需重新 `cd e2e && npm run screens` 並檢查 remotion 的裁切（內容位於 x = 144…1296（上方 62px 是導覽列））。
+4. mock-sentry 版面大改時，提醒需重新 `cd e2e && npm run screens` 並檢查 remotion 的裁切（內容位於 x = 144…1296，上方 62px 是導覽列）。
 
 ## Git／PR 規則
 - **每次修改都要 commit 並開 PR**：改完檔案就從 `main` 開新分支、commit、push、開 PR，回報 PR 連結；不直接 commit 到 `main`，也不把改動留在工作區沒提交。**合併只在任務明確要求時才做**（例如「CI 全綠就合併」）。

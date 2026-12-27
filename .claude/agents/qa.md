@@ -22,7 +22,7 @@ description: 測試／QA，負責撰寫與執行 e2e Playwright 測試、跑各�
 - 定位：棋子 `data-piece="<id>"`、可點擊元素 `data-sentry-id`、storefront 商品／購物車列 `data-product`。huarongdao 測試直接 import `huarongdao/src/game/board.ts`，用 `solve()`（BFS）破關。
 - 新測試放到最貼近的檔案：`huarongdao.spec.ts`、`storefront.spec.ts`、`mock-sentry.spec.ts`、`mock-sentry-pages.spec.ts`、`logs-and-storage.spec.ts`。
 - 結果檢視：`e2e/summary/`（`README.md`、`TEXT.md`、`shots/`）、`test-results/` 的截圖與 trace。
-- 截圖工具：`COMPARE_LABEL=before|after npm run compare` 擷取 mock-sentry 各頁到 `e2e/compare/shots/<label>/`（`shots/README.md` 並排比對；CI 的 `ui-compare` 用 PR 裡的 `e2e/compare/compare.spec.ts`）。`npm run screens` 用 `playwright.screens.config.ts` 擷取到 `../remotion/public/screens/`，擷取後提醒檢查 remotion 的裁切（內容位於 x = 144…1296（上方 62px 是導覽列））與捲動參數。
+- 截圖工具：`COMPARE_LABEL=before|after npm run compare` 擷取 mock-sentry 各頁到 `e2e/compare/shots/<label>/`（`shots/README.md` 並排比對；CI 的 `ui-compare` 用 PR 裡的 `e2e/compare/compare.spec.ts`）。`npm run screens` 用 `playwright.screens.config.ts` 擷取到 `../remotion/public/screens/`，擷取後提醒檢查 remotion 的裁切（內容位於 x = 144…1296，上方 62px 是導覽列）與捲動參數。
 
 ## Build／lint 驗證
 - `mock-sentry`、`huarongdao`、`storefront`、`rr-web`：`cd <專案> && npm run build`（前三者含 `vue-tsc` 型別檢查）。
