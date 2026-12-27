@@ -20,23 +20,28 @@ const playable = computed(() => store.current?.events.some((e) => e.type === 2) 
 
 <template>
   <main class="page">
-    <RouterLink to="/replays">← 返回 Replays</RouterLink>
+    <nav class="crumb-nav" aria-label="位置"><RouterLink to="/replays">Session Replays</RouterLink><span aria-hidden="true">/</span><span>播放</span></nav>
 
     <p v-if="store.error" class="error">{{ store.error }}</p>
     <p v-else-if="!store.current" class="muted">載入中…</p>
 
     <template v-else>
-      <header class="page__header"><h1>Session Replay</h1></header>
-      <dl class="meta">
-        <dt>Replay ID</dt><dd><code>{{ store.current.id }}</code></dd>
-        <dt>開始時間</dt><dd>{{ formatDate(store.current.startedAt) }}</dd>
-        <dt>長度</dt><dd>{{ formatDuration(store.current.durationMs) }}（{{ store.current.segmentCount }} 個片段）</dd>
-        <dt>頁面</dt><dd>{{ store.current.urls.join('、') || '—' }}</dd>
-      </dl>
+      <header class="page__title">
+        <h1>Session Replay</h1>
+        <ul class="tags">
+          <li class="tag"><span class="tag__k">Replay ID</span><span class="tag__v">{{ store.current.id }}</span></li>
+          <li class="tag"><span class="tag__k">開始</span><span class="tag__v">{{ formatDate(store.current.startedAt) }}</span></li>
+          <li class="tag"><span class="tag__k">長度</span><span class="tag__v">{{ formatDuration(store.current.durationMs) }}（{{ store.current.segmentCount }} 個片段）</span></li>
+          <li class="tag"><span class="tag__k">頁面</span><span class="tag__v">{{ store.current.urls.join('、') || '—' }}</span></li>
+        </ul>
+      </header>
 
-      <ReplayPlayer v-if="playable" :key="store.current.id" :events="store.current.events" />
-      <p v-else class="muted">這個 replay 還沒有完整的畫面快照，無法播放。</p>
+      <section class="replay-stage" aria-label="播放器">
+        <ReplayPlayer v-if="playable" :key="store.current.id" :events="store.current.events" />
+        <p v-else class="muted" style="padding: 20px">這個 replay 還沒有完整的畫面快照，無法播放。</p>
+      </section>
 
+      <section class="card">
       <h2>這段期間的事件（{{ relatedEvents.length }}）</h2>
       <p v-if="!relatedEvents.length" class="muted">沒有關聯的事件。</p>
       <ul v-else class="related">
@@ -46,6 +51,7 @@ const playable = computed(() => store.current?.events.some((e) => e.type === 2) 
           <span class="muted">{{ formatDate(e.timestamp) }}</span>
         </li>
       </ul>
+      </section>
     </template>
   </main>
 </template>

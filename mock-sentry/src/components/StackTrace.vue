@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import type { ExceptionInfo } from '../stores/events'
+import type { ExceptionInfo, StackFrame } from '../stores/events'
 
 const props = defineProps<{ exception: ExceptionInfo }>()
 
@@ -11,37 +11,40 @@ function isLibrary(filename: string | null) {
   return !!filename && /node_modules|\.vite\/deps/.test(filename)
 }
 
+/** The newest frame in the app's own code: where the error came from. */
+const appFrame = computed(() => props.exception.frames.find((f) => f.inApp && !isLibrary(f.filename)) ?? null)
 const frames = computed(() =>
   showAll.value ? props.exception.frames : props.exception.frames.filter((f) => !isLibrary(f.filename)),
 )
-const hiddenCount = computed(() => props.exception.frames.length - frames.value.length)
+const libraryCount = computed(() => props.exception.frames.filter((f) => isLibrary(f.filename)).length)
 
-function shortFile(filename: string | null) {
-  if (!filename) return '(unknown)'
+function shortFile(f: StackFrame) {
+  let file = f.filename ?? '(unknown)'
   try {
-    const url = new URL(filename)
-    return url.pathname + (url.search && !url.search.startsWith('?v=') ? url.search : '')
+    const url = new URL(file)
+    file = url.pathname + (url.search && !url.search.startsWith('?v=') ? url.search : '')
   } catch {
-    return filename
+    /* not a URL */
   }
+  return f.lineno ? `${file}:${f.lineno}:${f.colno}` : file
 }
 </script>
 
 <template>
-  <section class="stack">
+  <div class="stack">
     <div class="stack__title">
-      <strong>{{ exception.type ?? 'Message' }}</strong>
-      <span v-if="exception.value">：{{ exception.value }}</span>
+      <strong>{{ exception.type ?? 'Message' }}</strong><span v-if="exception.value">: {{ exception.value }}</span>
     </div>
     <p v-if="!exception.frames.length" class="muted">沒有 stack trace。</p>
     <ol v-else class="stack__frames">
-      <li v-for="(f, i) in frames" :key="i" :class="{ 'stack__frame--lib': isLibrary(f.filename) }">
+      <li v-for="(f, i) in frames" :key="i" :class="['stack__frame', { 'stack__frame--app': f === appFrame }]">
         <code>{{ f.function ?? '<anonymous>' }}</code>
-        <span class="muted"> at {{ shortFile(f.filename) }}<template v-if="f.lineno">:{{ f.lineno }}:{{ f.colno }}</template></span>
+        <span class="stack__file">{{ shortFile(f) }}</span>
+        <span v-if="f === appFrame" class="stack__badge">你的程式碼</span>
       </li>
     </ol>
-    <button v-if="hiddenCount || showAll" type="button" class="link-button" @click="showAll = !showAll">
-      {{ showAll ? '只顯示專案程式碼' : `顯示全部 frames（另有 ${hiddenCount} 個函式庫 frame）` }}
+    <button v-if="libraryCount" type="button" class="btn stack__toggle" :aria-expanded="showAll" @click="showAll = !showAll">
+      {{ showAll ? `收合函式庫的 frame（${libraryCount}）` : `顯示函式庫的 frame（${libraryCount}）` }}
     </button>
-  </section>
+  </div>
 </template>

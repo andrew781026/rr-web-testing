@@ -144,21 +144,156 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           remote="https://github.com/$GITHUB_REPOSITORY.git"
-          if git -c http.extraheader="$auth" fetch -q --depth=1 "$remote" e2e-screenshots; then
-            git checkout -q FETCH_HEAD -- . || true
-          fi
-          mkdir -p "$RUN_DIR"
-          cp -r ../summary/shots "$RUN_DIR/"
-          # keep the newest $KEEP runs (folders are <run id>-<attempt>)
-          ls -1 runs | sort -t- -k1,1n -k2,2n | head -n -"$KEEP" | sed 's|^|runs/|' | xargs -r rm -rf
-          printf '# E2E screenshots\n\nCI 自動產生，供 Actions run Summary 顯示截圖；只保留最近 %s 次。\n' "$KEEP" > README.md
-          git checkout -q --orphan publish
-          git add -A
-          git commit -q -m "E2E screenshots for run $GITHUB_RUN_ID"
-          git -c http.extraheader="$auth" push -q -f "$remote" HEAD:refs/heads/e2e-screenshots
+          # the ui-compare job publishes to the same branch: push with a lease, refetch and retry
+          for attempt in 1 2 3 4 5; do
+            git rm -rq --cached . 2>/dev/null || true
+            find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+            lease=""
+            if git -c http.extraheader="$auth" fetch -q --depth=1 "$remote" e2e-screenshots; then
+              lease=$(git rev-parse FETCH_HEAD)
+              git checkout -q FETCH_HEAD -- . || true
+            fi
+            mkdir -p "$RUN_DIR"
+            cp -r ../summary/shots "$RUN_DIR/"
+            # keep the newest $KEEP runs (folders are <run id>-<attempt>)
+            ls -1 runs | sort -t- -k1,1n -k2,2n | head -n -"$KEEP" | sed 's|^|runs/|' | xargs -r rm -rf
+            printf '# E2E screenshots\n\nCI 自動產生，供 Actions run Summary 顯示截圖（runs/ 為 E2E、compare/ 為 PR 的改版前後比對）；各只保留最近 %s 次。\n' "$KEEP" > README.md
+            git checkout -q --orphan "publish-$attempt"
+            git add -A
+            git commit -q -m "E2E screenshots for run $GITHUB_RUN_ID"
+            if git -c http.extraheader="$auth" push -q --force-with-lease="refs/heads/e2e-screenshots:$lease" "$remote" HEAD:refs/heads/e2e-screenshots; then exit 0; fi
+            sleep $((attempt * 5))
+          done
+          exit 1
       - name: Write the run summary
         if: steps.download.outcome == 'success'
         env:
           PUBLISHED: ${{ steps.publish.outcome == 'success' }}
         run: |
           if [ "$PUBLISHED" = true ]; then cat summary/README.md; else cat summary/TEXT.md; fi >> "$GITHUB_STEP_SUMMARY"
+
+  # On a PR: the same mock-sentry pages captured from the base branch and from the PR, side by side
+  # on the run's Summary page. Both sides use this PR's capture script (e2e/compare) and the same
+  # data, so only the UI differs. Images are published like e2e-summary's, under compare/ on the
+  # e2e-screenshots branch (latest 20 runs).
+  ui-compare:
+    name: UI before/after screenshots
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: e2e-screenshots-compare-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: head
+      - uses: actions/checkout@v4
+        with:
+          path: base
+          ref: ${{ github.event.pull_request.base.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            head/*/package-lock.json
+            base/*/package-lock.json
+      - name: Install the apps (PR and base) and Playwright
+        run: |
+          set -euo pipefail
+          for root in head base; do
+            for app in mock-sentry huarongdao storefront; do
+              (cd "$root/$app" && npm ci)
+            done
+          done
+          cd head/e2e && npm ci && npx playwright install --with-deps chromium
+      - name: Capture the PR's pages (after)
+        working-directory: head/e2e
+        run: COMPARE_LABEL=after npm run compare
+      - name: Capture the base branch's pages (before)
+        id: before
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          # the base apps, driven by this PR's capture script
+          rm -rf base/e2e && cp -r head/e2e base/e2e && rm -rf base/e2e/compare/shots
+          (cd base/e2e && COMPARE_LABEL=before npm run compare)
+          cp -r base/e2e/compare/shots/before head/e2e/compare/shots/
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: ui-compare
+          path: head/e2e/compare/shots/
+          retention-days: 14
+      - name: Publish screenshots to the e2e-screenshots branch
+        id: publish
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_DIR: compare/${{ github.run_id }}-${{ github.run_attempt }}
+          KEEP: 20
+        run: |
+          set -euo pipefail
+          git init -q site && cd site
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          remote="https://github.com/$GITHUB_REPOSITORY.git"
+          # the e2e-summary job publishes to the same branch: push with a lease, refetch and retry
+          for attempt in 1 2 3 4 5; do
+            git rm -rq --cached . 2>/dev/null || true
+            find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+            lease=""
+            if git -c http.extraheader="$auth" fetch -q --depth=1 "$remote" e2e-screenshots; then
+              lease=$(git rev-parse FETCH_HEAD)
+              git checkout -q FETCH_HEAD -- . || true
+            fi
+            mkdir -p "$RUN_DIR"
+            cp -r ../head/e2e/compare/shots/. "$RUN_DIR/"
+            ls -1 compare | sort -t- -k1,1n -k2,2n | head -n -"$KEEP" | sed 's|^|compare/|' | xargs -r rm -rf
+            git checkout -q --orphan "publish-$attempt"
+            git add -A
+            git commit -q -m "UI compare screenshots for run $GITHUB_RUN_ID"
+            if git -c http.extraheader="$auth" push -q --force-with-lease="refs/heads/e2e-screenshots:$lease" "$remote" HEAD:refs/heads/e2e-screenshots; then exit 0; fi
+            sleep $((attempt * 5))
+          done
+          exit 1
+      - name: Write the run summary
+        if: ${{ !cancelled() }}
+        env:
+          PUBLISHED: ${{ steps.publish.outcome == 'success' }}
+          BEFORE_OK: ${{ steps.before.outcome == 'success' }}
+          IMG: https://raw.githubusercontent.com/${{ github.repository }}/e2e-screenshots/compare/${{ github.run_id }}-${{ github.run_attempt }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          title() {
+            case "$1" in
+              01-dashboard) echo "儀表板" ;; 02-issues) echo "Issues 列表" ;; 03-issue) echo "Issue 詳情" ;;
+              04-event) echo "事件（/events/:id）" ;; 05-replay) echo "Session Replay 播放頁" ;;
+              06-events) echo "事件列表" ;; 07-logs) echo "日誌" ;; *) echo "$1" ;;
+            esac
+          }
+          {
+            echo "## mock-sentry 改版前後截圖"
+            echo "改版前：\`$BASE_REF\`（${BASE_SHA:0:7}）；改版後：這個 PR（${HEAD_SHA:0:7}）。1440 寬整頁截圖，兩邊用同一組資料，點圖片可看原尺寸。"
+            if [ "$BEFORE_OK" != true ]; then echo; echo "> 改版前的頁面擷取失敗，只顯示改版後。"; fi
+            if [ "$PUBLISHED" != true ]; then
+              echo; echo "截圖無法發布到 e2e-screenshots 分支（fork 的 PR 沒有寫入權限），請下載 artifact \`ui-compare\`。"
+              exit 0
+            fi
+            for f in head/e2e/compare/shots/after/*.png; do
+              name=$(basename "$f" .png)
+              before="（無）"
+              [ -f "head/e2e/compare/shots/before/$name.png" ] && before="[![改版前]($IMG/before/$name.png)]($IMG/before/$name.png)"
+              echo
+              echo "### $(title "$name")"
+              echo
+              echo "| 改版前 | 改版後 |"
+              echo "| --- | --- |"
+              echo "| $before | [![改版後]($IMG/after/$name.png)]($IMG/after/$name.png) |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -49,7 +49,7 @@ const tooltip = computed(() => {
         <text :x="PAD.left - 6" :y="PAD.top + plotH + 4" text-anchor="end" class="chart__tick">0</text>
 
         <template v-for="(p, i) in points" :key="p.minute">
-          <path v-if="p.count" :d="barPath(i, p.count)" :class="['chart__bar', { 'chart__bar--hover': hover === i }]" />
+          <path v-if="p.count" :d="barPath(i, p.count)" :class="['chart__bar', { 'chart__bar--hover': hover === i, 'chart__bar--latest': i === points.length - 1 }]" />
           <!-- hit target: the full column, wider than the mark -->
           <rect
             :x="PAD.left + i * slot"
@@ -64,9 +64,9 @@ const tooltip = computed(() => {
         <text
           v-for="i in [0, Math.floor(points.length / 2), points.length - 1]"
           :key="`x${i}`"
-          :x="PAD.left + (i + 0.5) * slot"
+          :x="i === 0 ? PAD.left : i === points.length - 1 ? W - PAD.right : PAD.left + (i + 0.5) * slot"
           :y="H - 8"
-          text-anchor="middle"
+          :text-anchor="i === 0 ? 'start' : i === points.length - 1 ? 'end' : 'middle'"
           class="chart__tick"
         >
           {{ points[i] ? timeLabel(points[i].minute) : '' }}

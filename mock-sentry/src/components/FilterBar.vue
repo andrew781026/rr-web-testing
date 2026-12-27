@@ -9,12 +9,12 @@ const filters = defineModel<EventFilters>({ required: true })
 
 <template>
   <div class="filters" role="search">
-    <input v-model="filters.query" type="search" :placeholder="placeholder" aria-label="搜尋" />
-    <select v-model="filters.level" aria-label="等級">
+    <input v-model="filters.query" class="input input--search" type="search" :placeholder="placeholder" aria-label="搜尋" />
+    <select v-model="filters.level" class="select" aria-label="等級">
       <option value="">全部等級</option>
       <option v-for="l in levels" :key="l" :value="l">{{ l }}</option>
     </select>
-    <select v-model="filters.project" aria-label="專案">
+    <select v-model="filters.project" class="select" aria-label="專案">
       <option value="">全部專案</option>
       <option v-for="p in projects" :key="p" :value="p">專案 {{ p }}</option>
     </select>

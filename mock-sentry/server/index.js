@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import express from 'express'
 import { parseEnvelope } from './envelope.js'
-import { summarizeEvent, toStoredEvent } from './events.js'
+import { culpritOf, normalizeText, summarizeEvent, toStoredEvent, userKeyOf } from './events.js'
 import { toStoredLogs } from './logs.js'
 import { applyReplayEvent, createReplay, decodeRecording, replayEvents, summarizeReplay } from './replays.js'
 import { createStorage } from './storage.js'
@@ -226,29 +226,48 @@ app.get('/api/events/:id', (req, res) => {
   res.json({ ...event, replayAvailable: !!replay?.segments.size })
 })
 
-function buildIssues() {
+/** Minutes covered by each issue's trend (one bar per minute, oldest first). */
+const TREND_MINUTES = 12
+
+function buildIssues(list = events) {
   const issues = new Map()
+  const users = new Map()
+  const trendStart = Math.floor(Date.now() / 60_000) * 60_000 - (TREND_MINUTES - 1) * 60_000
   // events are newest first, so the first one seen per issue is the latest
-  for (const e of events) {
+  for (const e of list) {
     let issue = issues.get(e.issueId)
     if (!issue) {
       issue = {
         id: e.issueId,
         projectId: e.projectId,
         title: e.title,
+        groupTitle: normalizeText(e.title),
+        culprit: culpritOf(e),
         level: e.level,
         count: 0,
+        userCount: 0,
         firstSeen: e.timestamp,
         lastSeen: e.timestamp,
         latestEventId: e.id,
         replayCount: 0,
+        replayIds: [],
+        trend: Array(TREND_MINUTES).fill(0),
       }
       issues.set(e.issueId, issue)
+      users.set(e.issueId, new Set())
     }
     issue.count++
     if (e.timestamp < issue.firstSeen) issue.firstSeen = e.timestamp
-    if (e.replayId) issue.replayCount++
+    if (e.replayId) {
+      issue.replayCount++
+      if (!issue.replayIds.includes(e.replayId)) issue.replayIds.push(e.replayId)
+    }
+    const user = userKeyOf(e)
+    if (user) users.get(e.issueId).add(user)
+    const minute = Math.floor((Date.parse(e.timestamp) - trendStart) / 60_000)
+    if (minute >= 0 && minute < TREND_MINUTES) issue.trend[minute]++
   }
+  for (const issue of issues.values()) issue.userCount = users.get(issue.id).size
   return [...issues.values()].sort((a, b) => b.lastSeen.localeCompare(a.lastSeen))
 }
 
@@ -259,7 +278,12 @@ app.get('/api/issues', (_req, res) => {
 app.get('/api/issues/:id', (req, res) => {
   const issue = buildIssues().find((i) => i.id === req.params.id)
   if (!issue) return res.status(404).json({ error: 'Issue not found' })
-  res.json({ ...issue, events: events.filter((e) => e.issueId === issue.id).map(summarizeEvent) })
+  res.json({
+    ...issue,
+    events: events.filter((e) => e.issueId === issue.id).map(summarizeEvent),
+    // the replays recorded around this issue's events, newest first
+    replays: issue.replayIds.map((id) => replays.get(id)).filter(Boolean).map(summarizeReplay),
+  })
 })
 
 app.get('/api/replays', (_req, res) => {
@@ -299,9 +323,16 @@ app.get('/api/export/logs', (_req, res) => sendDownload(res, 'logs', logs))
 /** Everything in the store (the same shape as the on-disk snapshot). */
 app.get('/api/export', (_req, res) => sendDownload(res, 'all', snapshot()))
 
-app.get('/api/stats', (_req, res) => {
+app.get('/api/stats', (req, res) => {
+  // ?project=<id> narrows every figure to one project
+  const project = req.query.project ? String(req.query.project) : null
+  const inProject = (x) => !project || x.projectId === project
+  const scopedEvents = events.filter(inProject)
+  const scopedReplays = [...replays.values()].filter(inProject).map(summarizeReplay)
+  const issues = buildIssues(scopedEvents)
+
   const byLevel = {}
-  for (const e of events) byLevel[e.level] = (byLevel[e.level] ?? 0) + 1
+  for (const e of scopedEvents) byLevel[e.level] = (byLevel[e.level] ?? 0) + 1
 
   // events per minute over the last 30 minutes, oldest first
   const MINUTES = 30
@@ -311,22 +342,26 @@ app.get('/api/stats', (_req, res) => {
     minute: new Date(start + i * 60_000).toISOString(),
     count: 0,
   }))
-  for (const e of events) {
+  for (const e of scopedEvents) {
     const index = Math.floor((Date.parse(e.timestamp) - start) / 60_000)
     if (index >= 0 && index < MINUTES) timeline[index].count++
   }
 
   res.json({
-    eventCount: events.length,
-    issueCount: buildIssues().length,
-    replayCount: replays.size,
-    vitalSampleCount: vitalSamples.length,
-    logCount: logs.length,
+    eventCount: scopedEvents.length,
+    issueCount: issues.length,
+    replayCount: scopedReplays.length,
+    vitalSampleCount: vitalSamples.filter(inProject).length,
+    logCount: logs.filter(inProject).length,
     byLevel,
     timeline,
-    topIssues: buildIssues()
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 5),
+    // the small print under each dashboard figure
+    recentEventCount: timeline.reduce((sum, m) => sum + m.count, 0),
+    errorIssueCount: issues.filter((i) => i.level === 'error' || i.level === 'fatal').length,
+    latestErrorAt: scopedEvents.find((e) => e.level === 'error' || e.level === 'fatal')?.timestamp ?? null,
+    longestReplayMs: Math.max(0, ...scopedReplays.map((r) => r.durationMs)),
+    projects: [...new Set([...events, ...logs].map((x) => x.projectId))].sort(),
+    topIssues: issues.sort((a, b) => b.count - a.count).slice(0, 5),
   })
 })
 
