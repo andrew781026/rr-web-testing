@@ -553,7 +553,9 @@ test.describe('正面：華容道正式建置版', () => {
     test.setTimeout(240_000)
     rmSync(outRoot, { recursive: true, force: true })
     // two deploys of the same code whose bundles differ (another DSN key), so their file hashes differ
-    await Promise.all([build(buildA, 'public'), build(buildB, 'redeploy')])
+    // one after the other: Vite refuses a second concurrent build of the same project (build lock)
+    await build(buildA, 'public')
+    await build(buildB, 'redeploy')
     cpSync(buildA, buildNoMaps, { recursive: true, filter: (src) => !src.endsWith('.map') })
     site = await serve(() => root)
     // another origin, so its scripts don't share the cached map of build A
