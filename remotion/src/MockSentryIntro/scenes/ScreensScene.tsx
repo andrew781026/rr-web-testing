@@ -13,14 +13,14 @@ import { COLORS, MONO } from "../theme";
 
 const WINDOW_W = 1500;
 const VIEW_H = 740;
-/** Screenshots are 1440px wide; mock-sentry's page column spans x = 158…1282 of that. */
+/** Screenshots are 1440px wide; mock-sentry's page column spans x = 144…1296 of that (cropped with a margin). */
 const SHOT_W = 1440;
-const MOCK_SENTRY_COLUMN = { x: 158, w: 1124 };
+const MOCK_SENTRY_COLUMN = { x: 128, w: 1184 };
 /**
- * mock-sentry's nav bar (with its logo) is the top 56px of each screenshot. It is cut off so the
+ * mock-sentry's nav bar (with its logo) is the top 62px of each screenshot. It is cut off so the
  * name isn't given away before the reveal at the end of this scene.
  */
-const MOCK_SENTRY_NAV = 56;
+const MOCK_SENTRY_NAV = 62;
 
 type Rect = { x: number; y: number; w: number; h: number };
 
@@ -195,7 +195,7 @@ const ErrorToast: React.FC<{ at: number }> = ({ at }) => {
 };
 
 /** replay.png's progress bar (screenshot px) and where the error sits on it. */
-const REPLAY_BAR = { x: 387, y: 889, w: 630 };
+const REPLAY_BAR = { x: 342, y: 829, w: 630 };
 const REPLAY_ERROR_AT = 0.82;
 
 /** The replay plays: its progress head runs up to the red error marker, which then pulses. */
@@ -220,9 +220,9 @@ const ReplayProgress: React.FC<{ scale: number; at: number }> = ({
         style={{
           position: "absolute",
           left: (x - 4) * scale,
-          top: (y - 9) * scale,
+          top: (y - 13) * scale,
           width: (w + 8) * scale,
-          height: 18 * scale,
+          height: 26 * scale,
           background: "#fff",
         }}
       />
@@ -479,7 +479,7 @@ const SHOTS: Shot[] = [
     src: "screens/game-played.png",
     url: "http://localhost:5174",
     name: "錯誤發生",
-    focus: { x: 776, y: 636, w: 124, h: 34 },
+    focus: { x: 775, y: 635, w: 126, h: 36 },
     overlay: "error",
   },
   {
@@ -490,8 +490,9 @@ const SHOTS: Shot[] = [
     name: "儀表板",
     crop: MOCK_SENTRY_COLUMN,
     cropTop: MOCK_SENTRY_NAV,
-    scroll: 130,
-    focus: { x: 190, y: 537, w: 1060, h: 186 },
+    // pan down to the "最常發生的 Issues" card at the bottom of the page
+    scroll: 254,
+    focus: { x: 144, y: 685, w: 1152, h: 205 },
   },
   {
     // "同類錯誤會合併成 Issue，"
@@ -501,35 +502,36 @@ const SHOTS: Shot[] = [
     name: "Issues",
     crop: MOCK_SENTRY_COLUMN,
     cropTop: MOCK_SENTRY_NAV,
-    viewHeight: 400,
-    focus: { x: 190, y: 254, w: 1060, h: 41 },
+    viewHeight: 600,
+    focus: { x: 146, y: 362, w: 1148, h: 119 },
   },
   {
-    // "事件詳情有堆疊和完整的操作時間軸，": Stack Trace first, then down to the Breadcrumbs
+    // "事件詳情有堆疊和完整的操作時間軸，": the issue page's Stack Trace first, then down to the Breadcrumbs
     share: 109,
     src: "screens/event-detail.png",
-    url: "http://localhost:5173/events/d12a264a…",
+    url: "http://localhost:5173/issues/…?event=…",
     name: "事件詳情",
     crop: MOCK_SENTRY_COLUMN,
-    cropTop: MOCK_SENTRY_NAV,
-    focus: { x: 190, y: 464, w: 1060, h: 127 },
+    // below the "Issues / 專案 1" breadcrumb, so the issue header and its section tabs open the shot
+    cropTop: 120,
+    focus: { x: 144, y: 540, w: 1152, h: 150 },
     then: {
       share: 50,
-      scroll: 540,
-      focus: { x: 190, y: 604, w: 1060, h: 540 },
+      scroll: 680,
+      focus: { x: 144, y: 822, w: 1152, h: 550 },
     },
   },
   {
     // "還能直接重播出錯前的畫面。"
     share: 99,
     src: "screens/replay.png",
-    url: "http://localhost:5173/replays/44ef3595…",
+    url: "http://localhost:5173/replays/e4eeb3b0…",
     name: "Session Replay",
     // zoomed out a little (crop wider than the screenshot) so the player's progress bar clears the window edge
     crop: { x: -60, w: 1560 },
-    // start just below the page's "Session Replay" heading so it isn't cut in half under the URL bar
-    cropTop: 162,
-    focus: { x: 244, y: 300, w: 916, h: 592 },
+    // start just above the page's "Session Replay" heading, below the nav bar
+    cropTop: 130,
+    focus: { x: 190, y: 240, w: 934, h: 640 },
     overlay: "replay",
   },
 ];

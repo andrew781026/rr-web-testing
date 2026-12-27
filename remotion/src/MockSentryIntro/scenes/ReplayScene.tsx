@@ -3,8 +3,8 @@ import { Img, interpolate, staticFile, useCurrentFrame } from "remotion";
 import { Appear, Heading, Scene, clamp, useEnter } from "../anim";
 import { COLORS } from "../theme";
 
-/** The rrweb player inside public/screens/replay.png (1440×900): x 244…1160, y 300…870. */
-const PLAYER = { x: 244, y: 300, w: 916, h: 570 };
+/** The rrweb player inside public/screens/replay.png (1440×900): x 198…1115, y 239…810. */
+const PLAYER = { x: 198, y: 239, w: 917, h: 571 };
 const VIEW_W = 900;
 const SCALE = VIEW_W / PLAYER.w;
 
