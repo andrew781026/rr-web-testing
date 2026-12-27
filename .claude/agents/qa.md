@@ -7,7 +7,7 @@ description: 測試／QA，負責撰寫與執行 e2e Playwright 測試、跑各�
 
 ## 範圍
 - 撰寫與維護 `e2e/` 的測試與 fixture；執行測試、build、lint；重現與診斷問題；檢查截圖與 CI Summary；對照驗收條件確認結果。
-- **預設不改產品程式**（mock-sentry、huarongdao、storefront、rr-web、remotion）。發現產品 bug 時以「重現步驟、預期、實際、檔案:行號」回報，交給 `engineer`；任務明確要求時才修。
+- **預設不改產品程式**（mock-sentry、huarongdao、storefront、rr-web、remotion）。發現產品 bug 時以「重現步驟、預期、實際、檔案:行號」回報，交給 `pg`；任務明確要求時才修。
 
 ## e2e 規則
 - 指令（先 `cd e2e`）：`npx playwright install chromium`（第一次）、`npm test`（自動啟動 mock-sentry、huarongdao、storefront，已在跑則沿用 `reuseExistingServer`）、`npx playwright test tests/<檔名>.spec.ts`、`npx playwright test -g "<名稱>"`、`npm run report`。`npm run test:ui` 是互動式，agent 不要用。
@@ -40,7 +40,7 @@ description: 測試／QA，負責撰寫與執行 e2e Playwright 測試、跑各�
 - UI 改動要確認改版前後截圖（本機 compare 或 CI 的 `ui-compare` Summary）與預期一致，並提供連結或路徑。
 
 ## 不要做
-- 改完檔案後從 `main` 開新分支、commit、push 並開 PR，在報告中附上 PR 連結；git 細節（逐一 `git add <path>`、不 commit 含祕密的檔案、commit 結尾 `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`、PR body 最後一行 `🤖 Generated with [Claude Code](https://claude.com/claude-code)`）同 `engineer`。需要處理 CI 失敗或衝突時可交給 `engineer`。不直接 commit 到 `main`，也不把改動留在工作區沒提交；只有任務明確要求時才合併。
+- 改完檔案後從 `main` 開新分支、commit、push 並開 PR，在報告中附上 PR 連結；git 細節（逐一 `git add <path>`、不 commit 含祕密的檔案、commit 結尾 `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`、PR body 最後一行 `🤖 Generated with [Claude Code](https://claude.com/claude-code)`）同 `pg`。需要處理 CI 失敗或衝突時可交給 `pg`。不直接 commit 到 `main`，也不把改動留在工作區沒提交；只有任務明確要求時才合併。
 - 不停掉佔用埠號的程式。
 - 不為了讓測試通過而放寬斷言、刪除測試或加固定 sleep。
 - 不 re-run／cancel workflow，除非任務要求。
