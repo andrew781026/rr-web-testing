@@ -99,11 +99,12 @@ test('模擬付款失敗：錯誤連同購物 breadcrumbs 送到 mock-sentry，�
   expect(crumbs.find((c) => c.category === 'checkout.submit')?.level).toBe('warning')
 
   await page.goto(`${MOCK_SENTRY_UI}/events/${event.id}`)
-  await expect(page.getByRole('heading', { name: /付款失敗/ })).toBeVisible()
-  const table = page.locator('table.breadcrumbs')
-  await expect(table.getByRole('row', { name: /ui\.click.*點擊 add-to-cart/ }).first()).toBeVisible()
-  await expect(table.getByRole('row', { name: /ui\.click.*點擊 simulate-payment-failure/ })).toBeVisible()
-  await expect(table.getByRole('row', { name: /checkout\.submit.*模擬付款失敗/ })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: /付款失敗/ })).toBeVisible()
+  const rows = page.getByTestId('breadcrumbs').getByRole('listitem')
+  await expect(rows.filter({ hasText: /ui\.click.*點擊 add-to-cart/ }).first()).toBeVisible()
+  await expect(rows.filter({ hasText: /ui\.click.*點擊 simulate-payment-failure/ })).toBeVisible()
+  // the checkout warning is highlighted in the timeline
+  await expect(rows.filter({ hasText: /checkout\.submit.*模擬付款失敗/ })).toHaveClass(/timeline__row--warning/)
 })
 
 test('購物車操作以 Sentry.logger 送出日誌', about('加入並移除商品後關閉分頁讓日誌送出，確認 mock-sentry 收到「加入購物車」「移出購物車」日誌，屬性含 category、productId 與數量。'), async ({ context, request }) => {

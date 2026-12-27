@@ -12,10 +12,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `storefront/` — Vite + Vue 3（TS）示範電商網站（商品列表、詳情、購物車、結帳，假資料不接後端），使用 vue-router 與 Pinia，透過 `@sentry/vue` 把事件送到 mock-sentry 的 project 2，作為第二個測試資料來源。
 - `e2e/` — Playwright 端對端測試，測試 huarongdao、storefront 與 mock-sentry。
 - `remotion/` — Remotion 4（React 19）影片專案，由 `create-video` 的 Hello World 範本建立。
+- `design/` — 介面設計稿（非 npm 專案）。`design/mock-sentry/` 放 mock-sentry 的設計稿：`export/` 是匯出的圖片、`source/` 是 Claude Design 畫布的原始檔（`*.dc.html` 只能在畫布裡顯示），`README.md` 列出各畫板對應的程式檔與實作上的差異；改 mock-sentry 介面時請一併對照、更新。
 
 只有 `remotion/` 設定了 linter（`npm run lint`）；唯一的測試是 `e2e/` 的 Playwright 測試。
 
-GitHub Actions（`.github/workflows/ci.yml`）在 push 到 `main` 與 PR 時執行：建置 `mock-sentry`、`huarongdao`、`rr-web`、`storefront`，執行 `remotion` 的 lint 與 bundle，以及 `e2e/` 的 Playwright 測試（不論成敗，HTML 報告與截圖都會上傳成 artifact `playwright-report`，run 的 Summary 附下載連結；`e2e-summary` job 另把每個測試的描述、結果與截圖寫進 Summary，截圖推到 orphan 分支 `e2e-screenshots` 的 `runs/<run id>-<attempt>/` 供顯示，每次重建成單一 commit、只留最近 20 次，fork 的 PR 只顯示文字）。新增專案時記得一併加進 workflow。
+GitHub Actions（`.github/workflows/ci.yml`）在 push 到 `main` 與 PR 時執行：建置 `mock-sentry`、`huarongdao`、`rr-web`、`storefront`，執行 `remotion` 的 lint 與 bundle，以及 `e2e/` 的 Playwright 測試（不論成敗，HTML 報告與截圖都會上傳成 artifact `playwright-report`，run 的 Summary 附下載連結；`e2e-summary` job 另把每個測試的描述、結果與截圖寫進 Summary，截圖推到 orphan 分支 `e2e-screenshots` 的 `runs/<run id>-<attempt>/` 供顯示，每次重建成單一 commit、只留最近 20 次，fork 的 PR 只顯示文字；推送時用 `--force-with-lease` 並重試，以免和 `ui-compare` 互相覆蓋）。PR 另有 `ui-compare` job：分別 checkout PR 與 base 分支，用 PR 裡的 `e2e/compare/compare.spec.ts` 以同一組資料擷取 mock-sentry 各頁，改版前後並排寫進 Summary（圖片放在同一分支的 `compare/<run id>-<attempt>/`，也上傳成 artifact `ui-compare`）。新增專案時記得一併加進 workflow。
 
 合併到 `main` 且 CI 通過後，`.github/workflows/release.yml`（`workflow_run` 觸發）會把 `mock-sentry`、`huarongdao`、`storefront` 建成 Docker 映像（build arg `BASE=/<專案>/`）推到 GHCR，用 `digitalocean/action-doctl` 安裝 doctl、依 `DROPLET_NAME` 查出 Droplet 的 IP（找不到就用 `deploy/cloud-init.sh` 自動建立一台並裝好 Docker；或直接用 `DROPLET_HOST`），確認主機上有 Docker 後，透過 SSH 以 `deploy/docker-compose.yml` 部署到 DigitalOcean Droplet（兩層 nginx：外層 `edge`（`deploy/nginx/edge/`）對外 80/443，負責 TLS 並依網域分流，每個網站一份 `templates/<網站>.conf.template`，不認識的網域回 444，憑證每個網域一張、清單為 `.env` 的 `EDGE_DOMAINS`；內層 router `demo-sentry`（`deploy/nginx/demo-sentry/default.conf`，不管網域、轉址用相對網址）把網域 `demo-sentry.andrewdeveloper.tw`（變數 `DEMO_DOMAIN`）依路徑分流：`/mock-sentry/`、`/huarongdao/`、`/storefront/`，轉發時去掉前綴，`/` 則 302 轉到 GitHub Pages 的介紹影片頁 `https://andrew781026.github.io/rr-web-testing/video.html`；兩層都要設 `client_max_body_size` 與 `proxy_read_timeout`，SSE 靠 router 以 `proxy_pass_header X-Accel-Buffering` 把 app 的不緩衝標頭交給 `edge`；各專案以 Vite `base`（環境變數 `VITE_BASE`）建成子路徑版，憑證由 certbot 向 Let's Encrypt 申請，見 `deploy/issue-certs.sh`），在 CI 上 render 介紹影片，並建立 GitHub Release（標籤 `vYYYY.MM.DD.<執行編號>`，附 `mock-sentry-intro.mp4`）。需要的 Secrets 與 Droplet 設定寫在 `deploy/README.md`；沒設 Secrets 時只略過部署。
 
@@ -91,7 +92,7 @@ npm run test:ui                   # Playwright UI 模式
 npm run report                    # 開啟上次的 HTML 報告
 npm run screens                   # 重新擷取 remotion 影片用的截圖到 ../remotion/public/screens/
 ```
-本機已有在跑的 dev server 時會直接沿用（`reuseExistingServer`）。`npm run screens` 使用 `playwright.screens.config.ts`（`testDir: ./capture`、viewport 1440×900），`npm test` 不會執行它。
+本機已有在跑的 dev server 時會直接沿用（`reuseExistingServer`）。3001 被其他程式佔用時，用 `E2E_MOCK_SENTRY_PORT=3201 npm test` 換埠：webServer 會以 `PORT` 啟動 Express（Vite 的 `/api` 代理跟著改），並以 `VITE_SENTRY_DSN` 讓華容道與 storefront 送到同一個埠（已在跑的華容道、storefront 不會換 DSN，請先關掉）。`COMPARE_LABEL=before|after npm run compare` 以固定資料擷取 mock-sentry 各頁整頁截圖到 `e2e/compare/shots/<label>/`（已被 gitignore），`shots/README.md` 並排比對，改 UI 前後各跑一次。`npm run screens` 使用 `playwright.screens.config.ts`（`testDir: ./capture`、viewport 1440×900），`npm test` 不會執行它。
 
 ## 架構
 
@@ -109,16 +110,18 @@ npm run screens                   # 重新擷取 remotion 影片用的截圖到 
   - `replay_event` / `replay_recording` → `server/replays.js`：recording 是 `{"segment_id":N}\n` 加上 zlib 壓縮（或純 JSON）的 rrweb 事件陣列；同一 replay 的片段依 `segment_id` 串接，時間戳一律換成毫秒（Sentry 的 custom 事件用秒）。
   - `transaction` 與 `span` → `server/vitals.js` 取出 Web Vitals。SDK v11 預設用 span streaming，送的是 `span` item（`{version:2, items:[...]}`，attribute 為 `{value,type}`），數值在 `browser.web_vital.<name>.value`；LCP/CLS/INP 是沒有 URL 的獨立 span，透過 `sentry.pageload.span_id` 對應回 pageload 的頁面。
 - 資料放在記憶體（事件 200 筆、日誌 1000 筆、replay 50 個、vitals 樣本 1000 筆），並由 `server/storage.js` 存成 `mock-sentry/.data/store.json`（已被 `.gitignore` 的 `.data` 忽略），伺服器重啟後自動載回。寫入有 1 秒 debounce，關閉時（SIGINT/SIGTERM，含 `node --watch` 重啟）會立即寫入。`MOCK_SENTRY_DATA_DIR` 可改存放位置，`MOCK_SENTRY_PERSIST=0` 可關閉持久化。`DELETE /api/events` 會一次清空全部，包含磁碟上的檔案。
-- 檢視 API：`/api/events`、`/api/events/:id`（含 breadcrumbs、exceptions、`replayAvailable`、原始 `raw`）、`/api/issues`、`/api/issues/:id`、`/api/replays`、`/api/replays/:id`（含 rrweb `events`）、`/api/vitals`（各頁 p75 與評等）、`/api/logs`、`/api/stats`（儀表板用）。匯出：`/api/export/events`（含原始 `raw`）、`/api/export/logs`、`/api/export`（全部，格式同磁碟快照），都以 `Content-Disposition: attachment` 回傳 JSON 檔。`/api/stream` 是 Server-Sent Events，有新資料時推送 `{ kind: 'events' | 'logs' | 'replays' | 'vitals' | 'cleared' }`。
-- 前端：`src/router/index.ts`（history 模式）路由為 `/` 儀表板、`/events`、`/events/:id`、`/issues`、`/issues/:id`、`/replays`、`/replays/:id`、`/logs`、`/vitals`，頁面在 `src/views/`。setup 風格的 Pinia store 在 `src/stores/`（`events`、`issues`、`replays`、`logs`、`insights`、`live`），共用的 fetch 與格式化函式在 `src/api.ts`。`live` store 連上 `/api/stream`，只重新抓取已載入過的列表。
-- `components/ReplayPlayer.vue` 用 `rrweb-player` 播放；SDK 的完整快照在 Vue 掛載前就拍下，所以播放器會先跳到第一次使用者互動前的畫面。`TimelineChart.vue` 是純 SVG 長條圖（顏色 `--chart-bar`）。
+- 檢視 API：`/api/events`、`/api/events/:id`（含 breadcrumbs、exceptions、`replayAvailable`、原始 `raw`）、`/api/issues`（每個 issue 含 `groupTitle`（數字換成 `<n>`）、`culprit`（最上層專案程式碼的「函式 · 檔案:行」）、`userCount`（`user` 或 replay 的不重複數）、`replayIds`、近 12 分鐘的 `trend`）、`/api/issues/:id`（另含事件與 `replays` 摘要）、`/api/replays`、`/api/replays/:id`（含 rrweb `events`）、`/api/vitals`（各頁 p75 與評等）、`/api/logs`、`/api/stats`（儀表板用，`?project=<id>` 只算該專案）。匯出：`/api/export/events`（含原始 `raw`）、`/api/export/logs`、`/api/export`（全部，格式同磁碟快照），都以 `Content-Disposition: attachment` 回傳 JSON 檔。`/api/stream` 是 Server-Sent Events，有新資料時推送 `{ kind: 'events' | 'logs' | 'replays' | 'vitals' | 'cleared' }`。
+- 前端：`src/router/index.ts`（history 模式）路由為 `/` 儀表板、`/events`、`/events/:id`、`/issues`、`/issues/:id`、`/replays`、`/replays/:id`、`/logs`、`/vitals`，頁面在 `src/views/`。主選單只有儀表板、Issues、Web Vitals；事件、Replays、日誌列表從儀表板的數字卡進入。`/events/:id` 由 `EventRedirect.vue` 轉到 `/issues/<issueId>?event=<id>`。
+- Issue 詳情（`IssueView.vue`）是一整頁上下捲動：標頭（標題、culprit、事件數、使用者數、趨勢）下方的區段分頁列固定在頂端，依序是 `#event`（事件切換、tags、`StackTrace.vue`）、`#breadcrumbs`（類別篩選與時間軸，時間以事件為 0 秒）、`#replay`（這個 Issue 的錄影、播放器與操作時間軸）、`#logs`（同一段 replay session 的日誌，標出事件時間點）；`?event=` 指定事件，預設最新一筆。「原始 JSON」與「查看完整紀錄」開啟 `RecordsDrawer.vue` 抽屜，不換頁。「清除全部資料」在儀表板，按下後要再按「確定清除」。
+- 樣式集中在 `src/style.css`（淺色為主、附深色模式的 token；按鈕 `.btn`、下拉選單 `.select`、等級 `.level--*` 等元件與設計稿一致），breadcrumb 的描述邏輯在 `src/utils/breadcrumbs.ts`。setup 風格的 Pinia store 在 `src/stores/`（`events`、`issues`、`replays`、`logs`、`insights`、`live`），共用的 fetch 與格式化函式在 `src/api.ts`。`live` store 連上 `/api/stream`，只重新抓取已載入過的列表。
+- `components/ReplayPlayer.vue` 用 `rrweb-player` 播放；SDK 的完整快照在 Vue 掛載前就拍下，所以播放器不會停在第一次使用者互動之前（空白畫面），`startAt` 指定起點，`goto(ms)` 供「跳到錯誤」與操作時間軸使用。`TimelineChart.vue` 是純 SVG 長條圖（顏色 `--chart-bar`）。
 - 正式環境：`dist/` 存在時（`npm run build` 後）Express 會一併提供前端靜態檔，非 `/api/` 的 GET 都回傳 `index.html`（SPA fallback），所以前後端共用 3001 一個埠；`npm start` 啟動。`mock-sentry/Dockerfile` 以此打包，資料目錄是 volume `/data`。
 
 ### huarongdao
 - 遊戲邏輯是純函式，放在 `src/game/board.ts`（4×5 盤面、`canMove`、`isSolved`）；`src/App.vue` 負責畫面與操作。
 - `src/sentry.ts` 初始化 `@sentry/vue`，DSN 依序取：執行期設定 `window.__HUARONGDAO_CONFIG__.sentryDsn`（`public/config.js`，Docker 映像啟動時由 `docker/entrypoint.sh` 依 `SENTRY_DSN` 環境變數改寫）、建置時的 `VITE_SENTRY_DSN`、預設 `http://public@localhost:3001/1`。`huarongdao/Dockerfile` 以 nginx 提供靜態檔。另外啟用 `browserTracingIntegration`（Web Vitals）與 `replayIntegration`（不遮蔽文字），取樣率都是 1.0。
 - 自訂 breadcrumbs：`game.select`、`game.move`（無法移動時為 `warning`）、`game.reset`，透過 `src/sentry.ts` 的 `record()` 記錄，同一筆也會以 `Sentry.logger.info/warn` 送成日誌（屬性含 `category` 與 data 欄位）。`throwTestError` 位於 `App.vue` 第 87 行，remotion 影片有引用這個行號，修改 `App.vue` 時請留意；過關與「回報目前狀態」會送 `captureMessage`，「送出測試錯誤」會丟出錯誤，由 Sentry 的 Vue errorHandler 捕捉。SDK 也會自動記錄 `ui.click`、`console` 等 breadcrumbs。
-- 可點擊元素都有 `data-sentry-id`（如 `piece-caocao`、`move-up`、`throw-test-error`），搭配 `breadcrumbsIntegration({ dom: { serializeAttribute: ['data-sentry-id'] } })`，讓 `ui.click` breadcrumb 帶出語意化 ID；mock-sentry 的 `BreadcrumbList.vue` 會取出被點擊元素的 ID 顯示為「點擊 move-up」。新增可點擊元素時請一併加上。棋子另有 `data-piece`，供 e2e 定位。
+- 可點擊元素都有 `data-sentry-id`（如 `piece-caocao`、`move-up`、`throw-test-error`），搭配 `breadcrumbsIntegration({ dom: { serializeAttribute: ['data-sentry-id'] } })`，讓 `ui.click` breadcrumb 帶出語意化 ID；mock-sentry 的 `src/utils/breadcrumbs.ts` 會取出被點擊元素的 ID 顯示為「點擊 move-up」。新增可點擊元素時請一併加上。棋子另有 `data-piece`，供 e2e 定位。
 
 ### storefront
 - 路由（`src/router/index.ts`，history 模式）：`/` 商品列表、`/products/:id`、`/cart`、`/checkout`，頁面在 `src/views/`。商品假資料在 `src/data/products.ts`，購物車是 setup 風格的 Pinia store `src/stores/cart.ts`（`add`、`setQty`、`remove`、`clear`、`total`）。
@@ -127,7 +130,7 @@ npm run screens                   # 重新擷取 remotion 影片用的截圖到 
 
 ### e2e
 - `playwright.config.ts` 的 `webServer` 啟動 mock-sentry、huarongdao、storefront 三個專案；網址集中在 `urls.ts`。
-- 測試檔：`huarongdao.spec.ts`（遊戲與事件）、`storefront.spec.ts`（購物車、結帳、付款失敗錯誤與日誌，事件屬於專案 2）、`mock-sentry.spec.ts`（事件列表、stack trace、Issue 合併、搜尋篩選、即時更新、replay、Web Vitals）、`mock-sentry-pages.spec.ts`（儀表板、Issue 詳情、專案篩選、Replays 列表、清除全部）、`logs-and-storage.spec.ts`（日誌、匯出、持久化）。
+- 測試檔：`huarongdao.spec.ts`（遊戲與事件）、`storefront.spec.ts`（購物車、結帳、付款失敗錯誤與日誌，事件屬於專案 2）、`mock-sentry.spec.ts`（事件列表與 Breadcrumbs 區段、stack trace 與原始 JSON 抽屜、Issue 合併、搜尋篩選、即時更新、Replay 區段、Web Vitals、儀表板、清除全部）、`mock-sentry-pages.spec.ts`（儀表板與專案篩選、Issue 詳情的事件切換、專案篩選、Replays 列表、清除全部的確認、Logs 區段與完整紀錄抽屜）、`logs-and-storage.spec.ts`（日誌、匯出、持久化）。
 - 每個測試都要寫描述：`test('標題', about('驗證什麼'), async (...) => {})`（`helpers.ts` 的 `about()` 加上 `description` annotation），會顯示在 HTML 報告與 CI Summary；缺少時 Summary 會標示「未提供描述」。
 - `summary-reporter.ts` 在每次執行後產生 `e2e/summary/`（`README.md` 含截圖、`TEXT.md` 純文字、`shots/`，已被 gitignore），本機可直接開 `summary/README.md` 檢視。
 - 截圖：`screenshot: 'on'` 讓每個測試都留下最終畫面；關鍵步驟用 `helpers.ts` 的 `snap(page, '名稱')` 另存命名截圖（附在 HTML 報告的 Attachments），新增測試時請在重要畫面加上。`npm run report` 可在本機查看。
@@ -139,6 +142,15 @@ npm run screens                   # 重新擷取 remotion 影片用的截圖到 
 
 ## 環境注意事項
 - 開發機有 Windows 與 macOS。Windows 上用預設設定透過 HTTPS `git push` 會遇到 SSL 憑證錯誤，請改用 `git -c http.sslBackend=schannel push`。
+
+## 協作偏好
+
+- **待辦**：未完成的工作與尚未決定的建議記在根目錄的 `TODO.md`，使用者問「還剩什麼」時從那裡開始，動手前先確認現況；做完的項目請從 `TODO.md` 刪除。
+- **改介面要留比對截圖**：動 UI 前先擷取改版前截圖（`cd e2e && COMPARE_LABEL=before npm run compare`），測試在關鍵畫面加 `snap()`；開 PR 後確認 CI 的 `ui-compare` Summary 有改版前後並排的畫面，並把連結給使用者。
+- **埠號被佔用時換埠測試**：3001 等埠被其他程式佔用時，不要停掉那個程式，改用 `E2E_MOCK_SENTRY_PORT=3201 npm test` 之類的方式換埠。
+- **語音輸入**：使用者常用語音輸入，可能有錯字或簡繁混用，請依上下文判斷（例如「break」是 Breadcrumbs），用一句話說明你的理解後直接做。使用者不使用 Pencil，Pencil MCP 沒連上不必提出。
+- **專案記錄放在 repo**：需要跨 session 保留的資訊寫進這個檔案或 `TODO.md`，不要寫到使用者目錄（`~/.claude/`）的 memory。
+- **交辦的工作交給 subagent**：使用者每次交辦的工作（讀檔、改檔、執行指令等）都開一個 subagent（Agent 工具）執行，不要在主 agent 直接操作；主 agent 負責理解需求、交代任務與回報結果。
 
 ## Agent 回覆語氣
 

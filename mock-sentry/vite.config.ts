@@ -8,7 +8,8 @@ export default defineConfig({
   plugins: [vue()],
   server: {
     proxy: {
-      '/api': 'http://localhost:3001',
+      // Express 的埠號：PORT（預設 3001）；e2e 測試可用 PORT 改到其他埠
+      '/api': `http://localhost:${process.env.PORT || 3001}`,
     },
   },
 })

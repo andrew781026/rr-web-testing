@@ -41,11 +41,11 @@ test('擷取 remotion 影片用的截圖', async ({ context, request }) => {
   await shot(page, 'dashboard')
 
   await page.goto(`${MOCK_SENTRY_UI}/issues`)
-  await expect(page.getByRole('row', { name: /華容道測試錯誤/ })).toBeVisible()
+  await expect(page.getByTestId('issue-row').filter({ hasText: /華容道測試錯誤/ })).toBeVisible()
   await shot(page, 'issues')
 
   await page.goto(`${MOCK_SENTRY_UI}/events/${event.id}`)
-  await expect(page.locator('table.breadcrumbs')).toBeVisible()
+  await expect(page.getByTestId('breadcrumbs')).toBeVisible()
   await expect(page.locator('.stack__frames')).toContainText('throwTestError')
   await page.screenshot({ path: `${OUT}event-detail.png`, fullPage: true })
 

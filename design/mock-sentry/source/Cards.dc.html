@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>mock-sentry 卡片與資料列元件</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+TC:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#7a1fd1;text-decoration:none}a:hover{color:#5b139e;text-decoration:underline}
+</style>
+</helmet>
+<div style="width: 1000px; height: 700px; box-sizing: border-box; padding: 48px; background: #f7f6f9; font-family: Inter, 'Noto Sans TC', system-ui, sans-serif; color: #2a2533; display: flex; flex-direction: column; gap: 28px">
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <h1 style="margin: 0; font-size: 28px; font-weight: 700; color: #08060d">卡片與資料列</h1>
+    <p style="margin: 0; font-size: 15px; color: #5d5768">卡片：白底、1px 框線、圓角 14px，不加陰影；只有選中的項目用紫框。數字一律等寬數字。</p>
+  </div>
+
+  <section style="display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; align-items: start">
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: #6b6375">數字卡</span>
+      <a href="Main.dc.html" style="display: flex; flex-direction: column; gap: 6px; padding: 20px; background: #ffffff; border: 1px solid #e5e4e7; border-radius: 14px; text-decoration: none">
+        <span style="font-size: 32px; font-weight: 700; color: #08060d; font-variant-numeric: tabular-nums">53</span>
+        <span style="font-size: 14px; color: #5d5768">事件</span>
+        <span style="font-size: 13px; color: #5d5768">近 30 分鐘 +18</span>
+      </a>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: #6b6375">Issue 數據與趨勢</span>
+      <dl style="margin: 0; display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; padding: 20px; background: #ffffff; border: 1px solid #e5e4e7; border-radius: 14px">
+        <div style="display: flex; flex-direction: column; gap: 2px"><dt style="font-size: 12px; color: #5d5768">事件</dt><dd style="margin: 0; font-size: 22px; font-weight: 700; color: #08060d; font-variant-numeric: tabular-nums">21</dd></div>
+        <div style="display: flex; flex-direction: column; gap: 2px"><dt style="font-size: 12px; color: #5d5768">使用者</dt><dd style="margin: 0; font-size: 22px; font-weight: 700; color: #08060d; font-variant-numeric: tabular-nums">6</dd></div>
+        <div style="display: flex; flex-direction: column; gap: 2px"><dt style="font-size: 12px; color: #5d5768">首次 / 最後</dt><dd style="margin: 0; font-size: 15px; font-weight: 500; color: #2a2533; padding-bottom: 3px">10:46 / 11:14</dd></div>
+        <div role="img" aria-label="近 12 分鐘事件趨勢，共 21 筆" style="display: flex; align-items: flex-end; gap: 3px; width: 132px; height: 36px">
+          <sc-for list="{{ spark }}" as="s" hint-placeholder-count="12">
+            <div style="flex: 1; height: {{ s.h }}; background: {{ s.color }}; border-radius: 2px"></div>
+          </sc-for>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: #6b6375">Replay 選擇卡・選中 / 未選中</span>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+      <a href="#" aria-current="true" style="display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; background: #ffffff; border: 2px solid #aa3bff; border-radius: 12px; box-shadow: 0 0 0 3px rgba(170,59,255,0.12); color: #2a2533; text-decoration: none">
+        <div style="display: flex; justify-content: space-between; gap: 8px"><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #08060d; font-weight: 500">44ef3595…</span><span style="font-size: 12px; color: #5d5768">6 秒</span></div>
+        <span style="font-size: 14px; color: #5d5768">11:13:55 · 錯誤在 00:05</span>
+      </a>
+      <a href="#" style="display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; background: #ffffff; border: 1px solid #e5e4e7; border-radius: 12px; color: #2a2533; text-decoration: none">
+        <div style="display: flex; justify-content: space-between; gap: 8px"><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #08060d; font-weight: 500">9b12c07e…</span><span style="font-size: 12px; color: #5d5768">42 秒</span></div>
+        <span style="font-size: 14px; color: #5d5768">11:06:31 · 錯誤在 00:38</span>
+      </a>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: #6b6375">時間軸列・一般 / 警告 / 錯誤</span>
+    <ol style="list-style: none; margin: 0; padding: 0; background: #ffffff; border: 1px solid #e5e4e7; border-radius: 14px; overflow: hidden">
+      <sc-for list="{{ rows }}" as="r" hint-placeholder-count="3">
+        <li style="display: grid; grid-template-columns: 120px 80px 140px minmax(0, 1fr); gap: 16px; align-items: center; padding: 14px 20px; background: {{ r.bg }}; border-top: {{ r.top }}">
+          <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: {{ r.muted }}">{{ r.time }}</span>
+          <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: {{ r.muted }}; text-align: right">{{ r.rel }}</span>
+          <span style="display: inline-flex; align-items: center; gap: 8px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: {{ r.cat }}"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: {{ r.dot }}"></span>{{ r.category }}</span>
+          <span style="font-size: 15px; color: {{ r.text }}; font-weight: {{ r.weight }}">{{ r.label }}</span>
+        </li>
+      </sc-for>
+    </ol>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1000,"height":700}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var sp = [0,1,0,2,1,0,3,2,1,4,2,5];
+    return {
+      spark: sp.map(function (x, i) {
+        return { h: (x === 0 ? 2 : Math.round((x / 5) * 36)) + 'px', color: i === sp.length - 1 ? '#aa3bff' : '#d4b0f7' };
+      }),
+      rows: [
+        { time: '11:13:58.983', rel: '-1.032s', category: 'ui.click', label: '點擊 piece-soldier3', bg: 'transparent', top: '0', muted: '#5d5768', cat: '#7a1fd1', dot: '#aa3bff', text: '#2a2533', weight: 400 },
+        { time: '11:13:59.273', rel: '-0.742s', category: 'game.move', label: '關羽 無法往 down 移動', bg: 'rgba(234,179,8,0.07)', top: '1px solid #f0eff2', muted: '#5d5768', cat: '#a16207', dot: '#ca8a04', text: '#2a2533', weight: 400 },
+        { time: '11:14:00.015', rel: '0.000s', category: 'exception', label: 'Error: 華容道測試錯誤（第 2 步）', bg: 'rgba(220,38,38,0.07)', top: '2px solid #dc2626', muted: '#b91c1c', cat: '#b91c1c', dot: '#dc2626', text: '#b91c1c', weight: 600 }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -6,7 +6,7 @@ test.beforeEach(async ({ request }) => {
   await clearEvents(request)
 })
 
-test('事件列表與 breadcrumbs 詳情頁顯示收到的事件', about('在華容道移動棋子後按「回報目前狀態」，確認事件出現在 mock-sentry 事件列表，詳情頁列出 game.select、game.move 與帶 data-sentry-id 的 ui.click breadcrumbs。'), async ({ page, request }) => {
+test('事件列表點進所屬 Issue，Breadcrumbs 區段列出操作', about('在華容道移動棋子後按「回報目前狀態」，確認事件出現在 mock-sentry 事件列表，點進去開啟它所屬的 Issue 頁，Breadcrumbs 區段列出 game.select、game.move 與帶 data-sentry-id 的 ui.click。'), async ({ page, request }) => {
   // Produce a real event through the Sentry SDK in the game.
   await page.goto(HUARONGDAO)
   await page.locator('[data-piece="soldier3"]').click()
@@ -19,31 +19,46 @@ test('事件列表與 breadcrumbs 詳情頁顯示收到的事件', about('在華
   await expect(link).toBeVisible()
   await link.click()
 
-  await expect(page).toHaveURL(/\/events\/[0-9a-f]+$/)
-  await expect(page.getByRole('heading', { name: '華容道目前狀態回報' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: /^Breadcrumbs（\d+）$/ })).toBeVisible()
-  const crumbs = page.locator('table.breadcrumbs')
-  await expect(crumbs.getByRole('row', { name: /game\.select.*選取 兵/ })).toBeVisible()
-  await expect(crumbs.getByRole('row', { name: /game\.move.*兵 往 right 移動/ })).toBeVisible()
-  await expect(crumbs.getByRole('row', { name: /ui\.click.*點擊 piece-soldier3/ })).toBeVisible()
-  await expect(crumbs.getByRole('row', { name: /ui\.click.*點擊 report-state/ })).toBeVisible()
-  await snap(page, '事件詳情：Breadcrumbs')
+  // an event opens inside its issue
+  await expect(page).toHaveURL(/\/issues\/[0-9a-f]+\?event=[0-9a-f]+/)
+  await expect(page.getByRole('heading', { level: 1, name: '華容道目前狀態回報' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Breadcrumbs' })).toBeVisible()
+  const crumbs = page.getByTestId('breadcrumbs').getByRole('listitem')
+  await expect(crumbs.filter({ hasText: /game\.select.*選取 兵/ })).toBeVisible()
+  await expect(crumbs.filter({ hasText: /game\.move.*兵 往 right 移動/ })).toBeVisible()
+  await expect(crumbs.filter({ hasText: /ui\.click.*點擊 piece-soldier3/ })).toBeVisible()
+  await expect(crumbs.filter({ hasText: /ui\.click.*點擊 report-state/ })).toBeVisible()
+  // the chips narrow the list down to one kind of breadcrumb
+  await page.getByRole('button', { name: /^點擊與輸入/ }).click()
+  await expect(crumbs.filter({ hasText: 'game.select' })).toHaveCount(0)
+  await expect(crumbs.filter({ hasText: /點擊 piece-soldier3/ })).toBeVisible()
+  await page.getByTestId('breadcrumbs').scrollIntoViewIfNeeded()
+  await snap(page, 'Issue 頁：Breadcrumbs 區段')
 })
 
-test('錯誤事件顯示 stack trace，並連到所屬 issue', about('按「送出測試錯誤」丟出例外，確認事件詳情頁的 Stack Trace 指到 throwTestError（src/App.vue），並能從「查看同類事件」連到所屬 Issue。'), async ({ page, request }) => {
+test('錯誤事件在所屬 Issue 頁顯示 stack trace 與原始 JSON', about('按「送出測試錯誤」丟出例外，開啟 /events/<id> 會轉到所屬 Issue 頁，Stack Trace 標出 throwTestError（src/App.vue）為「你的程式碼」，「原始 JSON」在抽屜裡顯示事件內容，不會換頁。'), async ({ page, request }) => {
   await page.goto(HUARONGDAO)
   await page.getByRole('button', { name: '送出測試錯誤' }).click()
   const event = await waitForEvent(request, /華容道測試錯誤/)
 
   await page.goto(`${MOCK_SENTRY_UI}/events/${event.id}`)
+  await expect(page).toHaveURL(new RegExp(`/issues/${event.issueId}\\?event=${event.id}`))
+  await expect(page.getByRole('heading', { level: 1, name: /華容道測試錯誤/ })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Stack Trace' })).toBeVisible()
-  await expect(page.locator('.stack__frames')).toContainText('throwTestError')
-  await expect(page.locator('.stack__frames')).toContainText('/src/App.vue')
-  await snap(page, '事件詳情：Stack Trace')
+  const appFrame = page.locator('.stack__frame--app')
+  await expect(appFrame).toContainText('throwTestError')
+  await expect(appFrame).toContainText('/src/App.vue')
+  await expect(appFrame).toContainText('你的程式碼')
+  await snap(page, 'Issue 頁：Stack Trace')
 
-  await page.getByRole('link', { name: '查看同類事件' }).click()
-  await expect(page).toHaveURL(new RegExp(`/issues/${event.issueId}$`))
-  await expect(page.getByRole('heading', { name: /華容道測試錯誤/ })).toBeVisible()
+  await page.getByRole('button', { name: '原始 JSON' }).click()
+  const drawer = page.getByRole('dialog', { name: '原始 JSON' })
+  await expect(drawer).toBeVisible()
+  await expect(drawer.locator('.json')).toContainText(`"event_id": "${event.id}"`)
+  await snap(page, '原始 JSON 抽屜')
+  await page.keyboard.press('Escape')
+  await expect(drawer).toBeHidden()
+  await expect(page).toHaveURL(new RegExp(`/issues/${event.issueId}`))
 })
 
 test('同類錯誤合併成一個 issue 並累計次數', about('在不同步數各送出一次測試錯誤，確認兩筆事件依錯誤類型與出錯位置合併成同一個 Issue，Issues 列表的次數為 2。'), async ({ page, request }) => {
@@ -61,9 +76,11 @@ test('同類錯誤合併成一個 issue 並累計次數', about('在不同步數
   )
 
   await page.goto(`${MOCK_SENTRY_UI}/issues`)
-  const row = page.getByRole('row', { name: /華容道測試錯誤/ })
+  const row = page.getByTestId('issue-row').filter({ hasText: /華容道測試錯誤/ })
   await expect(row).toHaveCount(1)
-  await expect(row.getByRole('cell').nth(2)).toHaveText('2')
+  await expect(row.getByTestId('issue-count')).toHaveText('2')
+  await expect(row).toContainText('Error: 華容道測試錯誤（第 <n> 步）')
+  await expect(row).toContainText('throwTestError')
   await snap(page, 'Issues 列表')
 })
 
@@ -106,7 +123,7 @@ test('事件列表即時更新，不需重新整理', about('先開著 mock-sent
   await snap(viewer, '即時更新後的事件列表')
 })
 
-test('錯誤連結到 session replay，並可播放出錯前的畫面', about('操作後送出測試錯誤，等 replay 片段上傳，確認事件頁的「觀看出錯前的操作」連到 Session Replay，播放器重建出華容道的盤面。'), async ({ page, request }) => {
+test('Issue 頁的 Session Replay 區段播放出錯前的畫面', about('操作後送出測試錯誤，等 replay 片段上傳，確認 Issue 頁的「這筆有 Replay」捲到 Session Replay 區段，播放器重建出華容道的盤面，並標出錯誤發生的時間點。'), async ({ page, request }) => {
   await page.goto(HUARONGDAO)
   await page.locator('[data-piece="soldier3"]').click()
   await page.keyboard.press('ArrowRight')
@@ -121,15 +138,19 @@ test('錯誤連結到 session replay，並可播放出錯前的畫面', about('�
     'replay never reached mock-sentry',
   )
 
-  await page.goto(`${MOCK_SENTRY_UI}/events/${event.id}`)
-  await page.getByRole('link', { name: '▶ 觀看出錯前的操作' }).click()
-  await expect(page).toHaveURL(new RegExp(`/replays/${event.replayId}$`))
+  await page.goto(`${MOCK_SENTRY_UI}/issues/${event.issueId}?event=${event.id}`)
+  await page.getByRole('link', { name: '這筆有 Replay' }).click()
+  const section = page.locator('#replay')
+  await expect(section.getByRole('button', { pressed: true })).toContainText(event.replayId!.slice(0, 8))
 
   // rrweb rebuilds the game's DOM inside the player's iframe.
-  const replayed = page.frameLocator('[data-testid="replay-player"] iframe')
+  const replayed = section.frameLocator('[data-testid="replay-player"] iframe')
   await expect(replayed.locator('[data-piece="caocao"]')).toBeAttached()
-  await snap(page, 'Session Replay 播放')
-  await expect(page.locator('.related')).toContainText('華容道測試錯誤')
+  await expect(section).toContainText(/錯誤發生於 \d\d:\d\d/)
+  await expect(section.getByRole('button', { name: '跳到錯誤' })).toBeVisible()
+  await expect(section.getByRole('button', { name: /華容道測試錯誤/ })).toBeVisible() // the error in the step list
+  await section.scrollIntoViewIfNeeded()
+  await snap(page, 'Issue 頁：Session Replay 區段')
 })
 
 test('Web Vitals 依頁面顯示 p75 與評等', about('開啟華容道並互動後關閉分頁觸發上報，確認 Web Vitals 頁面為首頁列出 LCP、FCP、TTFB 的 p75 與評等。'), async ({ context, request }) => {
@@ -161,12 +182,14 @@ test('儀表板顯示統計與最常發生的 issues', about('送出一筆測試
 
   await page.goto(MOCK_SENTRY_UI)
   await expect(page.getByRole('heading', { name: '儀表板' })).toBeVisible()
-  await expect(page.locator('.tile', { hasText: '錯誤' }).locator('.tile__value')).toHaveText('1')
+  const tile = page.locator('.tile').filter({ has: page.locator('.tile__label', { hasText: '錯誤' }) })
+  await expect(tile.locator('.tile__value')).toHaveText('1')
+  await expect(tile).toContainText('最近一筆')
   await expect(page.getByRole('img', { name: '近 30 分鐘每分鐘事件數' })).toBeVisible()
   await expect(page.locator('.card', { hasText: '最常發生的 Issues' })).toContainText('華容道測試錯誤')
 })
 
-test('清除全部會清空事件、replay 與 Web Vitals', about('先累積事件、replay 與 Web Vitals 樣本，按事件頁的「清除全部」後，確認 /api/stats 的各項計數全部歸零。'), async ({ context, request }) => {
+test('清除全部會清空事件、replay 與 Web Vitals', about('先累積事件、replay 與 Web Vitals 樣本，在儀表板按「清除全部資料」並確認後，確認 /api/stats 的各項計數全部歸零。'), async ({ context, request }) => {
   const game = await context.newPage()
   await game.goto(HUARONGDAO)
   await game.getByRole('button', { name: '送出測試錯誤' }).click()
@@ -177,9 +200,10 @@ test('清除全部會清空事件、replay 與 Web Vitals', about('先累積事�
   await waitForApi(request, '/api/stats', (s: { vitalSampleCount: number }) => s.vitalSampleCount > 0, 'no vitals')
 
   const page = await context.newPage()
-  await page.goto(`${MOCK_SENTRY_UI}/events`)
-  await page.getByRole('button', { name: '清除全部' }).click()
-  await expect(page.getByText('尚未收到任何事件。')).toBeVisible()
+  await page.goto(MOCK_SENTRY_UI)
+  await page.getByRole('button', { name: '清除全部資料' }).click()
+  await page.getByRole('button', { name: '確定清除' }).click()
+  await expect(page.getByText('尚無 issue。')).toBeVisible()
 
   const stats = await (await request.get(`${MOCK_SENTRY_API}/api/stats`)).json()
   expect(stats).toMatchObject({ eventCount: 0, issueCount: 0, replayCount: 0, vitalSampleCount: 0, logCount: 0 })

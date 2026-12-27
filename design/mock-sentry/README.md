@@ -1,0 +1,44 @@
+# mock-sentry 設計稿
+
+mock-sentry 介面改版的設計稿（2026-12），以 Claude 的 Design 畫布製作，程式實作見 PR #25。
+
+- **設計稿**：<https://claude.ai/artifact/DwaVittcJU6upF49fvfhMZ>（只有擁有者與被分享的人打得開，其他人請看 `export/` 的圖片）
+- **實作後的畫面**：PR 的 CI run Summary 會有 `ui-compare` 的改版前後截圖；本機可用 `cd e2e && COMPARE_LABEL=after npm run compare` 擷取到 `e2e/compare/shots/`
+
+## 資料夾
+
+| 路徑 | 內容 |
+| --- | --- |
+| `export/` | 從設計稿匯出的圖片（Share › Export），GitHub 上直接檢視 |
+| `source/` | 畫布原始檔：`canvas.json`（畫板位置與標題）與每張畫板的 `*.dc.html`。這是 Design 畫布的格式，要在畫布裡才顯示得出來，直接用瀏覽器開會是空白；用途是之後上傳回畫布繼續修改 |
+
+## 畫板與對應的程式
+
+設計稿上的畫面（左側）與元件（右側「元件」區塊）：
+
+| 畫板 | `source/` 檔案 | 實作 |
+| --- | --- | --- |
+| 儀表板 | `Main.dc.html` | `mock-sentry/src/views/DashboardView.vue`、`components/TimelineChart.vue` |
+| Issues 列表 | `Issues.dc.html` | `views/IssuesView.vue`、`components/Sparkline.vue` |
+| Issue 詳情（事件、Breadcrumbs、Session Replay、Logs 上下排列） | `Event.dc.html` | `views/IssueView.vue`、`components/StackTrace.vue`、`components/ReplayPlayer.vue` |
+| 完整紀錄抽屜（完整紀錄／原始 JSON） | `Drawer.dc.html` | `components/RecordsDrawer.vue` |
+| 按鈕 | `Buttons.dc.html` | `src/style.css` 的 `.btn`、`.btn--primary`、`.btn--danger`、`.btn--icon` |
+| 標籤與狀態 | `Badges.dc.html` | `.level--*`、`.src--*`、`.count-badge`、`.tag`、`App.vue` 的即時狀態 |
+| 表單 | `Inputs.dc.html` | `.input--search`、`.chip`、`.segmented`、`.check` |
+| 分頁與導覽 | `Navigation.dc.html` | `App.vue` 的主選單、`.crumb-nav`、Issue 頁的 `.section-tabs` |
+| 下拉選單 | `Dropdown.dc.html` | `.select`、`.inline-field` |
+| 卡片與資料列 | `Cards.dc.html` | `.tile`、`.issue-stats`、`.replay-card`、`.timeline__row` |
+
+## 實作和設計稿不同的地方
+
+- **播放器**：沿用 rrweb-player 內建的播放列（播放、速度、略過閒置），沒有做設計稿裡附錯誤標記的自訂進度條；「跳到錯誤」與操作時間軸有實作。
+- **下拉選單展開後的樣子**：畫面上用的是原生 `<select>`，展開的清單由瀏覽器決定；設計稿「下拉選單」畫板的展開樣式（色點、數量、打勾）沒有實作。
+- **範例數據**：設計稿裡的數字（21 筆事件、6 位使用者等）是示範用，實際畫面顯示 mock-sentry 收到的資料。
+- **出錯位置的行號**：設計稿寫 `src/App.vue:87`；實際顯示的是瀏覽器執行時的行號（Vite 轉換後，例如 `:117`），mock-sentry 沒有套用 source map。
+
+## 更新設計稿時
+
+1. 在設計稿上修改。
+2. 從 Share › Export 匯出新的圖片，取代 `export/` 裡同名的檔案。
+3. 用 Artifact 工具讀回畫布的 `project/*` 檔案，更新 `source/`。
+4. 介面也跟著改的話，更新上面的對應表與「實作和設計稿不同的地方」，並用 `npm run compare` 擷取改版前後截圖。

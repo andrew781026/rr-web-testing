@@ -6,7 +6,8 @@
     "test": "playwright test",
     "test:ui": "playwright test --ui",
     "report": "playwright show-report",
-    "screens": "playwright test -c playwright.screens.config.ts"
+    "screens": "playwright test -c playwright.screens.config.ts",
+    "compare": "playwright test -c playwright.compare.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2"

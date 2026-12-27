@@ -56,7 +56,7 @@ function cleanFilename(filename) {
 }
 
 /** Numbers in messages (step counts, ids) shouldn't split an issue. */
-function normalizeText(text) {
+export function normalizeText(text) {
   return text.replace(/\d+/g, '<n>')
 }
 
@@ -97,6 +97,36 @@ export function toStoredEvent(projectId, raw) {
     breadcrumbs: extractBreadcrumbs(raw),
     raw,
   }
+}
+
+/** Library code (node_modules, Vite's pre-bundled deps) as opposed to the app's own. */
+export const isLibraryFile = (filename) => !!filename && /node_modules|\.vite\/deps/.test(filename)
+
+/** Path of a frame's file without the origin or Vite's `?v=` cache buster. */
+function shortPath(filename) {
+  try {
+    return new URL(filename).pathname
+  } catch {
+    return cleanFilename(filename)
+  }
+}
+
+/** "function · file:line" of the newest frame in the app's own code, like Sentry's culprit. */
+export function culpritOf(event) {
+  const frames = event.exceptions?.[0]?.frames ?? []
+  const frame = frames.find((f) => f.inApp && !isLibraryFile(f.filename)) ?? frames[0]
+  if (!frame) return null
+  const file = frame.filename ? shortPath(frame.filename).replace(/^\//, '') : '(unknown)'
+  return `${frame.function ?? '<anonymous>'} · ${file}${frame.lineno ? `:${frame.lineno}` : ''}`
+}
+
+/**
+ * Who an event happened to: the SDK's `user` when the app sets one, otherwise its replay (one browser
+ * session). Null when neither is known.
+ */
+export function userKeyOf(event) {
+  const u = event.raw?.user
+  return u?.id ?? u?.email ?? u?.username ?? u?.ip_address ?? event.replayId ?? null
 }
 
 /** List-view shape of an event (no breadcrumbs / raw payload). */

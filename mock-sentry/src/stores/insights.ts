@@ -26,6 +26,12 @@ export interface Stats {
   logCount: number
   byLevel: Record<string, number>
   timeline: { minute: string; count: number }[]
+  recentEventCount: number
+  errorIssueCount: number
+  latestErrorAt: string | null
+  longestReplayMs: number
+  /** Every project that has sent anything, whatever the filter. */
+  projects: string[]
   topIssues: Issue[]
 }
 
@@ -37,9 +43,12 @@ export const useInsightsStore = defineStore('insights', () => {
   const vitalsLoaded = ref(false)
   const loading = ref(false)
   const error = ref<string | null>(null)
+  /** Dashboard project filter ('' = all projects); kept here so live updates refetch the same scope. */
+  const project = ref('')
 
   async function fetchStats() {
-    const data = await tracked({ loading, error }, () => api<Stats>('/api/stats'))
+    const query = project.value ? `?project=${encodeURIComponent(project.value)}` : ''
+    const data = await tracked({ loading, error }, () => api<Stats>(`/api/stats${query}`))
     if (data) {
       stats.value = data
       statsLoaded.value = true
@@ -54,5 +63,5 @@ export const useInsightsStore = defineStore('insights', () => {
     }
   }
 
-  return { stats, vitals, statsLoaded, vitalsLoaded, loading, error, fetchStats, fetchVitals }
+  return { stats, vitals, statsLoaded, vitalsLoaded, loading, error, project, fetchStats, fetchVitals }
 })

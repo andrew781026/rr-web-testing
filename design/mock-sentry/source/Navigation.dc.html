@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>mock-sentry 分頁與導覽元件</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#7a1fd1;text-decoration:none}a:hover{color:#5b139e;text-decoration:underline}
+</style>
+</helmet>
+<div style="width: 1000px; height: 540px; box-sizing: border-box; padding: 48px; background: #f7f6f9; font-family: Inter, 'Noto Sans TC', system-ui, sans-serif; color: #2a2533; display: flex; flex-direction: column; gap: 28px">
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <h1 style="margin: 0; font-size: 28px; font-weight: 700; color: #08060d">分頁與導覽</h1>
+    <p style="margin: 0; font-size: 15px; color: #5d5768">主選單切換頁面；區段分頁列只在同一頁裡捲動，捲過標頭後固定在頂端。</p>
+  </div>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: #6b6375">主選單</span>
+    <nav aria-label="主選單範例" style="display: flex; align-items: center; gap: 28px; padding: 0 24px; min-height: 60px; background: #ffffff; border: 1px solid #e5e4e7; border-radius: 12px">
+      <a href="Main.dc.html" style="font-size: 18px; font-weight: 700; color: #08060d; text-decoration: none; margin-right: 12px">mock-<span style="color: #aa3bff">sentry</span></a>
+      <a href="Main.dc.html" style="font-size: 15px; color: #5d5768; padding: 18px 0">儀表板</a>
+      <a href="Issues.dc.html" aria-current="page" style="font-size: 15px; font-weight: 600; color: #08060d; padding: 18px 0; border-bottom: 2px solid #aa3bff">Issues</a>
+      <a href="Navigation.dc.html" style="font-size: 15px; color: #5d5768; padding: 18px 0">Web Vitals</a>
+      <span style="margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #15803d; background: rgba(21,128,61,0.1); padding: 6px 12px; border-radius: 999px">
+        <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #15803d"></span>即時更新中
+      </span>
+    </nav>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: #6b6375">位置</span>
+    <nav aria-label="位置範例" style="display: flex; gap: 8px; align-items: center; font-size: 14px; color: #5d5768">
+      <a href="Issues.dc.html">Issues</a><span aria-hidden="true">/</span><span>1 · huarongdao</span>
+    </nav>
+  </section>
+
+  <section style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: #6b6375">區段分頁列・接在標頭下</span>
+      <nav aria-label="區段範例" style="display: flex; gap: 24px; padding: 0 20px; background: #ffffff; border: 1px solid #e5e4e7; border-top-color: #f0eff2; border-radius: 0 0 12px 12px">
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
+          <a href="#" aria-current="{{ t.current }}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 52px; font-size: 14px; font-weight: {{ t.weight }}; color: {{ t.color }}; border-bottom: 2px solid {{ t.line }}; text-decoration: none; white-space: nowrap">{{ t.label }}<span style="font-size: 12px; font-weight: 600; color: {{ t.badgeFg }}; background: {{ t.badgeBg }}; padding: 2px 8px; border-radius: 999px">{{ t.count }}</span></a>
+        </sc-for>
+      </nav>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: #6b6375">區段分頁列・固定在頂端時</span>
+      <nav aria-label="區段範例（固定）" style="display: flex; gap: 24px; padding: 0 20px; background: #ffffff; border: 1px solid #e5e4e7; border-radius: 0 0 12px 12px; box-shadow: 0 6px 16px rgba(20,16,30,0.1)">
+        <sc-for list="{{ tabsStuck }}" as="t" hint-placeholder-count="3">
+          <a href="#" aria-current="{{ t.current }}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 52px; font-size: 14px; font-weight: {{ t.weight }}; color: {{ t.color }}; border-bottom: 2px solid {{ t.line }}; text-decoration: none; white-space: nowrap">{{ t.label }}<span style="font-size: 12px; font-weight: 600; color: {{ t.badgeFg }}; background: {{ t.badgeBg }}; padding: 2px 8px; border-radius: 999px">{{ t.count }}</span></a>
+        </sc-for>
+      </nav>
+    </div>
+  </section>
+  <p style="margin: 0; font-size: 13px; color: #5d5768">捲到哪個區段，就把那個分頁標成選中；點分頁平滑捲動，使用者開了「減少動態效果」時直接跳過去。</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1000,"height":540}}'>
+class Component extends DCLogic {
+  renderVals() {
+    function tabs(active) {
+      return [
+        { id: 'event', label: '事件詳情', count: 21 },
+        { id: 'crumbs', label: 'Breadcrumbs', count: 6 },
+        { id: 'replay', label: 'Replay', count: 3 }
+      ].map(function (t) {
+        var on = t.id === active;
+        return Object.assign({}, t, {
+          current: on ? 'location' : 'false', weight: on ? 600 : 500, color: on ? '#08060d' : '#5d5768',
+          line: on ? '#aa3bff' : 'transparent', badgeFg: on ? '#7a1fd1' : '#5d5768', badgeBg: on ? 'rgba(170,59,255,0.1)' : '#f0eff2'
+        });
+      });
+    }
+    return { tabs: tabs('event'), tabsStuck: tabs('replay') };
+  }
+}
+</script>
+</body>
+</html>

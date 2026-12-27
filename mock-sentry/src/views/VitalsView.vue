@@ -18,16 +18,17 @@ function format(name: VitalName, value: number) {
 
 <template>
   <main class="page">
-    <header class="page__header"><h1>Web Vitals</h1></header>
-    <p class="muted">
-      由 <code>browserTracingIntegration</code> 收集。每頁顯示第 75 百分位數（p75），與 Google 評估 Core Web Vitals 的方式相同。
-    </p>
+    <header class="page__title">
+      <h1>Web Vitals</h1>
+      <p class="page__intro">由 <code>browserTracingIntegration</code> 收集。每頁顯示第 75 百分位數（p75），與 Google 評估 Core Web Vitals 的方式相同。</p>
+    </header>
 
     <p v-if="insights.error" class="error">{{ insights.error }}</p>
     <p v-else-if="!data" class="muted">載入中…</p>
-    <p v-else-if="!data.pages.length" class="muted">尚未收到任何 Web Vitals。</p>
+    <p v-else-if="!data.pages.length" class="empty">尚未收到任何 Web Vitals。</p>
 
     <template v-else>
+      <div class="panel table-wrap">
       <table class="data-table vitals-table">
         <thead>
           <tr>
@@ -49,8 +50,9 @@ function format(name: VitalName, value: number) {
           </tr>
         </tbody>
       </table>
+      </div>
 
-      <details>
+      <details class="card">
         <summary>門檻說明</summary>
         <table class="data-table">
           <thead><tr><th>指標</th><th>良好</th><th>不佳</th></tr></thead>
@@ -64,7 +66,9 @@ function format(name: VitalName, value: number) {
         </table>
       </details>
 
+      <section class="card">
       <h2>最近的量測</h2>
+      <div class="table-wrap">
       <table class="data-table">
         <thead><tr><th>時間</th><th>指標</th><th>數值</th><th>頁面</th></tr></thead>
         <tbody>
@@ -76,6 +80,8 @@ function format(name: VitalName, value: number) {
           </tr>
         </tbody>
       </table>
+      </div>
+      </section>
     </template>
   </main>
 </template>

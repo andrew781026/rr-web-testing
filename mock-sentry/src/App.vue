@@ -1,30 +1,41 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { useLiveStore } from './stores/live'
 
 const live = useLiveStore()
+const route = useRoute()
 onMounted(() => live.connect())
 
+/**
+ * Events, replays and logs are read inside an issue; their full lists stay reachable from the
+ * dashboard's figures, so the main menu keeps only the top-level pages.
+ */
 const LINKS = [
-  { to: '/', label: '儀表板' },
-  { to: '/events', label: '事件' },
-  { to: '/issues', label: 'Issues' },
-  { to: '/replays', label: 'Replays' },
-  { to: '/logs', label: '日誌' },
-  { to: '/vitals', label: 'Web Vitals' },
+  { to: '/', label: '儀表板', match: (p: string) => p === '/' },
+  { to: '/issues', label: 'Issues', match: (p: string) => p.startsWith('/issues') || p.startsWith('/events') },
+  { to: '/vitals', label: 'Web Vitals', match: (p: string) => p.startsWith('/vitals') },
 ]
 </script>
 
 <template>
-  <nav class="nav">
-    <RouterLink to="/" class="nav__brand">mock-<span>sentry</span></RouterLink>
-    <RouterLink v-for="l in LINKS" :key="l.to" :to="l.to" class="nav__link" :exact-active-class="l.to === '/' ? 'nav__link--active' : ''" :active-class="l.to === '/' ? '' : 'nav__link--active'">
-      {{ l.label }}
-    </RouterLink>
-    <span :class="['live', { 'live--on': live.connected }]" data-testid="live-status">
-      <span class="live__dot" aria-hidden="true" />
-      {{ live.connected ? '即時更新中' : '未連線' }}
-    </span>
-  </nav>
+  <header class="topbar">
+    <nav class="nav" aria-label="主選單">
+      <RouterLink to="/" class="nav__brand">mock-<span>sentry</span></RouterLink>
+      <RouterLink
+        v-for="l in LINKS"
+        :key="l.to"
+        :to="l.to"
+        :class="['nav__link', { 'nav__link--active': l.match(route.path) }]"
+        :aria-current="l.match(route.path) ? 'page' : undefined"
+      >
+        {{ l.label }}
+      </RouterLink>
+      <span :class="['live', { 'live--on': live.connected }]" data-testid="live-status">
+        <span class="live__dot" aria-hidden="true" />
+        {{ live.connected ? '即時更新中' : '未連線，重試中' }}
+      </span>
+    </nav>
+  </header>
   <RouterView />
 </template>

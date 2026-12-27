@@ -18,14 +18,15 @@ function pathOf(url: string | undefined) {
 
 <template>
   <main class="page">
-    <header class="page__header"><h1>Session Replays</h1></header>
-    <p class="muted">
-      SDK 以 rrweb 錄下畫面變化，約每 5 秒上傳一段；mock-sentry 會把同一個 replay 的片段接起來播放。
-    </p>
+    <header class="page__title">
+      <h1>Session Replays</h1>
+      <p class="page__intro">SDK 以 rrweb 錄下畫面變化，約每 5 秒上傳一段；mock-sentry 會把同一個 replay 的片段接起來播放。</p>
+    </header>
 
     <p v-if="store.error" class="error">{{ store.error }}</p>
-    <p v-else-if="!store.replays.length" class="muted">尚未收到任何 replay。</p>
-    <table v-else class="data-table">
+    <p v-else-if="!store.replays.length" class="empty">尚未收到任何 replay。</p>
+    <div v-else class="panel table-wrap">
+    <table class="data-table">
       <thead>
         <tr><th>開始時間</th><th>長度</th><th>頁面</th><th>片段</th><th>錯誤</th><th></th></tr>
       </thead>
@@ -43,5 +44,6 @@ function pathOf(url: string | undefined) {
         </tr>
       </tbody>
     </table>
+    </div>
   </main>
 </template>
