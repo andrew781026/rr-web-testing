@@ -150,6 +150,7 @@ npm run screens                   # 重新擷取 remotion 影片用的截圖到 
 - **埠號被佔用時換埠測試**：3001 等埠被其他程式佔用時，不要停掉那個程式，改用 `E2E_MOCK_SENTRY_PORT=3201 npm test` 之類的方式換埠。
 - **語音輸入**：使用者常用語音輸入，可能有錯字或簡繁混用，請依上下文判斷（例如「break」是 Breadcrumbs），用一句話說明你的理解後直接做。使用者不使用 Pencil，Pencil MCP 沒連上不必提出。
 - **專案記錄放在 repo**：需要跨 session 保留的資訊寫進這個檔案或 `TODO.md`，不要寫到使用者目錄（`~/.claude/`）的 memory。
+- **交辦的工作交給 subagent**：使用者每次交辦的工作（讀檔、改檔、執行指令等）都開一個 subagent（Agent 工具）執行，不要在主 agent 直接操作；主 agent 負責理解需求、交代任務與回報結果。
 
 ## Agent 回覆語氣
 
