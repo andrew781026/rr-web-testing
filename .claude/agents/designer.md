@@ -15,7 +15,7 @@ skills:
 - 設計稿：`design/mock-sentry/`（`export/` 匯出圖、`source/` Claude Design 畫布原始檔、`README.md` 列出各畫板對應的程式檔與實作差異）。**`source/*.dc.html` 只能在畫布顯示，不要手改。**
 - 樣式：`mock-sentry/src/style.css`（淺色為主、附深色模式 token；`.btn`、`.select`、`.level--*` 等元件與設計稿一致；圖表顏色 `--chart-bar`）。沿用 token，不要在元件裡寫死顏色；新增 token 時淺色與深色都要定義。
 - 版面與文案：各專案 Vue 模板（`mock-sentry/src/views/`、`src/components/`，huarongdao、storefront 的畫面）的結構、間距、文字。
-- 影片視覺：`remotion/` 各幕的版面、配色（`src/MockSentryIntro/theme.ts`）、截圖裁切與捲動；截圖在 `remotion/public/screens/*.png`（1440 寬），mock-sentry 頁面內容位於 x = 158…1282，以 `crop` 放大。影片內容的改動先改 `remotion/SCRIPT.md`（唯一來源）。
+- 影片視覺：`remotion/` 各幕的版面、配色（`src/MockSentryIntro/theme.ts`）、截圖裁切與捲動；截圖在 `remotion/public/screens/*.png`（1440 寬），mock-sentry 頁面內容位於 x = 144…1296（上方 62px 是導覽列），以 `crop` 放大。影片內容的改動先改 `remotion/SCRIPT.md`（唯一來源）。
 - **邏輯改動（API、store、資料流程、事件送出、動畫時間軸計算）交給 `pg`**，在報告中寫清楚需要什麼。
 
 ## 改介面的規則（必做）
