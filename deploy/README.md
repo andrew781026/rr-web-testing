@@ -3,7 +3,7 @@
 每次合併到 `main` 且 CI 通過後，`.github/workflows/release.yml` 會：
 
 1. 建置 `mock-sentry`、`huarongdao`、`storefront` 的 Docker 映像（以 build arg `BASE=/<專案>/` 建成子路徑版），推到 GHCR（`ghcr.io/<owner>/rr-web-testing/<專案>:<commit>` 與 `:latest`）。
-2. 自動安裝 DigitalOcean CLI（`doctl`），依 Droplet 名稱查出它的 IP；**找不到就自動建立一台**（Ubuntu，開機時由 `deploy/cloud-init.sh` 安裝 Docker 並建立部署使用者）。等 SSH 可以連線後，確認主機上有 Docker（手動建立的主機若還沒裝，會自動安裝），再透過 SSH 把 `deploy/docker-compose.yml` 複製到 Droplet 的 `~/rr-web-testing/`，寫好 `.env`，執行 `docker compose pull && up -d`；接著用 certbot 申請 Let's Encrypt 憑證，由兩層 nginx 提供服務（外層 `edge` 在 443 以 HTTPS 依網域分流，內層 `demo-sentry` 在同一個網域下依路徑分流到三個服務），最後檢查兩層是否都有回應。
+2. 自動安裝 DigitalOcean CLI（`doctl`），依 Droplet 名稱查出它的 IP；**找不到就自動建立一台**（Ubuntu，開機時由 `deploy/cloud-init.sh` 安裝 Docker 並建立部署使用者）。等 SSH 可以連線後，確認主機上有 Docker（手動建立的主機若還沒裝，會自動安裝），再透過 SSH 把 `deploy/docker-compose.yml`、`deploy/issue-certs.sh` 與 `deploy/nginx/` 複製到 Droplet 的 `~/rr-web-testing/`（`nginx/` 會整個換新），寫好 `.env`，執行 `docker compose pull && docker compose up -d --remove-orphans`，再重啟 `demo-sentry` 與 `edge` 讓兩層 nginx 重新讀設定；接著用 certbot 申請 Let's Encrypt 憑證，由兩層 nginx 提供服務（外層 `edge` 在 443 以 HTTPS 依網域分流，內層 `demo-sentry` 在同一個網域下依路徑分流到三個服務），最後檢查兩層是否都有回應。
 3. 在 CI 上 render 介紹影片。
 4. 建立 GitHub Release（標籤 `vYYYY.MM.DD.<執行編號>`），附上 `mock-sentry-intro.mp4`。
 
@@ -75,6 +75,9 @@ ssh-keygen -t ed25519 -f droplet-deploy -N "" -C rr-web-testing-deploy
 3. DNS 加一筆指向 Droplet 的 A 紀錄（DNS only）。下次部署會自動申請它的憑證。
 - mock-sentry 的資料存在 Docker volume `mock-sentry-data`，重新部署不會遺失；在畫面上按「清除全部」才會刪除。
 - 其他應用程式要送資料到線上的 mock-sentry，把 DSN 設成 `https://public@demo-sentry.andrewdeveloper.tw/mock-sentry/<專案 ID>` 即可。
+
+## Docker 設定一覽
+各 service、環境變數、建置參數與 volume 的對照表見 [`docs/deploy.md`](../docs/deploy.md)。
 
 ## 本機試跑
 ```
