@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import express from 'express'
-import { parseEnvelope } from './envelope.js'
+import { isPlainObject, parseEnvelope } from './envelope.js'
 import { culpritOf, normalizeText, summarizeEvent, toStoredEvent, userKeyOf } from './events.js'
 import { toStoredLogs } from './logs.js'
 import { symbolicateExceptions } from './sourcemaps.js'
@@ -199,6 +199,7 @@ export function createApp({ storage = memoryOnly(), distDir = fileURLToPath(new 
     } catch (err) {
       return res.status(400).json({ error: `Invalid event: ${err.message}` })
     }
+    if (!isPlainObject(payload)) return res.status(400).json({ error: 'Invalid event: not a JSON object' })
     await saveEvent(req.params.projectId, payload)
     notify('events')
     res.json({ id: payload.event_id ?? null })

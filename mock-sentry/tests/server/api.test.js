@@ -119,6 +119,39 @@ describe('接收端', () => {
     expect((await get('/health')).body).toEqual({ ok: true })
   })
 
+  test('store 收到不是物件的 JSON（null、數字、字串、陣列）回 400，不會存入', async () => {
+    for (const body of ['null', '123', '"x"', '[]']) {
+      const res = await fetch(`${api}/1/store`, { method: 'POST', body })
+      expect(res.status, body).toBe(400)
+      expect(await res.json()).toEqual({ error: 'Invalid event: not a JSON object' })
+    }
+    expect((await get('/events')).body).toEqual([])
+  })
+
+  test('envelope 的 event 等 item 不是物件時略過，其他 item 照常收下', async () => {
+    for (const body of ['null', '123', '"x"', '[]']) {
+      const res = await fetch(`${api}/1/envelope`, {
+        method: 'POST',
+        body: ['{}', '{"type":"event"}', body, '{"type":"log"}', body, '{"type":"span"}', body, '{"type":"transaction"}', body, '{"type":"replay_event"}', body].join('\n'),
+      })
+      expect(res.status, body).toBe(200)
+    }
+    expect((await get('/stats')).body).toMatchObject({ eventCount: 0, logCount: 0, replayCount: 0, vitalSampleCount: 0 })
+    // a valid item next to an invalid one is still ingested
+    const res = await postEnvelope('1', {}, [[{ type: 'event' }, 'null'], [{ type: 'event' }, { message: '有效的事件', level: 'info' }]])
+    expect(res.status).toBe(200)
+    expect((await get('/events')).body.map((e) => e.title)).toEqual(['有效的事件'])
+  })
+
+  test('envelope 標頭或 item 標頭不是物件時回 400', async () => {
+    for (const body of ['null\n{"type":"event"}\n{}', '123', '[]\n', '{}\nnull\n{}', '{}\n[]\n{}', '{}\n"x"\n{}']) {
+      const res = await fetch(`${api}/1/envelope`, { method: 'POST', body })
+      expect(res.status, body).toBe(400)
+      expect((await res.json()).error).toMatch(/^Invalid envelope: (envelope|item) header is not an object$/)
+    }
+    expect((await get('/events')).body).toEqual([])
+  })
+
   test('MOCK_SENTRY_SOURCEMAPS 關閉時保留瀏覽器回報的行號', async () => {
     sourceMapOptions.enabled = false
     try {
