@@ -879,8 +879,8 @@ test.describe('反面：不合法的資料與分組', () => {
     expect((await eventDetail(request, event.event_id)).title).toBe(`TypeError: ${event.exception.values[0].value}`)
   })
 
-  test('store 收到不是物件的 JSON（null、數字）回 400，伺服器照常運作', about('對 /api/1/store 送出合法 JSON 但不是事件物件的 null 與 123，確認回 400（與其他不合法內容一致）而不是 500，沒有存入事件，之後合法的事件照常存入。'), async ({ request }) => {
-    for (const body of ['null', '123']) {
+  test('store 收到不是物件的 JSON（null、數字、字串、陣列）回 400，伺服器照常運作', about('對 /api/1/store 送出合法 JSON 但不是事件物件的 null、123、\"x\" 與 []，確認回 400（與其他不合法內容一致）而不是 500，沒有存入事件，之後合法的事件照常存入。'), async ({ request }) => {
+    for (const body of ['null', '123', '"x"', '[]']) {
       const res = await request.post(`${MOCK_SENTRY_API}/api/1/store`, { data: body, headers: { 'content-type': 'text/plain' } })
       expect(res.status(), `store ← ${body}`).toBe(400)
     }
@@ -888,6 +888,41 @@ test.describe('反面：不合法的資料與分組', () => {
     const event = errorEvent('http://localhost/', [{ filename: 'app:///main.js', function: 'main', lineno: 1, colno: 1 }])
     await ingest(request, event)
     await eventDetail(request, event.event_id)
+  })
+
+  test('envelope 裡不是物件的 item 被略過，同一個 envelope 的合法 item 照收', about('送出一個 envelope：event、log、span、transaction、replay_event 的內容是 null、數字、字串或陣列，後面再接一個指向可還原 fixture 腳本的合法 event，確認回 200、只存入那一筆合法事件（frame 照常還原成 chargeCard）、沒有多出日誌／replay／Web Vitals；envelope 標頭或 item 標頭不是物件時回 400 且不存任何東西，之後伺服器照常接收。'), async ({ request }) => {
+    const dir = scope()
+    fixture.route(`${dir}/assets/min.js`, send(`${MINIFIED}\n//# sourceMappingURL=min.js.map\n`))
+    fixture.route(`${dir}/assets/min.js.map`, send(fixtureMap(), 'application/json'))
+    const valid = errorEvent(`${fixture.origin}${dir}/`, [frameAt(`${fixture.origin}${dir}/assets/min.js`)])
+    const post = (body: string) =>
+      request.post(`${MOCK_SENTRY_API}/api/1/envelope`, { data: body, headers: { 'content-type': 'text/plain' } })
+    const stats = async () => (await request.get(`${MOCK_SENTRY_API}/api/stats`)).json()
+    const before = await stats()
+
+    const junk = ['null', '123', '"x"', '[1,2]']
+    const lines = [JSON.stringify({ event_id: valid.event_id })]
+    for (const [i, type] of ['event', 'log', 'span', 'transaction', 'replay_event'].entries()) lines.push(JSON.stringify({ type }), junk[i % junk.length])
+    lines.push(JSON.stringify({ type: 'event' }), JSON.stringify(valid))
+    const res = await post(lines.join('\n') + '\n')
+    expect(res.status()).toBe(200)
+    expect((await res.json()).id).toBe(valid.event_id)
+
+    const events: { id: string }[] = await (await request.get(`${MOCK_SENTRY_API}/api/events`)).json()
+    expect(events.map((e) => e.id)).toEqual([valid.event_id])
+    expect((await eventDetail(request, valid.event_id)).exceptions[0].frames[0]).toMatchObject({ function: 'chargeCard', lineno: ORIGINAL_LINE })
+    const after = await stats()
+    for (const key of ['logCount', 'replayCount', 'vitalSampleCount']) expect(after[key], key).toBe(before[key])
+
+    for (const body of ['[]\n{"type":"event"}\n{}\n', 'null\n', `{}\nnull\n${JSON.stringify(valid)}\n`, `{}\n["event"]\n${JSON.stringify(valid)}\n`]) {
+      const bad = await post(body)
+      expect(bad.status(), JSON.stringify(body)).toBe(400)
+      expect((await bad.json()).error).toMatch(/^Invalid envelope: (envelope|item) header is not an object$/)
+    }
+    expect((await (await request.get(`${MOCK_SENTRY_API}/api/events`)).json()).length).toBe(1)
+    const next = errorEvent('http://localhost/', [{ filename: 'app:///main.js', function: 'main', lineno: 1, colno: 1 }])
+    await ingest(request, next)
+    await eventDetail(request, next.event_id)
   })
 
   test('自訂 fingerprint 的分組不受 source map 影響', about('送出 fingerprint 相同、但 frame 一個可還原（fixture 腳本）一個不可還原的兩個錯誤，確認兩者合併成同一個 Issue；fingerprint 含 {{ default }} 的錯誤則照預設規則以還原後的位置分組（換回同一個原始函式的兩個不同腳本合併，與未還原的分開）。'), async ({ request }) => {
