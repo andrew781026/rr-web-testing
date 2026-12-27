@@ -13,7 +13,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `e2e/` — Playwright 端對端測試，測試 huarongdao、storefront 與 mock-sentry。
 - `remotion/` — Remotion 4（React 19）影片專案，由 `create-video` 的 Hello World 範本建立。
 - `design/` — 介面設計稿（非 npm 專案）。`design/mock-sentry/` 放 mock-sentry 的設計稿：`export/` 是匯出的圖片、`source/` 是 Claude Design 畫布的原始檔（`*.dc.html` 只能在畫布裡顯示），`README.md` 列出各畫板對應的程式檔與實作上的差異；改 mock-sentry 介面時請一併對照、更新。
-- `docs/` — 文件（非 npm 專案）。`docs/sessions/` 放匯出的 Claude Code session 紀錄（已去識別化），用法見 `docs/sessions/README.md`；這些紀錄不會出現在 GitHub Pages（Pages 由 `release.yml` 只上傳 `pages/` 資料夾部署），但 repo 是公開的，任何人都能在 GitHub 上看到。
+- `docs/` — 文件（非 npm 專案）。`docs/deploy.md` 是 Docker 設定一覽（compose 各 service、`.env` 與容器環境變數、建置參數、volume），改部署設定時請一併更新；`docs/sessions/` 放匯出的 Claude Code session 紀錄（已去識別化），用法見 `docs/sessions/README.md`；這些紀錄不會出現在 GitHub Pages（Pages 由 `release.yml` 只上傳 `pages/` 資料夾部署），但 repo 是公開的，任何人都能在 GitHub 上看到。
 - `.claude/agents/` — 放依角色分工的 subagent 定義（`pg`、`qa`、`designer`、`pm`、`researcher`；frontmatter 的 description 不可含 ` #` 與半形 `: `）。
 
 只有 `remotion/` 設定了 linter（`npm run lint`）。測試有兩種：`mock-sentry/` 的 Vitest（`npm test`：`tests/server/` 的單元與 API 測試、`tests/components/` 的元件測試；`npm run test:smoke` 在 build 後啟動正式版 server 檢查首頁與 `/api/stats`），以及 `e2e/` 的 Playwright 端對端測試。
