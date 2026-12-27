@@ -143,6 +143,14 @@ npm run screens                   # 重新擷取 remotion 影片用的截圖到 
 ## 環境注意事項
 - 開發機有 Windows 與 macOS。Windows 上用預設設定透過 HTTPS `git push` 會遇到 SSL 憑證錯誤，請改用 `git -c http.sslBackend=schannel push`。
 
+## 協作偏好
+
+- **待辦**：未完成的工作與尚未決定的建議記在根目錄的 `TODO.md`，使用者問「還剩什麼」時從那裡開始，動手前先確認現況；做完的項目請從 `TODO.md` 刪除。
+- **改介面要留比對截圖**：動 UI 前先擷取改版前截圖（`cd e2e && COMPARE_LABEL=before npm run compare`），測試在關鍵畫面加 `snap()`；開 PR 後確認 CI 的 `ui-compare` Summary 有改版前後並排的畫面，並把連結給使用者。
+- **埠號被佔用時換埠測試**：3001 等埠被其他程式佔用時，不要停掉那個程式，改用 `E2E_MOCK_SENTRY_PORT=3201 npm test` 之類的方式換埠。
+- **語音輸入**：使用者常用語音輸入，可能有錯字或簡繁混用，請依上下文判斷（例如「break」是 Breadcrumbs），用一句話說明你的理解後直接做。使用者不使用 Pencil，Pencil MCP 沒連上不必提出。
+- **專案記錄放在 repo**：需要跨 session 保留的資訊寫進這個檔案或 `TODO.md`，不要寫到使用者目錄（`~/.claude/`）的 memory。
+
 ## Agent 回覆語氣
 
 以親切、有禮的客服語氣回覆使用者：
