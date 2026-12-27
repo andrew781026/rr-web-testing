@@ -16,9 +16,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `docs/` — 文件（非 npm 專案）。`docs/sessions/` 放匯出的 Claude Code session 紀錄（已去識別化），用法見 `docs/sessions/README.md`；這些紀錄不會出現在 GitHub Pages（Pages 由 `release.yml` 只上傳 `pages/` 資料夾部署），但 repo 是公開的，任何人都能在 GitHub 上看到。
 - `.claude/agents/` — 放依角色分工的 subagent 定義（`pg`、`qa`、`designer`、`pm`、`researcher`；frontmatter 的 description 不可含 ` #` 與半形 `: `）。
 
-只有 `remotion/` 設定了 linter（`npm run lint`）；唯一的測試是 `e2e/` 的 Playwright 測試。
+只有 `remotion/` 設定了 linter（`npm run lint`）。測試有兩種：`mock-sentry/` 的 Vitest（`npm test`：`tests/server/` 的單元與 API 測試、`tests/components/` 的元件測試；`npm run test:smoke` 在 build 後啟動正式版 server 檢查首頁與 `/api/stats`），以及 `e2e/` 的 Playwright 端對端測試。
 
-GitHub Actions（`.github/workflows/ci.yml`）在 push 到 `main` 與 PR 時執行：建置 `mock-sentry`、`huarongdao`、`rr-web`、`storefront`，執行 `remotion` 的 lint 與 bundle，以及 `e2e/` 的 Playwright 測試（不論成敗，HTML 報告與截圖都會上傳成 artifact `playwright-report`，run 的 Summary 附下載連結；`e2e-summary` job 另把每個測試的描述、結果與截圖寫進 Summary，截圖推到 orphan 分支 `e2e-screenshots` 的 `runs/<run id>-<attempt>/` 供顯示，每次重建成單一 commit、只留最近 20 次，fork 的 PR 只顯示文字；推送時用 `--force-with-lease` 並重試，以免和 `ui-compare` 互相覆蓋）。PR 另有 `ui-compare` job：分別 checkout PR 與 base 分支，用 PR 裡的 `e2e/compare/compare.spec.ts` 以同一組資料擷取 mock-sentry 各頁，改版前後並排寫進 Summary（圖片放在同一分支的 `compare/<run id>-<attempt>/`，也上傳成 artifact `ui-compare`）。新增專案時記得一併加進 workflow。
+GitHub Actions（`.github/workflows/ci.yml`）在 push 到 `main` 與 PR 時執行：建置 `mock-sentry`、`huarongdao`、`rr-web`、`storefront`（mock-sentry 另跑 `npm test` 與 `npm run test:smoke`），執行 `remotion` 的 lint 與 bundle，以及 `e2e/` 的 Playwright 測試（不論成敗，HTML 報告與截圖都會上傳成 artifact `playwright-report`，run 的 Summary 附下載連結；`e2e-summary` job 另把每個測試的描述、結果與截圖寫進 Summary，截圖推到 orphan 分支 `e2e-screenshots` 的 `runs/<run id>-<attempt>/` 供顯示，每次重建成單一 commit、只留最近 20 次，fork 的 PR 只顯示文字；推送時用 `--force-with-lease` 並重試，以免和 `ui-compare` 互相覆蓋）。PR 另有 `ui-compare` job：分別 checkout PR 與 base 分支，用 PR 裡的 `e2e/compare/compare.spec.ts` 以同一組資料擷取 mock-sentry 各頁，改版前後並排寫進 Summary（圖片放在同一分支的 `compare/<run id>-<attempt>/`，也上傳成 artifact `ui-compare`）。新增專案時記得一併加進 workflow。
 
 合併到 `main` 且 CI 通過後，`.github/workflows/release.yml`（`workflow_run` 觸發）會把 `mock-sentry`、`huarongdao`、`storefront` 建成 Docker 映像（build arg `BASE=/<專案>/`）推到 GHCR，用 `digitalocean/action-doctl` 安裝 doctl、依 `DROPLET_NAME` 查出 Droplet 的 IP（找不到就用 `deploy/cloud-init.sh` 自動建立一台並裝好 Docker；或直接用 `DROPLET_HOST`），確認主機上有 Docker 後，透過 SSH 以 `deploy/docker-compose.yml` 部署到 DigitalOcean Droplet（兩層 nginx：外層 `edge`（`deploy/nginx/edge/`）對外 80/443，負責 TLS 並依網域分流，每個網站一份 `templates/<網站>.conf.template`，不認識的網域回 444，憑證每個網域一張、清單為 `.env` 的 `EDGE_DOMAINS`；內層 router `demo-sentry`（`deploy/nginx/demo-sentry/default.conf`，不管網域、轉址用相對網址）把網域 `demo-sentry.andrewdeveloper.tw`（變數 `DEMO_DOMAIN`）依路徑分流：`/mock-sentry/`、`/huarongdao/`、`/storefront/`，轉發時去掉前綴，`/` 則 302 轉到 GitHub Pages 的介紹影片頁 `https://andrew781026.github.io/rr-web-testing/video.html`；兩層都要設 `client_max_body_size` 與 `proxy_read_timeout`，SSE 靠 router 以 `proxy_pass_header X-Accel-Buffering` 把 app 的不緩衝標頭交給 `edge`；各專案以 Vite `base`（環境變數 `VITE_BASE`）建成子路徑版，憑證由 certbot 向 Let's Encrypt 申請，見 `deploy/issue-certs.sh`），在 CI 上 render 介紹影片，並建立 GitHub Release（標籤 `vYYYY.MM.DD.<執行編號>`，附 `mock-sentry-intro.mp4`）。需要的 Secrets 與 Droplet 設定寫在 `deploy/README.md`；沒設 Secrets 時只略過部署。
 
@@ -46,6 +46,8 @@ npm run dev          # 以 concurrently 同時啟動 Vite（5173）與 Express�
 npm run dev:client   # 只啟動 Vite
 npm run dev:server   # 只啟動 Express（server/index.js）
 npm run build        # vue-tsc -b && vite build（型別檢查就靠這個）
+npm test             # Vitest：sourcemaps／events 單元測試、每個 /api 端點的 API 測試、StackTrace 元件測試
+npm run test:smoke   # 需先 build：在隨機埠啟動 `npm start`，檢查首頁、SPA fallback、/api/stats
 ```
 
 ### huarongdao（測試用遊戲）
@@ -105,9 +107,10 @@ npm run screens                   # 重新擷取 remotion 影片用的截圖到 
 - `useWeather` 直接從瀏覽器以 `$fetch` 呼叫 OpenWeather One Call 3.0。
 
 ### mock-sentry
-- Express（`server/index.js`，ESM，埠號為 `PORT` 或預設 3001）提供 `/api` 底下的路由；開發時 `vite.config.ts` 會把 `/api` 代理到 Express，所以前端一律用相對路徑 `/api/...` 呼叫。
-- **Sentry 接收端**：`POST /api/:projectId/envelope`（與舊版 `/store`）接收 Sentry SDK 的資料，DSN 寫成 `http://<任意key>@localhost:3001/<projectId>` 即可。`server/envelope.js` 以 Buffer 解析 envelope（每個 item 保留原始 `body`，JSON 類型另外解析成 `payload`），`index.js` 依 item type 分派：
+- Express（ESM）：`server/app.js` 的 `createApp({ storage, distDir })` 建立 app 與它自己的記憶體資料（測試用它啟動乾淨的 server），`server/index.js` 依環境變數建立 storage 並在 `PORT`（預設 3001）listen。app 提供 `/api` 底下的路由；開發時 `vite.config.ts` 會把 `/api` 代理到 Express，所以前端一律用相對路徑 `/api/...` 呼叫。
+- **Sentry 接收端**：`POST /api/:projectId/envelope`（與舊版 `/store`）接收 Sentry SDK 的資料，DSN 寫成 `http://<任意key>@localhost:3001/<projectId>` 即可。`server/envelope.js` 以 Buffer 解析 envelope（每個 item 保留原始 `body`，JSON 類型另外解析成 `payload`），`server/app.js` 依 item type 分派：
   - `event` → `server/events.js` 的 `toStoredEvent`：正規化 breadcrumbs、整理 stack trace（`exceptions`，最新的 frame 在前）、取出 `tags.replayId`，並計算 `issueId`（自訂 fingerprint，否則用「例外類型 + 最上層 in-app frame」，否則用把數字換成 `<n>` 的訊息，再取 sha1）。
+    存入前先由 `server/sourcemaps.js` 依 source map 把 stack frame 換回原始碼位置（Sentry 的 artifact 還原）：從 frame 的網址抓腳本，讀 `sourceMappingURL`（Vite dev 的 inline data URL，或 `vite build` 產生的 `.map`；也看 `SourceMap` 標頭，都沒有就試 `<腳本>.map`），用 `@jridgewell/trace-mapping` 換算 `filename`／`lineno`／`colno`，看起來是壓縮過的函式名（`m`、`Object.m`）依 `sourcesContent` 往上找宣告還原；瀏覽器回報的原位置保留在 frame 的 `generated`（Stack Trace 滑過檔名時顯示「建置後的位置」），`raw` 與匯出不改。只抓和事件 `request.url` 同 origin 的網址（`MOCK_SENTRY_SOURCEMAP_ORIGINS` 可改成允許清單或 `*`，正式站在 `deploy/docker-compose.yml` 設成 `https://${DEMO_DOMAIN}`），不跟隨轉址、擋雲端 metadata 主機，每筆事件最多 100 個 frame、10 個腳本；每個請求逾時 3 秒、每筆事件總預算 4 秒（超過就整筆用原值），map 快取 60 秒、失敗快取 5 秒，任何失敗都保留原值；`MOCK_SENTRY_SOURCEMAPS=0` 可關閉。接收端會先等還原完成再存入並推 SSE，所以 issueId 一開始就是最終值。分組用換算後的檔案與函式（不含行號）：dev 下換算後的檔案網址與原本相同，分組不變；正式建置不同 bundle hash 會落到同一個 issue，但抓不到 map 時會用 `assets/index-<hash>.js` 分到另一個 issue。huarongdao 與 storefront 的 `vite.config.ts` 開了 `build.sourcemap: true`（`.map` 公開，原始碼本來就在公開 repo）。
   - `log` → `server/logs.js`：`Sentry.logger.*` 送出的日誌（`{version:2, items:[...]}`，attribute 為 `{value,type}`，攤平成純值）；SDK v11 預設就會送，約每 5 秒或頁面隱藏時批次上傳。
   - `replay_event` / `replay_recording` → `server/replays.js`：recording 是 `{"segment_id":N}\n` 加上 zlib 壓縮（或純 JSON）的 rrweb 事件陣列；同一 replay 的片段依 `segment_id` 串接，時間戳一律換成毫秒（Sentry 的 custom 事件用秒）。
   - `transaction` 與 `span` → `server/vitals.js` 取出 Web Vitals。SDK v11 預設用 span streaming，送的是 `span` item（`{version:2, items:[...]}`，attribute 為 `{value,type}`），數值在 `browser.web_vital.<name>.value`；LCP/CLS/INP 是沒有 URL 的獨立 span，透過 `sentry.pageload.span_id` 對應回 pageload 的頁面。
