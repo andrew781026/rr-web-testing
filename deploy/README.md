@@ -58,6 +58,8 @@ ssh-keygen -t ed25519 -f droplet-deploy -N "" -C rr-web-testing-deploy
 - `/`：302 轉到 GitHub Pages 上的介紹影片頁 `https://andrew781026.github.io/rr-web-testing/video.html`。
 - 只有 `edge` 對外（80 轉址到 HTTPS、443）；內層 router 與三個應用只在 Droplet 本機的 `127.0.0.1:8090`（router）、`3001`、`8080`、`8081`，除錯時可 SSH 進去 `curl`。
 - 憑證由 `certbot` 容器每 12 小時檢查續期，`edge` 每 6 小時重新載入。
+- mock-sentry 的資料存在 Docker volume `mock-sentry-data`，重新部署不會遺失；在畫面上按「清除全部」才會刪除。
+- 其他應用程式要送資料到線上的 mock-sentry，把 DSN 設成 `https://public@demo-sentry.andrewdeveloper.tw/mock-sentry/<專案 ID>` 即可。
 
 ### 兩層 nginx
 ```
@@ -73,8 +75,6 @@ ssh-keygen -t ed25519 -f droplet-deploy -N "" -C rr-web-testing-deploy
 1. 在 `deploy/nginx/edge/templates/` 加一份 `<網站>.conf.template`（參考 `demo-sentry.conf.template`，`server_name` 用新的環境變數），並在 `docker-compose.yml` 加上該網站的服務（自己的 router 或直接是 app），傳入 `edge` 的 `environment`。
 2. `release.yml` 寫 `.env` 時把網域加進 `EDGE_DOMAINS`。
 3. DNS 加一筆指向 Droplet 的 A 紀錄（DNS only）。下次部署會自動申請它的憑證。
-- mock-sentry 的資料存在 Docker volume `mock-sentry-data`，重新部署不會遺失；在畫面上按「清除全部」才會刪除。
-- 其他應用程式要送資料到線上的 mock-sentry，把 DSN 設成 `https://public@demo-sentry.andrewdeveloper.tw/mock-sentry/<專案 ID>` 即可。
 
 ## Docker 設定一覽
 各 service、環境變數、建置參數與 volume 的對照表見 [`docs/deploy.md`](../docs/deploy.md)。
