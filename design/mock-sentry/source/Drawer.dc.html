@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>mock-sentry 完整紀錄抽屜</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+TC:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: fixed; inset: 0; z-index: 50; display: flex; justify-content: flex-end; font-family: Inter, 'Noto Sans TC', system-ui, sans-serif; color: #2a2533">
+  <button type="button" aria-label="關閉抽屜" onClick="{{ close }}" style="position: absolute; inset: 0; width: 100%; border: 0; padding: 0; background: rgba(20,16,30,0.38); cursor: pointer"></button>
+  <section role="dialog" aria-modal="true" aria-labelledby="drawer-title" style="position: relative; width: 560px; max-width: 100%; height: 100%; background: #ffffff; box-shadow: -16px 0 40px rgba(20,16,30,0.18); display: flex; flex-direction: column">
+    <header style="display: flex; flex-direction: column; gap: 14px; padding: 20px 24px 16px; border-bottom: 1px solid #e5e4e7">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+          <h2 id="drawer-title" style="margin: 0; font-size: 20px; font-weight: 700; color: #08060d">{{ title }}</h2>
+          <span style="font-size: 13px; color: #5d5768">{{ subtitle }}</span>
+        </div>
+        <button type="button" aria-label="關閉" onClick="{{ close }}" style="flex: 0 0 44px; width: 44px; height: 44px; border: 1px solid #dcd9e2; border-radius: 10px; background: #ffffff; color: #2a2533; display: inline-flex; align-items: center; justify-content: center; cursor: pointer">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        </button>
+      </div>
+      <sc-if value="{{ isRecords }}" hint-placeholder-val="{{ true }}">
+        <div role="group" aria-label="來源" style="display: inline-flex; align-self: flex-start; padding: 3px; background: #f3f1f6; border-radius: 10px; gap: 2px">
+          <sc-for list="{{ filters }}" as="f" hint-placeholder-count="3">
+            <button type="button" aria-pressed="{{ f.pressed }}" onClick="{{ f.pick }}" style="min-height: 38px; padding: 0 14px; border: 0; border-radius: 8px; background: {{ f.bg }}; box-shadow: {{ f.shadow }}; font: inherit; font-size: 14px; font-weight: {{ f.weight }}; color: #2a2533; cursor: pointer">{{ f.label }} <span style="color: #5d5768; font-weight: 500">{{ f.count }}</span></button>
+          </sc-for>
+        </div>
+      </sc-if>
+    </header>
+
+    <div style="flex: 1; min-height: 0; overflow-y: auto">
+      <sc-if value="{{ isRecords }}" hint-placeholder-val="{{ true }}">
+        <ol style="list-style: none; margin: 0; padding: 8px 0">
+          <sc-for list="{{ rows }}" as="r" hint-placeholder-count="10">
+            <li style="display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; padding: 10px 24px; background: {{ r.bg }}; border-top: {{ r.divider }}">
+              <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: {{ r.timeColor }}; padding-top: 2px">{{ r.time }}</span>
+              <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+                <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+                  <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: {{ r.srcFg }}; background: {{ r.srcBg }}; padding: 2px 8px; border-radius: 999px">{{ r.src }}</span>
+                  <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: {{ r.catColor }}">{{ r.cat }}</span>
+                </div>
+                <span style="font-size: 14px; color: {{ r.textColor }}; font-weight: {{ r.weight }}">{{ r.text }}</span>
+                <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #6b6375; overflow-wrap: anywhere">{{ r.data }}</span>
+              </div>
+            </li>
+          </sc-for>
+        </ol>
+      </sc-if>
+      <sc-if value="{{ isJson }}" hint-placeholder-val="{{ false }}">
+        <pre style="margin: 0; padding: 20px 24px; background: #1d1b24; color: #e4e0ec; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 100%; box-sizing: border-box">{{ json }}</pre>
+      </sc-if>
+    </div>
+
+    <footer style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 24px; border-top: 1px solid #e5e4e7; background: #faf9fb">
+      <span style="font-size: 13px; color: #5d5768">關閉後回到原本捲動的位置</span>
+      <button type="button" style="height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: #aa3bff; color: #ffffff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">{{ action }}</button>
+    </footer>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["records","json"],"default":"records"},"onClose":{"editor":null},"$preview":{"width":1000,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { filter: 'all' };
+  }
+  renderVals() {
+    var self = this;
+    var mode = this.props.mode ?? 'records';
+    var close = function () { if (self.props.onClose) self.props.onClose(); };
+    var SRC = {
+      crumb: { label: 'BREADCRUMB', fg: '#7a1fd1', bg: 'rgba(170,59,255,0.1)' },
+      log: { label: 'LOG', fg: '#1d4ed8', bg: 'rgba(37,99,235,0.1)' },
+      error: { label: 'ERROR', fg: '#b91c1c', bg: 'rgba(220,38,38,0.12)' }
+    };
+    var all = [
+      { time: '11:13:55.120', src: 'log', cat: 'game.reset', text: '重新開始', data: '' },
+      { time: '11:13:58.983', src: 'crumb', cat: 'ui.click', text: '點擊 piece-soldier3', data: 'button[data-sentry-id=piece-soldier3]' },
+      { time: '11:13:58.984', src: 'crumb', cat: 'game.select', text: '選取 兵', data: 'piece=soldier3' },
+      { time: '11:13:58.984', src: 'log', cat: 'game.select', text: '選取 兵', data: 'piece=soldier3' },
+      { time: '11:13:58.990', src: 'crumb', cat: 'game.move', text: '兵 往 right 移動', data: 'direction=right moves=1' },
+      { time: '11:13:59.265', src: 'crumb', cat: 'ui.click', text: '點擊 piece-guanyu', data: 'button[data-sentry-id=piece-guanyu]' },
+      { time: '11:13:59.273', src: 'crumb', cat: 'game.move', text: '關羽 無法往 down 移動', data: 'direction=down', warn: true },
+      { time: '11:13:59.273', src: 'log', cat: 'game.move', text: '關羽 無法往 down 移動', data: 'direction=down', warn: true },
+      { time: '11:13:59.640', src: 'log', cat: 'game.move', text: '兵 往 left 移動', data: 'direction=left moves=2' },
+      { time: '11:14:00.012', src: 'crumb', cat: 'ui.click', text: '點擊 throw-test-error', data: 'button[data-sentry-id=throw-test-error]' },
+      { time: '11:14:00.015', src: 'error', cat: 'exception', text: 'Error: 華容道測試錯誤（第 2 步）', data: 'throwTestError · src/App.vue:87' },
+      { time: '11:14:02.410', src: 'log', cat: 'game.select', text: '選取 兵', data: 'piece=soldier4' },
+      { time: '11:14:03.002', src: 'log', cat: 'game.reset', text: '重新開始', data: '' }
+    ];
+    var filter = this.state.filter;
+    var rows = all.filter(function (r) {
+      return filter === 'all' || r.src === 'error' || r.src === filter;
+    }).map(function (r) {
+      var s = SRC[r.src];
+      var err = r.src === 'error';
+      return Object.assign({}, r, {
+        src: s.label, srcFg: s.fg, srcBg: s.bg,
+        bg: err ? 'rgba(220,38,38,0.07)' : (r.warn ? 'rgba(234,179,8,0.07)' : 'transparent'),
+        divider: err ? '2px solid #dc2626' : '0',
+        timeColor: err ? '#b91c1c' : '#5d5768',
+        catColor: err ? '#b91c1c' : (r.warn ? '#a16207' : '#5d5768'),
+        textColor: err ? '#b91c1c' : '#2a2533',
+        weight: err ? 600 : 400
+      });
+    });
+    var counts = { all: all.length - 1, crumb: 6, log: 6 };
+    var filters = [
+      { id: 'all', label: '全部' }, { id: 'crumb', label: 'Breadcrumbs' }, { id: 'log', label: 'Logs' }
+    ].map(function (f) {
+      var on = f.id === filter;
+      return Object.assign({}, f, {
+        count: counts[f.id], pressed: on ? 'true' : 'false',
+        bg: on ? '#ffffff' : 'transparent', shadow: on ? '0 1px 2px rgba(20,16,30,0.12)' : 'none', weight: on ? 600 : 500,
+        pick: function () { self.setState({ filter: f.id }); }
+      });
+    });
+    var json = [
+      '{',
+      '  "event_id": "b7c1e2f04a9d4c1e8f0a3d2b6c5e1f77",',
+      '  "level": "error",',
+      '  "platform": "javascript",',
+      '  "environment": "huarongdao-dev",',
+      '  "timestamp": "2026-12-10T11:14:00.015Z",',
+      '  "exception": {',
+      '    "values": [{',
+      '      "type": "Error",',
+      '      "value": "華容道測試錯誤（第 2 步）",',
+      '      "stacktrace": { "frames": [ …4 個 frame ] }',
+      '    }]',
+      '  },',
+      '  "tags": { "replayId": "44ef3595bc804bccbdd850a118a3098d" },',
+      '  "breadcrumbs": { "values": [ …6 筆 ] },',
+      '  "sdk": { "name": "sentry.javascript.vue" }',
+      '}'
+    ].join('\n');
+    var isRecords = mode !== 'json';
+    return {
+      close: close,
+      isRecords: isRecords,
+      isJson: !isRecords,
+      title: isRecords ? '完整紀錄' : '原始 JSON',
+      subtitle: isRecords ? 'Replay 44ef3595… 這段 session 的 Breadcrumbs 與 Logs，依時間排列' : '第 21 筆事件，mock-sentry 收到的原始內容',
+      action: isRecords ? '匯出這段紀錄' : '複製 JSON',
+      filters: filters,
+      rows: rows,
+      json: json
+    };
+  }
+}
+</script>
+</body>
+</html>

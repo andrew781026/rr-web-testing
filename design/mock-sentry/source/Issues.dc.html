@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>mock-sentry Issues 列表</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+TC:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f7f6f9}
+a{color:#7a1fd1;text-decoration:none}a:hover{color:#5b139e;text-decoration:underline}
+.ms-select{transition:border-color .15s,box-shadow .15s}.ms-select:hover{border-color:#c49bf2}.ms-select:focus-visible{outline:none;border-color:#aa3bff;box-shadow:0 0 0 3px rgba(170,59,255,0.22)}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #f7f6f9; font-family: Inter, 'Noto Sans TC', system-ui, sans-serif; color: #2a2533">
+  <header style="background: #ffffff; border-bottom: 1px solid #e5e4e7">
+    <nav aria-label="主選單" style="max-width: 1200px; margin: 0 auto; padding: 0 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; min-height: 60px">
+      <a href="Main.dc.html" style="font-size: 18px; font-weight: 700; color: #08060d; text-decoration: none; margin-right: 12px">mock-<span style="color: #aa3bff">sentry</span></a>
+      <a href="Main.dc.html" style="font-size: 15px; color: #5d5768; padding: 18px 0">儀表板</a>
+      <a href="Issues.dc.html" aria-current="page" style="font-size: 15px; font-weight: 600; color: #08060d; padding: 18px 0; border-bottom: 2px solid #aa3bff">Issues</a>
+      <a href="Issues.dc.html" style="font-size: 15px; color: #5d5768; padding: 18px 0">Web Vitals</a>
+      <span style="margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #15803d; background: rgba(21,128,61,0.1); padding: 6px 12px; border-radius: 999px">
+        <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #15803d"></span>即時更新中
+      </span>
+    </nav>
+  </header>
+
+  <main style="max-width: 1200px; margin: 0 auto; padding: 32px 24px 56px; display: flex; flex-direction: column; gap: 24px">
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <h1 style="margin: 0; font-size: 30px; font-weight: 700; color: #08060d">Issues</h1>
+      <p style="margin: 0; font-size: 15px; color: #5d5768">同類錯誤依「例外類型 + 最上層 in-app frame」合併，訊息裡的數字換成 &lt;n&gt;</p>
+    </div>
+
+    <form role="search" aria-label="篩選 Issues" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; background: #ffffff; border: 1px solid #e5e4e7; border-radius: 14px; padding: 16px">
+      <label style="flex: 999 1 320px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; color: #5d5768">搜尋
+        <span style="position: relative; display: block">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b6375" stroke-width="2" stroke-linecap="round" style="position: absolute; left: 14px; top: 13px"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+          <input type="search" placeholder="錯誤訊息、檔名或 tag" style="box-sizing: border-box; width: 100%; height: 44px; padding: 0 14px 0 42px; border: 1px solid #dcd9e2; border-radius: 10px; box-shadow: 0 1px 2px rgba(20,16,30,0.06); font: inherit; font-size: 15px; color: #2a2533; background: #ffffff">
+        </span>
+      </label>
+      <label style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; color: #5d5768">專案
+        <span style="position: relative; display: block">
+          <select class="ms-select" style="appearance: none; -webkit-appearance: none; box-sizing: border-box; width: 100%; height: 44px; padding: 0 42px 0 14px; border: 1px solid #dcd9e2; border-radius: 10px; background: #ffffff; box-shadow: 0 1px 2px rgba(20,16,30,0.06); font: inherit; font-size: 15px; font-weight: 500; color: #2a2533; cursor: pointer">
+          <option>全部專案</option><option>1 · huarongdao</option><option>2 · storefront</option>
+        </select>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7a1fd1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="position: absolute; right: 14px; top: 14px; pointer-events: none"><path d="M6 9l6 6 6-6"></path></svg>
+        </span>
+      </label>
+      <label style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; color: #5d5768">等級
+        <span style="position: relative; display: block">
+          <select class="ms-select" style="appearance: none; -webkit-appearance: none; box-sizing: border-box; width: 100%; height: 44px; padding: 0 42px 0 14px; border: 1px solid #dcd9e2; border-radius: 10px; background: #ffffff; box-shadow: 0 1px 2px rgba(20,16,30,0.06); font: inherit; font-size: 15px; font-weight: 500; color: #2a2533; cursor: pointer">
+          <option>全部等級</option><option>error</option><option>warning</option><option>info</option>
+        </select>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7a1fd1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="position: absolute; right: 14px; top: 14px; pointer-events: none"><path d="M6 9l6 6 6-6"></path></svg>
+        </span>
+      </label>
+      <label style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; color: #5d5768">排序
+        <span style="position: relative; display: block">
+          <select class="ms-select" style="appearance: none; -webkit-appearance: none; box-sizing: border-box; width: 100%; height: 44px; padding: 0 42px 0 14px; border: 1px solid #dcd9e2; border-radius: 10px; background: #ffffff; box-shadow: 0 1px 2px rgba(20,16,30,0.06); font: inherit; font-size: 15px; font-weight: 500; color: #2a2533; cursor: pointer">
+          <option>最後發生</option><option>次數</option><option>首次發生</option>
+        </select>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7a1fd1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="position: absolute; right: 14px; top: 14px; pointer-events: none"><path d="M6 9l6 6 6-6"></path></svg>
+        </span>
+      </label>
+    </form>
+
+    <section aria-label="Issue 清單" style="background: #ffffff; border: 1px solid #e5e4e7; border-radius: 14px; overflow: hidden">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 20px; border-bottom: 1px solid #e5e4e7; font-size: 14px; color: #5d5768">
+        <span>4 個 Issue · 46 個事件</span>
+        <span>每次有新事件會即時更新</span>
+      </div>
+      <ul style="list-style: none; margin: 0; padding: 0">
+        <sc-for list="{{ issues }}" as="i" hint-placeholder-count="4">
+          <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; padding: 20px; border-bottom: 1px solid #f0eff2">
+            <div style="flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+                <span style="font-size: 12px; font-weight: 600; color: {{ i.fg }}; background: {{ i.bg }}; padding: 3px 10px; border-radius: 999px">{{ i.level }}</span>
+                <a href="Event.dc.html" style="font-size: 16px; font-weight: 600">{{ i.title }}</a>
+              </div>
+              <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #5d5768">{{ i.culprit }}</span>
+              <div style="display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: #5d5768">
+                <span>{{ i.project }}</span>
+                <span>首次 {{ i.first }}</span>
+                <span>最後 {{ i.last }}</span>
+                <sc-if value="{{ i.hasReplay }}" hint-placeholder-val="{{ true }}">
+                  <a href="Event.dc.html" style="display: inline-flex; align-items: center; gap: 6px">
+                    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 5l12 7-12 7z"></path></svg>有 Replay
+                  </a>
+                </sc-if>
+              </div>
+            </div>
+            <div role="img" aria-label="{{ i.sparkLabel }}" style="flex: 0 0 160px; display: flex; align-items: flex-end; gap: 3px; height: 36px">
+              <sc-for list="{{ i.spark }}" as="s" hint-placeholder-count="12">
+                <div style="flex: 1; height: {{ s.h }}; background: #d4b0f7; border-radius: 2px"></div>
+              </sc-for>
+            </div>
+            <div style="flex: 0 0 140px; display: flex; gap: 24px; justify-content: flex-end; text-align: right">
+              <div style="display: flex; flex-direction: column; gap: 2px">
+                <strong style="font-size: 20px; color: #08060d; font-variant-numeric: tabular-nums">{{ i.count }}</strong>
+                <span style="font-size: 12px; color: #5d5768">事件</span>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 2px">
+                <strong style="font-size: 20px; color: #08060d; font-variant-numeric: tabular-nums">{{ i.users }}</strong>
+                <span style="font-size: 12px; color: #5d5768">使用者</span>
+              </div>
+            </div>
+          </li>
+        </sc-for>
+      </ul>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":920}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var LEVEL = {
+      error: { fg: '#b91c1c', bg: 'rgba(220,38,38,0.1)' },
+      warning: { fg: '#a16207', bg: 'rgba(234,179,8,0.16)' },
+      info: { fg: '#1d4ed8', bg: 'rgba(37,99,235,0.1)' }
+    };
+    function spark(xs) {
+      var max = Math.max.apply(null, xs);
+      return xs.map(function (x) { return { h: (x === 0 ? 2 : Math.round((x / max) * 36)) + 'px' }; });
+    }
+    var issues = [
+      { title: 'Error: 華容道測試錯誤（第 <n> 步）', culprit: 'throwTestError · src/App.vue:87', project: '1 · huarongdao', level: 'error', count: 21, users: 6, first: '10:46', last: '11:14', hasReplay: true, s: [0,1,0,2,1,0,3,2,1,4,2,5] },
+      { title: 'Error: 付款失敗：金流回應 402', culprit: 'simulatePaymentFailure · src/views/CheckoutView.vue', project: '2 · storefront', level: 'error', count: 13, users: 4, first: '10:51', last: '11:12', hasReplay: true, s: [0,0,1,1,0,2,1,0,3,2,1,2] },
+      { title: '回報目前狀態：第 <n> 步', culprit: 'reportState · src/App.vue', project: '1 · huarongdao', level: 'info', count: 9, users: 3, first: '10:48', last: '11:10', hasReplay: false, s: [1,0,1,0,2,1,0,1,1,0,1,1] },
+      { title: '訂單已送出：<n> 件商品', culprit: 'submitOrder · src/views/CheckoutView.vue', project: '2 · storefront', level: 'info', count: 3, users: 2, first: '10:58', last: '11:02', hasReplay: false, s: [0,0,0,0,0,1,0,1,0,1,0,0] }
+    ];
+    return {
+      issues: issues.map(function (i) {
+        return Object.assign({}, i, LEVEL[i.level], { spark: spark(i.s), sparkLabel: '近 12 分鐘事件趨勢，共 ' + i.count + ' 筆' });
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

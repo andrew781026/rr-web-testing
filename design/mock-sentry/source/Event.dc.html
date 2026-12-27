@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>mock-sentry Issue 詳情</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+TC:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f7f6f9}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+a{color:#7a1fd1;text-decoration:none}a:hover{color:#5b139e;text-decoration:underline}
+.ms-select{transition:border-color .15s,box-shadow .15s}.ms-select:hover{border-color:#c49bf2}.ms-select:focus-visible{outline:none;border-color:#aa3bff;box-shadow:0 0 0 3px rgba(170,59,255,0.22)}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #f7f6f9; font-family: Inter, 'Noto Sans TC', system-ui, sans-serif; color: #2a2533">
+  <header style="background: #ffffff; border-bottom: 1px solid #e5e4e7">
+    <nav aria-label="主選單" style="max-width: 1200px; margin: 0 auto; padding: 0 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; min-height: 60px">
+      <a href="Main.dc.html" style="font-size: 18px; font-weight: 700; color: #08060d; text-decoration: none; margin-right: 12px">mock-<span style="color: #aa3bff">sentry</span></a>
+      <a href="Main.dc.html" style="font-size: 15px; color: #5d5768; padding: 18px 0">儀表板</a>
+      <a href="Issues.dc.html" aria-current="page" style="font-size: 15px; font-weight: 600; color: #08060d; padding: 18px 0; border-bottom: 2px solid #aa3bff">Issues</a>
+      <a href="Event.dc.html" style="font-size: 15px; color: #5d5768; padding: 18px 0">Web Vitals</a>
+      <span style="margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #15803d; background: rgba(21,128,61,0.1); padding: 6px 12px; border-radius: 999px">
+        <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #15803d"></span>即時更新中
+      </span>
+    </nav>
+  </header>
+
+  <main style="max-width: 1200px; margin: 0 auto; padding: 20px 24px 56px; display: flex; flex-direction: column; gap: 20px">
+    <nav aria-label="位置" style="display: flex; gap: 8px; align-items: center; font-size: 14px; color: #5d5768">
+      <a href="Issues.dc.html">Issues</a><span aria-hidden="true">/</span><span>1 · huarongdao</span>
+    </nav>
+
+    <div>
+      <section aria-label="Issue" style="background: #ffffff; border: 1px solid #e5e4e7; border-bottom: 0; border-radius: 14px 14px 0 0; padding: 24px 24px 20px; display: flex; flex-wrap: wrap; gap: 20px 32px; align-items: flex-end; justify-content: space-between">
+        <div style="flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap">
+            <span style="font-size: 12px; font-weight: 600; color: #b91c1c; background: rgba(220,38,38,0.1); padding: 3px 10px; border-radius: 999px">error</span>
+            <span style="font-size: 13px; color: #5d5768">依「例外類型 + 出錯位置」分組</span>
+          </div>
+          <h1 style="margin: 0; font-size: 26px; font-weight: 700; color: #08060d; line-height: 1.3">Error: 華容道測試錯誤（第 &lt;n&gt; 步）</h1>
+          <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 14px; color: #5d5768">throwTestError · src/App.vue:87</span>
+        </div>
+        <dl style="margin: 0; display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end">
+          <div style="display: flex; flex-direction: column; gap: 2px"><dt style="font-size: 12px; color: #5d5768">事件</dt><dd style="margin: 0; font-size: 22px; font-weight: 700; color: #08060d; font-variant-numeric: tabular-nums">21</dd></div>
+          <div style="display: flex; flex-direction: column; gap: 2px"><dt style="font-size: 12px; color: #5d5768">使用者</dt><dd style="margin: 0; font-size: 22px; font-weight: 700; color: #08060d; font-variant-numeric: tabular-nums">6</dd></div>
+          <div style="display: flex; flex-direction: column; gap: 2px"><dt style="font-size: 12px; color: #5d5768">首次 / 最後</dt><dd style="margin: 0; font-size: 15px; font-weight: 500; color: #2a2533; padding-bottom: 3px">10:46 / 11:14</dd></div>
+          <div role="img" aria-label="近 12 分鐘事件趨勢，共 21 筆" style="display: flex; align-items: flex-end; gap: 3px; width: 132px; height: 36px">
+            <sc-for list="{{ spark }}" as="s" hint-placeholder-count="12">
+              <div style="flex: 1; height: {{ s.h }}; background: #d4b0f7; border-radius: 2px"></div>
+            </sc-for>
+          </div>
+        </dl>
+      </section>
+    </div>
+
+    <nav aria-label="跳到區段" style="position: sticky; top: 0; z-index: 5; margin-top: -20px; display: flex; gap: 28px; padding: 0 24px; background: #ffffff; border: 1px solid #e5e4e7; border-top-color: #f0eff2; border-radius: 0 0 14px 14px; box-shadow: 0 6px 16px rgba(20,16,30,0.06); overflow-x: auto">
+      <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
+        <a href="{{ t.href }}" aria-current="{{ t.current }}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 52px; font-size: 15px; font-weight: {{ t.weight }}; color: {{ t.color }}; border-bottom: 2px solid {{ t.line }}; text-decoration: none; white-space: nowrap">
+          {{ t.label }}<span style="font-size: 12px; font-weight: 600; color: {{ t.badgeFg }}; background: {{ t.badgeBg }}; padding: 2px 8px; border-radius: 999px; font-variant-numeric: tabular-nums">{{ t.count }}</span>
+        </a>
+      </sc-for>
+    </nav>
+
+    <section id="event" aria-labelledby="event-h" style="scroll-margin-top: 72px; display: flex; flex-direction: column; gap: 16px; padding-top: 12px">
+      <div style="display: flex; align-items: baseline; gap: 12px">
+        <h2 id="event-h" style="margin: 0; font-size: 22px; font-weight: 700; color: #08060d">事件詳情</h2>
+        <span style="font-size: 14px; color: #5d5768">21 筆事件，正在看最新一筆</span>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; justify-content: space-between; background: #ffffff; border: 1px solid #e5e4e7; border-radius: 14px; padding: 12px 16px">
+        <div style="display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 14px; color: #5d5768">
+          <strong style="font-size: 15px; color: #08060d">第 21 筆，共 21 筆</strong>
+          <span>11:14:01</span>
+          <span>訊息：華容道測試錯誤（第 2 步）</span>
+          <a href="#replay" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 500">
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 5l12 7-12 7z"></path></svg>這筆有 Replay
+          </a>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap">
+          <a href="#event" style="display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #dcd9e2; background: #ffffff; color: #2a2533; font-size: 14px; font-weight: 500; text-decoration: none">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg>上一筆
+          </a>
+          <span aria-disabled="true" style="display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #ebe9ee; background: #faf9fb; color: #6b6375; font-size: 14px; font-weight: 500">下一筆
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"></path></svg>
+          </span>
+          <button type="button" onClick="{{ openJson }}" style="display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #dcd9e2; background: #ffffff; color: #2a2533; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer">原始 JSON<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-8 8M10 6H5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"></path></svg></button>
+        </div>
+      </div>
+
+      <ul aria-label="Tags" style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{ tags }}" as="t" hint-placeholder-count="5">
+          <li style="display: inline-flex; font-size: 13px; border: 1px solid #e5e4e7; border-radius: 8px; overflow: hidden; background: #ffffff">
+            <span style="padding: 5px 10px; background: #f7f6f9; color: #5d5768">{{ t.k }}</span>
+            <span style="padding: 5px 10px; color: #2a2533">{{ t.v }}</span>
+          </li>
+        </sc-for>
+      </ul>
+
+      <section style="background: #ffffff; border: 1px solid #e5e4e7; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap">
+          <h3 style="margin: 0; font-size: 18px; font-weight: 600; color: #08060d">Stack Trace</h3>
+          <span style="font-size: 13px; color: #5d5768">最新的呼叫在最上面</span>
+        </div>
+        <div style="border: 1px solid #d9b8fb; border-radius: 12px; overflow: hidden">
+          <div style="display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 16px; background: rgba(170,59,255,0.08)">
+            <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 14px; color: #08060d; font-weight: 500">throwTestError <span style="color: #5d5768; font-weight: 400">src/App.vue:87</span></span>
+            <span style="font-size: 12px; font-weight: 600; color: #7a1fd1">你的程式碼</span>
+          </div>
+          <div style="background: #1d1b24; padding: 12px 0; overflow-x: auto">
+            <sc-for list="{{ code }}" as="c" hint-placeholder-count="4">
+              <div style="display: flex; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 14px; line-height: 1.9; white-space: pre; background: {{ c.bg }}">
+                <span style="flex: 0 0 52px; text-align: right; padding-right: 16px; color: #8d879a">{{ c.n }}</span>
+                <span style="color: {{ c.fg }}; padding-right: 16px">{{ c.text }}</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column">
+          <sc-for list="{{ frames }}" as="f" hint-placeholder-count="3">
+            <li style="display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid #f0eff2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 14px">
+              <span style="color: #5d5768">{{ f.fn }}</span>
+              <span style="color: #6b6375; font-size: 13px">{{ f.file }}</span>
+            </li>
+          </sc-for>
+        </ul>
+        <button type="button" style="align-self: flex-start; height: 44px; padding: 0 16px; border: 1px solid #dcd9e2; border-radius: 10px; background: #ffffff; font: inherit; font-size: 14px; color: #2a2533; cursor: pointer">收合函式庫的 frame（3）</button>
+      </section>
+    </section>
+
+    <section id="breadcrumbs" aria-labelledby="crumbs-h" style="scroll-margin-top: 72px; display: flex; flex-direction: column; gap: 16px; padding-top: 28px; border-top: 1px solid #e5e4e7; margin-top: 12px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap">
+        <div style="display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap">
+          <h2 id="crumbs-h" style="margin: 0; font-size: 22px; font-weight: 700; color: #08060d">Breadcrumbs</h2>
+          <span style="font-size: 14px; color: #5d5768">第 21 筆事件發生前的 6 筆操作，時間以錯誤為 0 秒</span>
+        </div>
+        <button type="button" onClick="{{ openRecords }}" style="display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #dcd9e2; background: #ffffff; color: #2a2533; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer">查看完整紀錄<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-8 8M10 6H5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"></path></svg></button>
+      </div>
+
+      <div role="group" aria-label="依類別篩選" style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{ crumbFilters }}" as="f" hint-placeholder-count="4">
+          <button type="button" aria-pressed="{{ f.pressed }}" style="display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid {{ f.border }}; background: {{ f.bg }}; font: inherit; font-size: 14px; font-weight: {{ f.weight }}; color: {{ f.color }}; cursor: pointer">
+            {{ f.label }}<span style="font-size: 12px; color: #5d5768; font-variant-numeric: tabular-nums">{{ f.count }}</span>
+          </button>
+        </sc-for>
+      </div>
+
+      <div style="background: #ffffff; border: 1px solid #e5e4e7; border-radius: 14px; overflow-x: auto">
+        <ol style="list-style: none; margin: 0; padding: 0; min-width: 820px">
+          <li aria-hidden="true" style="display: grid; grid-template-columns: 132px 84px 150px minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px; padding: 10px 20px; border-bottom: 1px solid #e5e4e7; font-size: 13px; color: #5d5768">
+            <span>時間</span><span style="text-align: right">距錯誤</span><span>類別</span><span>內容</span><span>資料</span>
+          </li>
+          <sc-for list="{{ crumbs }}" as="b" hint-placeholder-count="6">
+            <li style="display: grid; grid-template-columns: 132px 84px 150px minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px; align-items: center; padding: 14px 20px; border-bottom: 1px solid #f0eff2; background: {{ b.rowBg }}">
+              <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #5d5768">{{ b.time }}</span>
+              <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #6b6375; text-align: right; font-variant-numeric: tabular-nums">{{ b.rel }}</span>
+              <span style="display: inline-flex; align-items: center; gap: 8px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: {{ b.catColor }}">
+                <span aria-hidden="true" style="flex: 0 0 10px; width: 10px; height: 10px; border-radius: 50%; background: {{ b.dot }}"></span>{{ b.cat }}
+              </span>
+              <span style="font-size: 15px; color: #2a2533">{{ b.text }}</span>
+              <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #5d5768; overflow-wrap: anywhere">{{ b.data }}</span>
+            </li>
+          </sc-for>
+          <li style="display: grid; grid-template-columns: 132px 84px 150px minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px; align-items: center; padding: 14px 20px; background: rgba(220,38,38,0.07); border-top: 2px solid #dc2626">
+            <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #b91c1c">11:14:00.015</span>
+            <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #b91c1c; text-align: right">0.000s</span>
+            <span style="display: inline-flex; align-items: center; gap: 8px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #b91c1c">
+              <span aria-hidden="true" style="flex: 0 0 10px; width: 10px; height: 10px; border-radius: 50%; background: #dc2626"></span>exception
+            </span>
+            <span style="font-size: 15px; font-weight: 600; color: #b91c1c">Error: 華容道測試錯誤（第 2 步）</span>
+            <a href="#event" style="font-size: 13px; color: #b91c1c; font-weight: 600">看 Stack Trace</a>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="replay" aria-labelledby="replay-h" style="scroll-margin-top: 72px; display: flex; flex-direction: column; gap: 16px; padding-top: 28px; border-top: 1px solid #e5e4e7; margin-top: 12px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap">
+        <div style="display: flex; align-items: baseline; gap: 12px">
+          <h2 id="replay-h" style="margin: 0; font-size: 22px; font-weight: 700; color: #08060d">Session Replay</h2>
+          <span style="font-size: 14px; color: #5d5768">這個 Issue 有 3 段錄影</span>
+        </div>
+        <a href="#event" style="font-size: 13px">對應的事件</a>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px">
+        <sc-for list="{{ replays }}" as="r" hint-placeholder-count="3">
+          <a href="#replay" aria-current="{{ r.current }}" style="display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; background: #ffffff; border: {{ r.border }}; border-radius: 12px; box-shadow: {{ r.shadow }}; color: #2a2533; text-decoration: none">
+            <div style="display: flex; justify-content: space-between; gap: 8px; align-items: center">
+              <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #08060d; font-weight: 500">{{ r.id }}</span>
+              <span style="font-size: 12px; color: #5d5768">{{ r.length }}</span>
+            </div>
+            <span style="font-size: 14px; color: #5d5768">{{ r.when }} · 錯誤在 {{ r.errorAt }}</span>
+          </a>
+        </sc-for>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+        <section aria-label="播放器" style="flex: 999 1 600px; min-width: 0; background: #ffffff; border: 1px solid #e5e4e7; border-radius: 14px; overflow: hidden">
+          <div style="background: #f4f1ea; aspect-ratio: 16 / 9; display: flex; align-items: center; justify-content: center; position: relative; padding: 20px; box-sizing: border-box">
+            <div aria-hidden="true" style="display: flex; flex-direction: column; align-items: center; gap: 8px">
+              <span style="font-size: 20px; font-weight: 700; letter-spacing: 6px; color: #3b3542">華容道</span>
+              <span style="font-size: 12px; color: #5d5768">步數：2</span>
+              <div style="display: grid; grid-template-columns: repeat(4, 40px); grid-template-rows: repeat(5, 40px); gap: 4px; padding: 6px; background: #6b4226; border-radius: 8px">
+                <div style="grid-column: 1; grid-row: 1 / span 2; background: #e8c98f; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #3b3542">張飛</div>
+                <div style="grid-column: 2 / span 2; grid-row: 1 / span 2; background: #d9534f; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; color: #ffffff">曹操</div>
+                <div style="grid-column: 4; grid-row: 1 / span 2; background: #e8c98f; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #3b3542">趙雲</div>
+                <div style="grid-column: 1; grid-row: 3 / span 2; background: #e8c98f; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #3b3542">馬超</div>
+                <div style="grid-column: 2 / span 2; grid-row: 3; background: #e8c98f; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #3b3542">關羽</div>
+                <div style="grid-column: 4; grid-row: 3 / span 2; background: #e8c98f; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #3b3542">黃忠</div>
+                <div style="grid-column: 2; grid-row: 4; background: #e8c98f; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #3b3542">兵</div>
+                <div style="grid-column: 3; grid-row: 4; background: #e8c98f; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #3b3542">兵</div>
+                <div style="grid-column: 2; grid-row: 5; background: #e8c98f; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #3b3542">兵</div>
+                <div style="grid-column: 3; grid-row: 5; background: #e8c98f; border-radius: 4px; outline: 3px solid #2563eb; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #3b3542">兵</div>
+              </div>
+              <span style="font-size: 12px; color: #ffffff; background: #d9534f; padding: 4px 14px; border-radius: 6px">送出測試錯誤</span>
+            </div>
+            <span style="position: absolute; top: 16px; right: 16px; font-size: 12px; font-weight: 600; color: #b91c1c; background: #ffffff; border: 1px solid #f3c2c2; padding: 4px 10px; border-radius: 999px">錯誤發生於 00:05</span>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px 20px; border-top: 1px solid #e5e4e7">
+            <button type="button" aria-label="播放" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: #aa3bff; color: #ffffff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer">
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5l11 7-11 7z"></path></svg>
+            </button>
+            <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #5d5768">00:04</span>
+            <div role="img" aria-label="播放進度 4 秒，共 6 秒，錯誤在 5 秒處" style="flex: 1 1 200px; position: relative; height: 24px">
+              <div style="position: absolute; left: 0; right: 0; top: 10px; height: 4px; background: #e5e4e7; border-radius: 2px"></div>
+              <div style="position: absolute; left: 0; width: 68%; top: 10px; height: 4px; background: #aa3bff; border-radius: 2px"></div>
+              <sc-for list="{{ marks }}" as="m" hint-placeholder-count="4">
+                <div style="position: absolute; left: {{ m.left }}; top: 6px; width: 3px; height: 12px; background: {{ m.color }}; border-radius: 2px"></div>
+              </sc-for>
+              <div style="position: absolute; left: calc(68% - 8px); top: 4px; width: 16px; height: 16px; border-radius: 50%; background: #ffffff; border: 3px solid #aa3bff; box-sizing: border-box"></div>
+            </div>
+            <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #5d5768">00:06</span>
+            <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #5d5768">速度
+              <span style="position: relative; display: block; width: 88px">
+                <select class="ms-select" style="appearance: none; -webkit-appearance: none; box-sizing: border-box; width: 100%; height: 44px; padding: 0 42px 0 14px; border: 1px solid #dcd9e2; border-radius: 10px; background: #ffffff; box-shadow: 0 1px 2px rgba(20,16,30,0.06); font: inherit; font-size: 15px; font-weight: 500; color: #2a2533; cursor: pointer">
+                  <option>1×</option><option>2×</option><option>4×</option>
+                </select>
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7a1fd1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="position: absolute; right: 14px; top: 14px; pointer-events: none"><path d="M6 9l6 6 6-6"></path></svg>
+              </span>
+            </label>
+            <a href="#replay" style="display: inline-flex; align-items: center; height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #f3c2c2; color: #b91c1c; font-size: 14px; font-weight: 600; text-decoration: none">跳到錯誤</a>
+          </div>
+        </section>
+
+        <section style="flex: 1 1 320px; min-width: 0; background: #ffffff; border: 1px solid #e5e4e7; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+          <h3 style="margin: 0; font-size: 18px; font-weight: 600; color: #08060d">操作時間軸</h3>
+          <p style="margin: 0; font-size: 14px; color: #5d5768">點一筆就跳到那一刻</p>
+          <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px">
+            <sc-for list="{{ steps }}" as="s" hint-placeholder-count="6">
+              <li>
+                <a href="#replay" style="display: flex; gap: 12px; align-items: center; min-height: 44px; padding: 6px 10px; border-radius: 10px; background: {{ s.bg }}; color: #2a2533; text-decoration: none">
+                  <span style="flex: 0 0 44px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #5d5768">{{ s.t }}</span>
+                  <span style="font-size: 14px; color: {{ s.fg }}; font-weight: {{ s.weight }}">{{ s.text }}</span>
+                </a>
+              </li>
+            </sc-for>
+          </ol>
+        </section>
+      </div>
+    </section>
+
+    <section id="logs" aria-labelledby="logs-h" style="scroll-margin-top: 72px; display: flex; flex-direction: column; gap: 16px; padding-top: 28px; border-top: 1px solid #e5e4e7; margin-top: 12px">
+      <div style="display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap">
+        <h2 id="logs-h" style="margin: 0; font-size: 22px; font-weight: 700; color: #08060d">Logs</h2>
+        <span style="font-size: 14px; color: #5d5768">14 筆，來自 Replay 44ef3595… 這段 session</span>
+      </div>
+
+      <form role="search" aria-label="篩選日誌" style="display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; background: #ffffff; border: 1px solid #e5e4e7; border-radius: 14px; padding: 14px 16px">
+        <label for="log-search" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">搜尋日誌</label>
+        <span style="flex: 999 1 280px; position: relative; display: block">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b6375" stroke-width="2" stroke-linecap="round" style="position: absolute; left: 14px; top: 13px"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+          <input id="log-search" type="search" placeholder="訊息或屬性，例如 game.move" style="box-sizing: border-box; width: 100%; height: 44px; padding: 0 14px 0 42px; border: 1px solid #dcd9e2; border-radius: 10px; box-shadow: 0 1px 2px rgba(20,16,30,0.06); font: inherit; font-size: 15px; color: #2a2533; background: #ffffff">
+        </span>
+        <span style="flex: 1 1 180px; position: relative; display: block">
+          <label for="log-level" style="position: absolute; left: 14px; top: 13px; font-size: 13px; color: #6b6375; pointer-events: none">等級</label>
+          <select id="log-level" class="ms-select" style="appearance: none; -webkit-appearance: none; box-sizing: border-box; width: 100%; height: 44px; padding: 0 42px 0 58px; border: 1px solid #dcd9e2; border-radius: 10px; background: #ffffff; box-shadow: 0 1px 2px rgba(20,16,30,0.06); font: inherit; font-size: 15px; font-weight: 500; color: #2a2533; cursor: pointer">
+            <option>全部</option><option>info</option><option>warn</option><option>error</option>
+          </select>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7a1fd1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="position: absolute; right: 14px; top: 14px; pointer-events: none"><path d="M6 9l6 6 6-6"></path></svg>
+        </span>
+        <label style="display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; color: #2a2533; cursor: pointer">
+          <input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #aa3bff; margin: 0">只看錯誤前後 30 秒
+        </label>
+        <button type="button" onClick="{{ openRecords }}" style="display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #dcd9e2; background: #ffffff; color: #2a2533; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer">查看完整紀錄<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-8 8M10 6H5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"></path></svg></button>
+      </form>
+
+      <div style="background: #ffffff; border: 1px solid #e5e4e7; border-radius: 14px; overflow: hidden">
+        <div style="overflow-x: auto">
+          <table style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px">
+            <thead>
+              <tr style="text-align: left; color: #5d5768">
+                <th style="padding: 10px 20px; font-weight: 500; border-bottom: 1px solid #e5e4e7; width: 130px">時間</th>
+                <th style="padding: 10px 12px; font-weight: 500; border-bottom: 1px solid #e5e4e7; width: 90px">等級</th>
+                <th style="padding: 10px 12px; font-weight: 500; border-bottom: 1px solid #e5e4e7">訊息</th>
+                <th style="padding: 10px 20px 10px 12px; font-weight: 500; border-bottom: 1px solid #e5e4e7">屬性</th>
+              </tr>
+            </thead>
+            <tbody>
+              <sc-for list="{{ before }}" as="r" hint-placeholder-count="6">
+                <tr style="background: {{ r.rowBg }}">
+                  <td style="padding: 12px 20px; border-bottom: 1px solid #f0eff2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #5d5768; white-space: nowrap">{{ r.time }}</td>
+                  <td style="padding: 12px; border-bottom: 1px solid #f0eff2"><span style="font-size: 12px; font-weight: 600; color: {{ r.fg }}; background: {{ r.bg }}; padding: 3px 10px; border-radius: 999px">{{ r.level }}</span></td>
+                  <td style="padding: 12px; border-bottom: 1px solid #f0eff2; color: #2a2533">{{ r.msg }}</td>
+                  <td style="padding: 12px 20px 12px 12px; border-bottom: 1px solid #f0eff2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #5d5768">{{ r.attrs }}</td>
+                </tr>
+              </sc-for>
+              <tr>
+                <td colspan="4" style="padding: 10px 20px; background: rgba(220,38,38,0.07); border-top: 2px solid #dc2626; border-bottom: 1px solid #f3c2c2">
+                  <a href="#event" style="display: inline-flex; align-items: center; gap: 10px; color: #b91c1c; font-weight: 600">
+                    <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px">11:14:00.015</span>Error: 華容道測試錯誤（第 2 步）· 回到事件詳情
+                  </a>
+                </td>
+              </tr>
+              <sc-for list="{{ after }}" as="r" hint-placeholder-count="2">
+                <tr>
+                  <td style="padding: 12px 20px; border-bottom: 1px solid #f0eff2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #5d5768; white-space: nowrap">{{ r.time }}</td>
+                  <td style="padding: 12px; border-bottom: 1px solid #f0eff2"><span style="font-size: 12px; font-weight: 600; color: {{ r.fg }}; background: {{ r.bg }}; padding: 3px 10px; border-radius: 999px">{{ r.level }}</span></td>
+                  <td style="padding: 12px; border-bottom: 1px solid #f0eff2; color: #2a2533">{{ r.msg }}</td>
+                  <td style="padding: 12px 20px 12px 12px; border-bottom: 1px solid #f0eff2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #5d5768">{{ r.attrs }}</td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+  <sc-if value="{{ drawerOpen }}" hint-placeholder-val="{{ false }}">
+    <dc-import name="Drawer" mode="{{ drawerMode }}" on-close="{{ closeDrawer }}" hint-size="100%,100%"></dc-import>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3060}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { drawer: null };
+  }
+  renderVals() {
+    var self = this;
+    // The tab bar jumps within this one scrolling page; the first section is the one shown on arrival.
+    var ACTIVE = 'event';
+    var tabs = [
+      { id: 'event', label: '事件詳情', count: 21, href: '#event' },
+      { id: 'breadcrumbs', label: 'Breadcrumbs', count: 6, href: '#breadcrumbs' },
+      { id: 'replay', label: 'Session Replay', count: 3, href: '#replay' },
+      { id: 'logs', label: 'Logs', count: 14, href: '#logs' }
+    ].map(function (t) {
+      var on = t.id === ACTIVE;
+      return Object.assign({}, t, {
+        current: on ? 'location' : 'false', weight: on ? 600 : 500, color: on ? '#08060d' : '#5d5768',
+        line: on ? '#aa3bff' : 'transparent', badgeFg: on ? '#7a1fd1' : '#5d5768', badgeBg: on ? 'rgba(170,59,255,0.1)' : '#f0eff2'
+      });
+    });
+    var sp = [0,1,0,2,1,0,3,2,1,4,2,5];
+    var code = [
+      { n: 85, text: 'function throwTestError() {' },
+      { n: 86, text: '  // 由 Sentry 的 Vue errorHandler 捕捉' },
+      { n: 87, text: '  throw new Error(`華容道測試錯誤（第 ${moves.value} 步）`)', hot: true },
+      { n: 88, text: '}' }
+    ].map(function (c) {
+      return Object.assign({}, c, { bg: c.hot ? 'rgba(248,113,113,0.18)' : 'transparent', fg: c.hot ? '#ffffff' : '#d7d3df' });
+    });
+    var crumbs = [
+      { time: '11:13:58.983', rel: '-1.032s', cat: 'ui.click', text: '點擊 piece-soldier3', data: 'button[data-sentry-id=piece-soldier3]', level: 'info' },
+      { time: '11:13:58.984', rel: '-1.031s', cat: 'game.select', text: '選取 兵', data: 'piece=soldier3', level: 'info' },
+      { time: '11:13:58.990', rel: '-1.025s', cat: 'game.move', text: '兵 往 right 移動', data: 'direction=right moves=1', level: 'info' },
+      { time: '11:13:59.265', rel: '-0.750s', cat: 'ui.click', text: '點擊 piece-guanyu', data: 'button[data-sentry-id=piece-guanyu]', level: 'info' },
+      { time: '11:13:59.273', rel: '-0.742s', cat: 'game.move', text: '關羽 無法往 down 移動', data: 'direction=down level=warning', level: 'warning' },
+      { time: '11:14:00.012', rel: '-0.003s', cat: 'ui.click', text: '點擊 throw-test-error', data: 'button[data-sentry-id=throw-test-error]', level: 'info' }
+    ].map(function (b) {
+      var warn = b.level === 'warning';
+      return Object.assign({}, b, {
+        dot: warn ? '#ca8a04' : '#aa3bff', catColor: warn ? '#a16207' : '#7a1fd1',
+        rowBg: warn ? 'rgba(234,179,8,0.07)' : 'transparent'
+      });
+    });
+    var crumbFilters = [
+      { label: '全部', count: 6, on: true },
+      { label: '點擊', count: 3 },
+      { label: '遊戲操作', count: 3 },
+      { label: '警告', count: 1 }
+    ].map(function (f) {
+      return Object.assign({}, f, {
+        pressed: f.on ? 'true' : 'false', border: f.on ? '#aa3bff' : '#dcd9e2',
+        bg: f.on ? 'rgba(170,59,255,0.08)' : '#ffffff', weight: f.on ? 600 : 500, color: f.on ? '#08060d' : '#2a2533'
+      });
+    });
+    var replays = [
+      { id: '44ef3595…', when: '11:13:55', length: '6 秒', errorAt: '00:05', on: true },
+      { id: '9b12c07e…', when: '11:06:31', length: '42 秒', errorAt: '00:38' },
+      { id: 'e5d0a6f4…', when: '10:46:12', length: '18 秒', errorAt: '00:16' }
+    ].map(function (r) {
+      return Object.assign({}, r, {
+        current: r.on ? 'true' : 'false',
+        border: r.on ? '2px solid #aa3bff' : '1px solid #e5e4e7',
+        shadow: r.on ? '0 0 0 3px rgba(170,59,255,0.12)' : 'none'
+      });
+    });
+    var STEP = {
+      nav: { bg: 'transparent', fg: '#2a2533', weight: 400 },
+      info: { bg: 'transparent', fg: '#2a2533', weight: 400 },
+      current: { bg: 'rgba(170,59,255,0.1)', fg: '#08060d', weight: 600 },
+      warning: { bg: 'transparent', fg: '#a16207', weight: 500 },
+      error: { bg: 'rgba(220,38,38,0.08)', fg: '#b91c1c', weight: 600 }
+    };
+    var steps = [
+      { t: '00:00', text: '開啟 localhost:5174/', kind: 'nav' },
+      { t: '00:03', text: '點擊 piece-soldier3，兵往右移', kind: 'info' },
+      { t: '00:04', text: '點擊 piece-guanyu', kind: 'current' },
+      { t: '00:04', text: '關羽無法往下移動', kind: 'warning' },
+      { t: '00:05', text: '點擊 throw-test-error', kind: 'info' },
+      { t: '00:05', text: 'Error: 華容道測試錯誤（第 2 步）', kind: 'error' }
+    ].map(function (s) { return Object.assign({}, s, STEP[s.kind]); });
+    var LOG = {
+      info: { fg: '#1d4ed8', bg: 'rgba(37,99,235,0.1)' },
+      warn: { fg: '#a16207', bg: 'rgba(234,179,8,0.16)' }
+    };
+    function row(r) {
+      return Object.assign({}, r, LOG[r.level], { rowBg: r.level === 'warn' ? 'rgba(234,179,8,0.06)' : 'transparent' });
+    }
+    return {
+      drawerOpen: this.state.drawer !== null,
+      drawerMode: this.state.drawer || 'records',
+      openRecords: function () { self.setState({ drawer: 'records' }); },
+      openJson: function () { self.setState({ drawer: 'json' }); },
+      closeDrawer: function () { self.setState({ drawer: null }); },
+      tabs: tabs,
+      spark: sp.map(function (x) { return { h: (x === 0 ? 2 : Math.round((x / 5) * 36)) + 'px' }; }),
+      tags: [
+        { k: 'environment', v: 'huarongdao-dev' },
+        { k: 'browser', v: 'Chrome 143' },
+        { k: 'os', v: 'macOS' },
+        { k: 'url', v: 'localhost:5174/' },
+        { k: 'release', v: '0.0.0' }
+      ],
+      code: code,
+      frames: [
+        { fn: 'callWithErrorHandling', file: '@vue/runtime-core' },
+        { fn: 'callWithAsyncErrorHandling', file: '@vue/runtime-core' },
+        { fn: 'HTMLButtonElement.invoker', file: '@vue/runtime-dom' }
+      ],
+      crumbs: crumbs,
+      crumbFilters: crumbFilters,
+      replays: replays,
+      steps: steps,
+      marks: [
+        { left: '50%', color: '#7a1fd1' },
+        { left: '66%', color: '#ca8a04' },
+        { left: '82%', color: '#7a1fd1' },
+        { left: '84%', color: '#dc2626' }
+      ],
+      before: [
+        { time: '11:13:55.120', level: 'info', msg: '重新開始', attrs: 'category=game.reset' },
+        { time: '11:13:58.984', level: 'info', msg: '選取 兵', attrs: 'category=game.select piece=soldier3' },
+        { time: '11:13:58.990', level: 'info', msg: '兵 往 right 移動', attrs: 'category=game.move direction=right moves=1' },
+        { time: '11:13:59.268', level: 'info', msg: '選取 關羽', attrs: 'category=game.select piece=guanyu' },
+        { time: '11:13:59.273', level: 'warn', msg: '關羽 無法往 down 移動', attrs: 'category=game.move direction=down' },
+        { time: '11:13:59.640', level: 'info', msg: '兵 往 left 移動', attrs: 'category=game.move direction=left moves=2' }
+      ].map(row),
+      after: [
+        { time: '11:14:02.410', level: 'info', msg: '選取 兵', attrs: 'category=game.select piece=soldier4' },
+        { time: '11:14:03.002', level: 'info', msg: '重新開始', attrs: 'category=game.reset' }
+      ].map(row)
+    };
+  }
+}
+</script>
+</body>
+</html>

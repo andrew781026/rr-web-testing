@@ -12,6 +12,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `storefront/` — Vite + Vue 3（TS）示範電商網站（商品列表、詳情、購物車、結帳，假資料不接後端），使用 vue-router 與 Pinia，透過 `@sentry/vue` 把事件送到 mock-sentry 的 project 2，作為第二個測試資料來源。
 - `e2e/` — Playwright 端對端測試，測試 huarongdao、storefront 與 mock-sentry。
 - `remotion/` — Remotion 4（React 19）影片專案，由 `create-video` 的 Hello World 範本建立。
+- `design/` — 介面設計稿（非 npm 專案）。`design/mock-sentry/` 放 mock-sentry 的設計稿：`export/` 是匯出的圖片、`source/` 是 Claude Design 畫布的原始檔（`*.dc.html` 只能在畫布裡顯示），`README.md` 列出各畫板對應的程式檔與實作上的差異；改 mock-sentry 介面時請一併對照、更新。
 
 只有 `remotion/` 設定了 linter（`npm run lint`）；唯一的測試是 `e2e/` 的 Playwright 測試。
 

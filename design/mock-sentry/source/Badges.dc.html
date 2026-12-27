@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>mock-sentry 標籤與狀態元件</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+TC:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1000px; height: 600px; box-sizing: border-box; padding: 48px; background: #f7f6f9; font-family: Inter, 'Noto Sans TC', system-ui, sans-serif; color: #2a2533; display: flex; flex-direction: column; gap: 28px">
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <h1 style="margin: 0; font-size: 28px; font-weight: 700; color: #08060d">標籤與狀態</h1>
+    <p style="margin: 0; font-size: 15px; color: #5d5768">等級色只表示嚴重程度，和紫色主色分開。顏色之外一定附上文字，不只靠顏色辨識。</p>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 40px">
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: #6b6375">等級（Issue、事件、Logs）</span>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap">
+        <sc-for list="{{ levels }}" as="l" hint-placeholder-count="4">
+          <span style="font-size: 12px; font-weight: 600; color: {{ l.fg }}; background: {{ l.bg }}; padding: 3px 10px; border-radius: 999px">{{ l.name }}</span>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: #6b6375">紀錄來源（抽屜）</span>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap">
+        <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: #7a1fd1; background: rgba(170,59,255,0.1); padding: 2px 8px; border-radius: 999px">BREADCRUMB</span>
+        <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: #1d4ed8; background: rgba(37,99,235,0.1); padding: 2px 8px; border-radius: 999px">LOG</span>
+        <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: #b91c1c; background: rgba(220,38,38,0.12); padding: 2px 8px; border-radius: 999px">ERROR</span>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: #6b6375">即時狀態</span>
+      <div style="display: flex; gap: 12px; flex-wrap: wrap">
+        <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #15803d; background: rgba(21,128,61,0.1); padding: 6px 12px; border-radius: 999px">
+          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #15803d"></span>即時更新中
+        </span>
+        <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #5d5768; background: #ecebef; padding: 6px 12px; border-radius: 999px">
+          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; border: 2px solid #6b6375; box-sizing: border-box"></span>未連線，重試中
+        </span>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: #6b6375">數量徽章（分頁、篩選）</span>
+      <div style="display: flex; gap: 12px; align-items: center">
+        <span style="font-size: 12px; font-weight: 600; color: #7a1fd1; background: rgba(170,59,255,0.1); padding: 2px 8px; border-radius: 999px; font-variant-numeric: tabular-nums">21</span>
+        <span style="font-size: 12px; font-weight: 600; color: #5d5768; background: #f0eff2; padding: 2px 8px; border-radius: 999px; font-variant-numeric: tabular-nums">14</span>
+        <span style="font-size: 13px; color: #5d5768">選中 / 未選中</span>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: #6b6375">Tag（鍵 / 值）</span>
+      <ul style="list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; flex-wrap: wrap">
+        <li style="display: inline-flex; font-size: 13px; border: 1px solid #e5e4e7; border-radius: 8px; overflow: hidden; background: #ffffff">
+          <span style="padding: 5px 10px; background: #f7f6f9; color: #5d5768">environment</span>
+          <span style="padding: 5px 10px; color: #2a2533">huarongdao-dev</span>
+        </li>
+        <li style="display: inline-flex; font-size: 13px; border: 1px solid #e5e4e7; border-radius: 8px; overflow: hidden; background: #ffffff">
+          <span style="padding: 5px 10px; background: #f7f6f9; color: #5d5768">browser</span>
+          <span style="padding: 5px 10px; color: #2a2533">Chrome 143</span>
+        </li>
+      </ul>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: #6b6375">標記</span>
+      <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap">
+        <span style="font-size: 12px; font-weight: 600; color: #7a1fd1; border: 1px solid #d9b8fb; padding: 3px 10px; border-radius: 999px">你的程式碼</span>
+        <span style="font-size: 12px; font-weight: 600; color: #b91c1c; background: #ffffff; border: 1px solid #f3c2c2; padding: 4px 10px; border-radius: 999px">錯誤發生於 00:05</span>      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1000,"height":600}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      levels: [
+        { name: 'error', fg: '#b91c1c', bg: 'rgba(220,38,38,0.1)' },
+        { name: 'warning', fg: '#a16207', bg: 'rgba(234,179,8,0.16)' },
+        { name: 'info', fg: '#1d4ed8', bg: 'rgba(37,99,235,0.1)' },
+        { name: 'debug', fg: '#5d5768', bg: '#ecebef' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

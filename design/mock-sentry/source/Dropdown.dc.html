@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>mock-sentry 下拉選單元件</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#7a1fd1}a:hover{color:#5b139e}
+</style>
+</helmet>
+<div style="width: 1000px; height: 600px; box-sizing: border-box; padding: 48px; background: #f7f6f9; font-family: Inter, 'Noto Sans TC', system-ui, sans-serif; color: #2a2533; display: flex; flex-direction: column; gap: 32px">
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <h1 style="margin: 0; font-size: 28px; font-weight: 700; color: #08060d">下拉選單</h1>
+    <p style="margin: 0; font-size: 15px; color: #5d5768">篩選專案、等級與排序用。觸發按鈕高 44px，箭頭用主色，展開後的選項帶數量，已選的打勾。</p>
+  </div>
+
+  <section aria-label="狀態" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+    <sc-for list="{{ states }}" as="s" hint-placeholder-count="3">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: #6b6375">{{ s.name }}</span>
+        <div style="position: relative; height: 44px; box-sizing: border-box; padding: 0 42px 0 14px; display: flex; align-items: center; border: 1px solid {{ s.border }}; border-radius: 10px; background: #ffffff; box-shadow: {{ s.shadow }}; font-size: 15px; font-weight: 500; color: #2a2533">
+          <span style="font-size: 13px; color: #6b6375; margin-right: 10px">專案</span>全部專案
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7a1fd1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="position: absolute; right: 14px; top: 13px"><path d="M6 9l6 6 6-6"></path></svg>
+        </div>
+      </div>
+    </sc-for>
+  </section>
+
+  <section aria-label="展開後" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: #6b6375">展開・專案</span>
+      <div style="position: relative; height: 44px; box-sizing: border-box; padding: 0 42px 0 14px; display: flex; align-items: center; border: 1px solid #aa3bff; border-radius: 10px; background: #ffffff; box-shadow: 0 0 0 3px rgba(170,59,255,0.22); font-size: 15px; font-weight: 500">
+        <span style="font-size: 13px; color: #6b6375; margin-right: 10px">專案</span>1 · huarongdao
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7a1fd1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="position: absolute; right: 14px; top: 13px"><path d="M18 15l-6-6-6 6"></path></svg>
+      </div>
+      <ul role="listbox" aria-label="專案" style="list-style: none; margin: 0; padding: 6px; background: #ffffff; border: 1px solid #e5e4e7; border-radius: 12px; box-shadow: 0 12px 32px rgba(20,16,30,0.12), 0 2px 6px rgba(20,16,30,0.06); display: flex; flex-direction: column; gap: 2px">
+        <sc-for list="{{ projects }}" as="p" hint-placeholder-count="3">
+          <li role="option" aria-selected="{{ p.selected }}" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 8px; background: {{ p.bg }}; font-size: 15px; font-weight: {{ p.weight }}; color: #2a2533">
+            <span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 3px; background: {{ p.dot }}"></span>
+            <span style="flex: 1">{{ p.name }}</span>
+            <span style="font-size: 13px; color: #6b6375; font-variant-numeric: tabular-nums">{{ p.count }}</span>
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{ p.check }}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg>
+          </li>
+        </sc-for>
+      </ul>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: #6b6375">展開・等級</span>
+      <div style="position: relative; height: 44px; box-sizing: border-box; padding: 0 42px 0 14px; display: flex; align-items: center; border: 1px solid #aa3bff; border-radius: 10px; background: #ffffff; box-shadow: 0 0 0 3px rgba(170,59,255,0.22); font-size: 15px; font-weight: 500">
+        <span style="font-size: 13px; color: #6b6375; margin-right: 10px">等級</span>error
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7a1fd1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="position: absolute; right: 14px; top: 13px"><path d="M18 15l-6-6-6 6"></path></svg>
+      </div>
+      <ul role="listbox" aria-label="等級" style="list-style: none; margin: 0; padding: 6px; background: #ffffff; border: 1px solid #e5e4e7; border-radius: 12px; box-shadow: 0 12px 32px rgba(20,16,30,0.12), 0 2px 6px rgba(20,16,30,0.06); display: flex; flex-direction: column; gap: 2px">
+        <sc-for list="{{ levels }}" as="l" hint-placeholder-count="4">
+          <li role="option" aria-selected="{{ l.selected }}" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 8px; background: {{ l.bg }}; font-size: 15px; color: #2a2533">
+            <span style="flex: 1"><span style="font-size: 13px; font-weight: 600; color: {{ l.fg }}; background: {{ l.pill }}; padding: 3px 10px; border-radius: 999px">{{ l.name }}</span></span>
+            <span style="font-size: 13px; color: #6b6375; font-variant-numeric: tabular-nums">{{ l.count }}</span>
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{ l.check }}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg>
+          </li>
+        </sc-for>
+      </ul>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1000,"height":600}}'>
+class Component extends DCLogic {
+  renderVals() {
+    function opt(o) {
+      return Object.assign({}, o, {
+        bg: o.selected ? 'rgba(170,59,255,0.08)' : 'transparent',
+        weight: o.selected ? 600 : 400,
+        check: o.selected ? '#7a1fd1' : 'transparent'
+      });
+    }
+    return {
+      states: [
+        { name: '預設', border: '#dcd9e2', shadow: '0 1px 2px rgba(20,16,30,0.06)' },
+        { name: 'HOVER', border: '#c49bf2', shadow: '0 1px 2px rgba(20,16,30,0.06)' },
+        { name: 'FOCUS（鍵盤）', border: '#aa3bff', shadow: '0 0 0 3px rgba(170,59,255,0.22)' }
+      ],
+      projects: [
+        { name: '全部專案', count: 53, dot: '#d6d4db' },
+        { name: '1 · huarongdao', count: 30, dot: '#aa3bff', selected: true },
+        { name: '2 · storefront', count: 16, dot: '#2563eb' }
+      ].map(opt),
+      levels: [
+        { name: '全部等級', count: 53, fg: '#2a2533', pill: 'transparent' },
+        { name: 'error', count: 34, fg: '#b91c1c', pill: 'rgba(220,38,38,0.1)', selected: true },
+        { name: 'warning', count: 7, fg: '#a16207', pill: 'rgba(234,179,8,0.16)' },
+        { name: 'info', count: 12, fg: '#1d4ed8', pill: 'rgba(37,99,235,0.1)' }
+      ].map(opt)
+    };
+  }
+}
+</script>
+</body>
+</html>

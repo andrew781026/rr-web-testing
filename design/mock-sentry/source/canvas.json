@@ -1,0 +1,118 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-27T10:00:00Z"
+  },
+  "title": "mock-sentry 設計稿",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1120,
+      "title": "儀表板",
+      "expand": "fill"
+    },
+    "Issues.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 920,
+      "title": "Issues 列表",
+      "expand": "fill"
+    },
+    "Event.dc.html": {
+      "x": 0,
+      "y": 1440,
+      "w": 1440,
+      "h": 3060,
+      "title": "Issue 詳情",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Dropdown.dc.html": {
+      "x": 3040,
+      "y": 1680,
+      "w": 1000,
+      "h": 600,
+      "title": "下拉選單"
+    },
+    "Drawer.dc.html": {
+      "x": 3040,
+      "y": 2500,
+      "w": 1000,
+      "h": 900,
+      "title": "完整紀錄抽屜",
+      "is_interactive": true
+    },
+    "Buttons.dc.html": {
+      "x": 3040,
+      "y": 300,
+      "w": 1000,
+      "h": 540,
+      "title": "按鈕"
+    },
+    "Badges.dc.html": {
+      "x": 4120,
+      "y": 300,
+      "w": 1000,
+      "h": 600,
+      "title": "標籤與狀態"
+    },
+    "Inputs.dc.html": {
+      "x": 3040,
+      "y": 1020,
+      "w": 1000,
+      "h": 500,
+      "title": "表單"
+    },
+    "Navigation.dc.html": {
+      "x": 4120,
+      "y": 1020,
+      "w": 1000,
+      "h": 540,
+      "title": "分頁與導覽"
+    },
+    "Cards.dc.html": {
+      "x": 4120,
+      "y": 1680,
+      "w": 1000,
+      "h": 700,
+      "title": "卡片與資料列"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Issues.dc.html",
+    "Event.dc.html",
+    "Buttons.dc.html",
+    "Badges.dc.html",
+    "Inputs.dc.html",
+    "Navigation.dc.html",
+    "Dropdown.dc.html",
+    "Cards.dc.html",
+    "Drawer.dc.html"
+  ],
+  "notes": {
+    "issueTabs": {
+      "x": 0,
+      "y": 1200,
+      "text": "Issue 詳情：事件、Breadcrumbs、Replay、Logs 上下排列",
+      "kind": "title1",
+      "maxW": 1440
+    },
+    "components": {
+      "x": 3040,
+      "y": 40,
+      "text": "元件",
+      "kind": "title1",
+      "maxW": 2080
+    }
+  },
+  "designSystems": []
+}
