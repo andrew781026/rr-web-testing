@@ -8,6 +8,7 @@ npm run dev          # http://localhost:5176（5173–5175 已被 mock-sentry、
 npm run build        # vue-tsc -b && vite build
 npm test             # Vitest：解析器、統計、搜尋、時間軸、session-json.mjs 轉換的單元測試與元件測試
 npm run test:smoke   # 需先 build：以 vite preview 啟動 dist/，檢查首頁、資源，並確認 dist/ 沒有本機路徑或 token
+                     # 子路徑版：建置與 smoke 都設 VITE_BASE=/session-viewer/（CI 兩種都跑）
 ```
 
 不接 Sentry、不接後端：檔案只在瀏覽器裡讀取，除了 Google Fonts 不對外發請求。

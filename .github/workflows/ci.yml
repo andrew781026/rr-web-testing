@@ -37,6 +37,11 @@ jobs:
         run: npm test
       - if: matrix.project == 'mock-sentry' || matrix.project == 'session-viewer'
         run: npm run test:smoke
+      # session-viewer is deployed under /session-viewer/: rebuild with that base and smoke-test it too
+      - if: matrix.project == 'session-viewer'
+        env:
+          VITE_BASE: /session-viewer/
+        run: npm run build && npm run test:smoke
 
   lint-remotion:
     name: Lint & bundle remotion

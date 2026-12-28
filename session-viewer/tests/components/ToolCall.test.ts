@@ -151,3 +151,38 @@ describe('全部展開之後才出現的工具呼叫', () => {
     expect(w.findAll('button.tsum').slice(1).map((b) => b.attributes('aria-expanded'))).toEqual(['false', 'false', 'false'])
   })
 })
+
+describe('ToolGroupView 搜尋', () => {
+  const group = {
+    kind: 'tools' as const,
+    tools: [
+      { kind: 'tool' as const, name: 'Glob', title: 'pattern', output: 'alpha' },
+      { kind: 'tool' as const, name: 'Grep', title: 'needle-title', output: 'beta' },
+      { kind: 'tool' as const, name: 'Read', title: 'file', output: 'needle-body' },
+    ],
+  }
+  const expanded = (w: ReturnType<typeof mount>) => w.findAll('button.tsum').map((b) => b.attributes('aria-expanded'))
+
+  test('群組裡的結果符合時，群組與那個工具呼叫自動展開，其他維持收合', async () => {
+    const w = mount(ToolGroupView, { props: { group } })
+    expect(expanded(w)).toEqual(['false'])
+    view.query = 'needle-body'
+    await nextTick()
+    await nextTick()
+    expect(expanded(w)).toEqual(['true', 'false', 'false', 'true'])
+    expect(w.findAll('mark[data-hit]').map((m) => m.text())).toEqual(['needle-body'])
+  })
+  test('只有工具標題符合時展開群組，但工具呼叫本身不展開（標題在摘要列上看得到）', async () => {
+    const w = mount(ToolGroupView, { props: { group } })
+    view.query = 'needle-title'
+    await nextTick()
+    await nextTick()
+    expect(expanded(w)).toEqual(['true', 'false', 'false', 'false'])
+  })
+  test('沒有符合時群組維持收合', async () => {
+    const w = mount(ToolGroupView, { props: { group } })
+    view.query = 'zzz-no-match'
+    await nextTick()
+    expect(expanded(w)).toEqual(['false'])
+  })
+})
