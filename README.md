@@ -7,7 +7,7 @@
 - **huarongdao**：華容道小遊戲（送到 project 1）
 - **storefront**：示範電商網站（送到 project 2）
 
-再加上 Playwright 端對端測試、介紹影片（Remotion）與部署設定，全部放在同一個 repo。
+另有 **session-viewer**：檢視匯出的 Claude Code session 紀錄（主對話、subagent 與工具呼叫）。再加上 Playwright 端對端測試、介紹影片（Remotion）與部署設定，全部放在同一個 repo。
 
 ## 線上 Demo
 
@@ -16,6 +16,7 @@
 | https://demo-sentry.andrewdeveloper.tw/mock-sentry/ | mock-sentry 儀表板 |
 | https://demo-sentry.andrewdeveloper.tw/huarongdao/ | 華容道（事件送到線上的 mock-sentry） |
 | https://demo-sentry.andrewdeveloper.tw/storefront/ | 示範電商網站（事件送到線上的 mock-sentry） |
+| https://demo-sentry.andrewdeveloper.tw/session-viewer/ | Session 紀錄檢視器（按「看範例」或選擇本機的 `session.json`） |
 | https://andrew781026.github.io/rr-web-testing/video.html | 介紹影片（`https://demo-sentry.andrewdeveloper.tw/` 會 302 轉到這裡） |
 
 在華容道按「送出測試錯誤」或在 storefront 結帳頁按「模擬付款失敗」，就能在 mock-sentry 看到對應的 Issue、Stack Trace、Breadcrumbs 與 Session Replay。
@@ -154,7 +155,7 @@ npm run report                    # 開啟上次的 HTML 報告
 ## CI 與部署
 
 - **CI**（[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）：push 到 `main` 與 PR 時建置 `mock-sentry`、`huarongdao`、`rr-web`、`storefront`（mock-sentry 另跑 `npm test` 與 `npm run test:smoke`），執行 `remotion` 的 lint 與 bundle，以及 Playwright e2e。每個測試的描述、結果與截圖會寫進 run 的 Summary；PR 另有 `ui-compare` job，把 mock-sentry 各頁改版前後的截圖並排呈現。
-- **Release**（[`.github/workflows/release.yml`](.github/workflows/release.yml)）：合併到 `main` 且 CI 通過後，把 `mock-sentry`、`huarongdao`、`storefront` 建成 Docker 映像推到 GHCR，透過 SSH 以 [`deploy/docker-compose.yml`](deploy/docker-compose.yml) 部署到 DigitalOcean Droplet（外層 nginx 負責 TLS 與網域分流，內層依路徑分到三個專案），在 CI 上 render 介紹影片，並建立附影片的 GitHub Release。
+- **Release**（[`.github/workflows/release.yml`](.github/workflows/release.yml)）：合併到 `main` 且 CI 通過後，把 `mock-sentry`、`huarongdao`、`storefront`、`session-viewer` 建成 Docker 映像推到 GHCR，透過 SSH 以 [`deploy/docker-compose.yml`](deploy/docker-compose.yml) 部署到 DigitalOcean Droplet（外層 nginx 負責 TLS 與網域分流，內層依路徑分到四個專案），在 CI 上 render 介紹影片，並建立附影片的 GitHub Release。
 
 詳細設定：
 
