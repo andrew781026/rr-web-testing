@@ -5,7 +5,7 @@ import { nextTick } from 'vue'
 import AgentCard from '../../src/components/AgentCard.vue'
 import AgentDrawer from '../../src/components/AgentDrawer.vue'
 import { SAMPLE, SAMPLE_PREV } from '../../src/data/sample'
-import { view } from '../../src/state'
+import { setAllExpanded, view } from '../../src/state'
 
 const agent = (n: number) => SAMPLE.agents.find((a) => a.n === n)!
 afterEach(() => {
@@ -64,6 +64,57 @@ describe('AgentCard', () => {
     const w = mount(AgentCard, { props: { agent: agent(2) } })
     await w.get('[data-open-drawer]').trigger('click')
     expect(w.emitted('open')?.[0]?.[0]).toBe(2)
+  })
+})
+
+describe('AgentCard 全部展開／收合', () => {
+  afterEach(() => setAllExpanded(false))
+  const fold = (w: ReturnType<typeof mount>) => w.get('button.fold').attributes('aria-expanded')
+
+  test('已顯示的卡片跟著「全部展開／收合」切換 prompt', async () => {
+    const w = mount(AgentCard, { props: { agent: agent(2) } })
+    expect(fold(w)).toBe('false')
+    setAllExpanded(true)
+    await nextTick()
+    expect(fold(w)).toBe('true')
+    expect(w.get('.prompt').text()).toContain('localStorage')
+    setAllExpanded(false)
+    await nextTick()
+    expect(fold(w)).toBe('false')
+    expect(w.find('.prompt').exists()).toBe(false)
+  })
+  test('「全部展開」後才 mount 的卡片（例如切回「全部」重新顯示）一開始就展開 prompt', () => {
+    setAllExpanded(true)
+    const w = mount(AgentCard, { props: { agent: agent(2) } })
+    expect(fold(w)).toBe('true')
+    expect(w.get('.prompt').text()).toContain('localStorage')
+  })
+  test('「全部收合」後才 mount 的卡片維持收合', () => {
+    setAllExpanded(true)
+    setAllExpanded(false)
+    const w = mount(AgentCard, { props: { agent: agent(2) } })
+    expect(fold(w)).toBe('false')
+  })
+})
+
+describe('AgentCard 搜尋提示', () => {
+  test('只有完整過程裡符合時，卡片底部提示「完整過程裡有符合的內容」', async () => {
+    const a = agent(2)
+    const q = 'built in'
+    // 前提：只在步驟裡出現，不在 prompt 與回報裡
+    expect(a.prompt.toLowerCase()).not.toContain(q)
+    expect(a.thread.some((t) => t.text.toLowerCase().includes(q))).toBe(false)
+    const w = mount(AgentCard, { props: { agent: a } })
+    expect(w.get('.card-foot .note').text()).not.toContain('完整過程裡有符合的內容')
+    view.query = q
+    await nextTick()
+    expect(w.get('.card-foot .note').text()).toContain('完整過程裡有符合的內容')
+  })
+  test('prompt 或回報裡就有符合時不顯示提示', async () => {
+    const w = mount(AgentCard, { props: { agent: agent(2) } })
+    view.query = 'localStorage'
+    await nextTick()
+    expect(w.get('.card-foot .note').text()).not.toContain('完整過程裡有符合的內容')
   })
 })
 

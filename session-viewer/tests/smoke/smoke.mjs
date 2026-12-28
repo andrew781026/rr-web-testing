@@ -1,5 +1,7 @@
 // 建置後的 smoke test：以 `vite preview` 在空閒埠啟動 dist/，確認首頁、JS／CSS 資源與 favicon 都能取得，
 // 並檢查 dist/ 裡沒有本機路徑、token、email 等不該公開的字串。先 `npm run build`：npm run test:smoke
+// 子路徑版：建置與 smoke 都設同一個 VITE_BASE（如 VITE_BASE=/session-viewer/），會改在該路徑下檢查，
+// 並確認 index.html 沒有引用根目錄的資源（部署在子路徑時那些網址會 404）。
 import { spawn } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:net'
@@ -21,7 +23,10 @@ const port =
       s.close(() => resolve(port))
     })
   }))
-const base = `http://127.0.0.1:${port}`
+// vite.config.ts 用同一個 VITE_BASE，vite preview 也會在這個路徑下提供檔案
+const prefix = `/${(process.env.VITE_BASE || '/').replace(/^\/+|\/+$/g, '')}/`.replace('//', '/')
+const base = `http://127.0.0.1:${port}${prefix.replace(/\/$/, '')}`
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const server = spawn('npx', ['vite', 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
   cwd: root,
   stdio: ['ignore', 'inherit', 'inherit'],
@@ -60,26 +65,32 @@ try {
   }
 
   let html = ''
-  await check('GET / 回傳建置後的 index.html', async () => {
+  await check(`GET ${prefix} 回傳建置後的 index.html`, async () => {
     const res = await fetch(`${base}/`)
     html = await res.text()
     assert(res.status === 200, `status ${res.status}`)
     assert(/<div id="app">/.test(html), '沒有 #app')
     assert(/<title>Session 紀錄檢視器<\/title>/.test(html), '標題不對')
   })
-  await check('JS 與 CSS 資源都能取得', async () => {
-    const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1])
+  await check(`JS 與 CSS 資源都在 ${prefix}assets/ 底下且能取得`, async () => {
+    const assets = [...html.matchAll(new RegExp(`(?:src|href)="${esc(prefix)}(assets/[^"]+)"`, 'g'))].map((m) => m[1])
     assert(assets.some((a) => a.endsWith('.js')) && assets.some((a) => a.endsWith('.css')), `找不到資源：${assets}`)
     for (const a of assets) {
-      const res = await fetch(base + a)
+      const res = await fetch(`${base}/${a}`)
       assert(res.status === 200, `${a} status ${res.status}`)
     }
   })
-  await check('GET /?sample 也回傳首頁', async () => {
+  await check(`index.html 的本站網址都在 ${prefix} 底下`, async () => {
+    const local = [...html.matchAll(/(?:src|href)="(\/[^/"][^"]*)"/g)].map((m) => m[1])
+    assert(local.length > 0, '找不到本站網址')
+    const outside = local.filter((u) => !u.startsWith(prefix))
+    assert(outside.length === 0, `不在 ${prefix} 底下：${outside}`)
+  })
+  await check(`GET ${prefix}?sample 也回傳首頁`, async () => {
     const res = await fetch(`${base}/?sample`)
     assert(res.status === 200 && /<div id="app">/.test(await res.text()), `status ${res.status}`)
   })
-  await check('GET /favicon.svg', async () => {
+  await check(`GET ${prefix}favicon.svg`, async () => {
     const res = await fetch(`${base}/favicon.svg`)
     assert(res.status === 200, `status ${res.status}`)
   })
