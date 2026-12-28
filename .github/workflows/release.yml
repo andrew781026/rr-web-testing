@@ -17,8 +17,8 @@ name: Release
 #   DEMO_DOMAIN (default demo-sentry.andrewdeveloper.tw): DNS A record pointing at the Droplet,
 #   DNS only (not proxied); LETSENCRYPT_EMAIL (expiry notices; optional)
 # Two nginx layers (deploy/nginx/): edge serves HTTPS on 443 with Let's Encrypt certificates and
-# routes by domain; the demo-sentry router serves the three apps under DEMO_DOMAIN by path
-# (/mock-sentry/, /huarongdao/, /storefront/).
+# routes by domain; the demo-sentry router serves the four apps under DEMO_DOMAIN by path
+# (/mock-sentry/, /huarongdao/, /storefront/, /session-viewer/).
 # Without the secrets the deploy step is skipped; images and the release are still made.
 
 on:
@@ -47,7 +47,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        project: [mock-sentry, huarongdao, storefront]
+        project: [mock-sentry, huarongdao, storefront, session-viewer]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -211,8 +211,8 @@ jobs:
           get() { curl -fsS -o /dev/null --resolve "$H:443:$TARGET_HOST" "${@:2}" "https://$H$1"; }
           # through both layers: edge (by domain) → router (by path) → each app
           for i in $(seq 1 30); do
-            get /mock-sentry/api/health -k && get /huarongdao/ -k && get /storefront/ -k && break
-            [ "$i" = 30 ] && { echo "::error::the deployed services did not respond on https://$H/{mock-sentry/api/health,huarongdao/,storefront/}"; exit 1; }
+            get /mock-sentry/api/health -k && get /huarongdao/ -k && get /storefront/ -k && get /session-viewer/ -k && break
+            [ "$i" = 30 ] && { echo "::error::the deployed services did not respond on https://$H/{mock-sentry/api/health,huarongdao/,storefront/,session-viewer/}"; exit 1; }
             sleep 2
           done
           # / is redirected by the router (layer 2) to the intro video page on GitHub Pages
@@ -274,12 +274,14 @@ jobs:
             echo "- \`$IMAGE_PREFIX/mock-sentry:$SHA\`"
             echo "- \`$IMAGE_PREFIX/huarongdao:$SHA\`"
             echo "- \`$IMAGE_PREFIX/storefront:$SHA\`"
+            echo "- \`$IMAGE_PREFIX/session-viewer:$SHA\`"
             echo
             if [ "$DEPLOYED" = "true" ]; then
               echo "Deployed to the DigitalOcean Droplet:"
               echo "- mock-sentry: $SITE_URL/mock-sentry/"
               echo "- huarongdao: $SITE_URL/huarongdao/"
               echo "- storefront: $SITE_URL/storefront/"
+              echo "- session-viewer: $SITE_URL/session-viewer/"
             else
               echo "Not deployed (Droplet secrets are not set)."
             fi

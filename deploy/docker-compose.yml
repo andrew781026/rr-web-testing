@@ -4,7 +4,7 @@
 # Two nginx layers: edge (public 80 → HTTPS redirect, 443; TLS, routes by domain) →
 # demo-sentry router (routes by path, strips the prefix) → the apps.
 # Only edge is public; the router and the apps are reachable from the Droplet itself on
-# 127.0.0.1:8090, 3001, 8080 and 8081 for debugging.
+# 127.0.0.1:8090, 3001, 8080, 8081 and 8082 for debugging.
 services:
   mock-sentry:
     image: ${IMAGE_PREFIX}/mock-sentry:${TAG:-latest}
@@ -40,7 +40,14 @@ services:
     depends_on:
       - mock-sentry
 
-  # layer 2: one site, three apps by path (/mock-sentry, /huarongdao, /storefront)
+  # the Claude Code session viewer: static files only, no Sentry and no runtime config
+  session-viewer:
+    image: ${IMAGE_PREFIX}/session-viewer:${TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8082:80"
+
+  # layer 2: one site, four apps by path (/mock-sentry, /huarongdao, /storefront, /session-viewer)
   demo-sentry:
     image: nginx:1.27-alpine
     restart: unless-stopped
@@ -52,6 +59,7 @@ services:
       - mock-sentry
       - huarongdao
       - storefront
+      - session-viewer
 
   # layer 1: HTTPS on 443 for every domain in EDGE_DOMAINS, routed by domain
   # (DEMO_DOMAIN → demo-sentry); unknown domains get 444
