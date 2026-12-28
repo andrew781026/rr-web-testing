@@ -75,7 +75,7 @@ npm run build        # vue-tsc -b && vite build
 npm test             # Vitest：lib/ 的單元測試、元件測試，以及 docs/sessions/session-json.mjs 的轉換測試
 npm run test:smoke   # 需先 build：以 vite preview 啟動 dist/ 檢查首頁與資源，並確認 dist/ 沒有本機路徑、token、email
 ```
-- 讀的是 `export-session.mjs` 另外輸出的 `session.json`（由 `docs/sessions/session-json.mjs` 產生，格式在 `src/types.ts`，說明在 `docs/sessions/README.md`）；改格式時兩邊與 `tests/unit/export-json.test.ts` 要同步。沒有參數時是載入畫面（選檔、拖放、「看範例」＝`?sample`，範例是 `src/data/sample.ts` 的合成資料），`?src=<同網站路徑>` 直接開啟。
+- 讀的是 `export-session.mjs` 另外輸出的 `session.json`（由 `docs/sessions/session-json.mjs` 產生，格式在 `src/types.ts`，說明在 `docs/sessions/README.md`）；改格式時兩邊與 `tests/unit/export-json.test.ts` 要同步。沒有參數時是載入畫面（選檔、拖放、「看範例」＝`?sample`，範例是 `src/data/sample.ts` 的合成資料），`?src=<同網站路徑>` 直接開啟（`src/lib/fetch-src.ts`：404 或回 SPA fallback 的 HTML 時顯示「找不到檔案：<路徑>」，和網路錯誤、JSON 解析失敗、格式錯誤分開；`docker/nginx.conf` 對不存在的 `*.json` 回 404）。
 - 搜尋範圍是「對話」區塊目前顯示的內容（抽屜開著時只搜抽屜），收合的內容有符合時自動展開；超過 20 行的結果預設收合，錯誤結果先顯示前 14 行。配色（自動／淺色／深色）存在 `localStorage` 的 `session-viewer:theme`。
 - 部署在 `https://demo-sentry.andrewdeveloper.tw/session-viewer/`：`session-viewer/Dockerfile` 以 `BASE=/session-viewer/` 建成子路徑版，nginx 只提供靜態檔（`docker/nginx.conf`：SPA fallback、`/assets/` 長快取；沒有 `entrypoint.sh`／`config.js`、不接 Sentry），compose 的 `session-viewer` service（`127.0.0.1:8082`）由 router 的 `/session-viewer/` 轉發。demo 上只能用 `?sample`（看範例）或選擇本機檔案；`docs/sessions` 的紀錄不放上 GitHub Pages，也不放上 demo。
 
