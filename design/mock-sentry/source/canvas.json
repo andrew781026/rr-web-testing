@@ -477,7 +477,7 @@
     "svPages": {
       "x": 0,
       "y": 40,
-      "text": "Session 紀錄檢視器（未實作，合成範例資料）",
+      "text": "Session 紀錄檢視器（合成範例資料）",
       "kind": "title1",
       "maxW": 6000,
       "page": "sessions"
