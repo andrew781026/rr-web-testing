@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { spawn, type ChildProcess } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -68,17 +68,46 @@ test('資料寫到磁碟，伺服器重啟後仍保留；清除全部也會清�
   const server = fileURLToPath(new URL('../../mock-sentry/server/index.js', import.meta.url))
   let proc: ChildProcess | null = null
 
+  let output = ''
+
+  const healthy = async () => (await request.get(`${api}/health`, { timeout: 2_000 }).catch(() => null))?.ok() ?? false
+
   async function start() {
-    proc = spawn(process.execPath, [server], {
+    // a leftover server on this port would answer the health check and the test would talk to stale data
+    if (await healthy()) {
+      throw new Error(`port ${port} already has a mock-sentry answering /api/health — a leftover process from an earlier run? Stop it (e.g. lsof -i :${port}) and re-run.`)
+    }
+    output = ''
+    const child = spawn(process.execPath, [server], {
       env: { ...process.env, PORT: String(port), MOCK_SENTRY_DATA_DIR: dataDir },
-      stdio: 'ignore',
+      // stdout too: on EADDRINUSE the server currently exits 0 with nothing on stderr
+      stdio: ['ignore', 'pipe', 'pipe'],
     })
-    await expect.poll(async () => (await request.get(`${api}/health`).catch(() => null))?.ok() ?? false).toBe(true)
+    for (const stream of [child.stdout!, child.stderr!]) {
+      stream.setEncoding('utf8')
+      stream.on('data', (chunk: string) => { output += chunk })
+    }
+    proc = child
+    const exited = new Promise<never>((_, reject) =>
+      child.once('exit', (code, signal) => reject(new Error(`server process exited early (code=${code}, signal=${signal})`))))
+    exited.catch(() => {}) // only observed through the race below
+    try {
+      await Promise.race([
+        expect.poll(healthy, { timeout: 20_000 }).toBe(true),
+        exited,
+      ])
+    } catch (err) {
+      throw new Error(`mock-sentry on port ${port} did not become healthy (waited up to 20 s).\nserver output:\n${output || '(empty)'}\n${(err as Error).message}`)
+    }
   }
   async function stop() {
-    const exited = new Promise((resolve) => proc!.once('exit', resolve))
-    proc!.kill()
+    const p = proc
+    if (!p || p.exitCode !== null || p.signalCode !== null) return
+    const exited = new Promise<void>((resolve) => p.once('exit', () => resolve()))
+    p.kill()
+    const timer = setTimeout(() => p.kill('SIGKILL'), 5_000)
     await exited
+    clearTimeout(timer)
   }
 
   // a minimal envelope with one event
@@ -90,9 +119,11 @@ test('資料寫到磁碟，伺服器重啟後仍保留；清除全部也會清�
 
   try {
     await start()
-    await request.post(`${api}/1/envelope`, { data: envelope })
-    // writes are debounced by 1 s
-    await new Promise((r) => setTimeout(r, 1500))
+    const posted = await request.post(`${api}/1/envelope`, { data: envelope })
+    expect(posted.ok(), `POST envelope failed: ${posted.status()} ${await posted.text()}`).toBe(true)
+    // writes are debounced by 1 s: wait until the snapshot on disk contains the event
+    const storeFile = join(dataDir, 'store.json')
+    await expect.poll(() => existsSync(storeFile) && readFileSync(storeFile, 'utf8').includes('持久化測試'), { timeout: 10_000 }).toBe(true)
     await stop()
 
     await start()
@@ -104,7 +135,7 @@ test('資料寫到磁碟，伺服器重啟後仍保留；清除全部也會清�
     await start()
     expect(await (await request.get(`${api}/events`)).json()).toEqual([])
   } finally {
-    if (proc && (proc as ChildProcess).exitCode === null) await stop()
+    await stop()
     rmSync(dataDir, { recursive: true, force: true })
   }
 })
