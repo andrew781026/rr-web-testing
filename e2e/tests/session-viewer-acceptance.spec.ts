@@ -240,8 +240,40 @@ test.describe('Session 紀錄檢視器驗收', () => {
     await expect(closed).toHaveCount(0)
     await expect(c.locator('.task.prompt')).toHaveCount(5)
     await snap(page, '全部展開')
+    // 「全部展開」之後才建立的元素：切換篩選讓卡片與工具重新建立、晚開的抽屜，都應一開始就展開
+    await page.getByRole('radio', { name: '只看對話' }).check()
+    await page.getByRole('radio', { name: '全部' }).check()
+    await page.locator('[data-toggle="tools"]').uncheck()
+    await page.locator('[data-toggle="tools"]').check()
+    await expect(c.locator('[data-agent]')).toHaveCount(5)
+    await expect(c.locator('[data-tool-group] [data-tool]')).toHaveCount(3)
+    await expect(closed).toHaveCount(0)
+    await expect(c.locator('.task.prompt')).toHaveCount(5)
+    await page.locator('#agent-2 [data-open-drawer]').click()
+    const drawer = page.getByRole('dialog')
+    await expect(drawer.locator('[data-tool] .tsum:not([disabled])')).toHaveCount(2)
+    await expect(drawer.locator('[data-tool] .tsum[aria-expanded="false"]:not([disabled])')).toHaveCount(0)
+    await snap(page, '全部展開後開啟抽屜')
+    await page.keyboard.press('Escape')
+
     await page.getByRole('button', { name: '全部收合' }).click()
     await expect(c.locator('.tsum[aria-expanded="true"], .fold[aria-expanded="true"]')).toHaveCount(0)
+    // 全部收合後手動展開群組：裡面的工具維持收合
+    await c.locator('[data-tool-group] > .tsum').click()
+    await expect(c.locator('[data-tool-group] [data-tool] .tsum[aria-expanded="true"]')).toHaveCount(0)
+    await page.getByRole('radio', { name: '只看對話' }).check()
+    await page.getByRole('radio', { name: '全部' }).check()
+    await expect(c.locator('.task.prompt')).toHaveCount(0)
+  })
+
+  test('沒有系統標記時不顯示隱藏筆數', about('紀錄裡沒有任何 harness 系統標記時，「顯示系統標記」旁不出現「已隱藏 0 筆」；有標記時才顯示筆數'), async ({ page }) => {
+    const data = fixture()
+    for (const t of data.turns) t.items = t.items.filter((i: { kind: string }) => i.kind !== 'system')
+    await openJson(page, data)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.locator('label.check', { hasText: '顯示系統標記' })).toHaveText('顯示系統標記')
+    await expect(page.getByText(/已隱藏 \d+ 筆/)).toHaveCount(0)
+    await snap(page, '沒有系統標記')
   })
 
   test('長輸出與錯誤結果的收合', about('剛好 20 行直接顯示、21 行預設收合並顯示最後一行、錯誤 30 行先顯示前 14 行並可顯示全部、沒有結果的錯誤顯示「沒有結果紀錄」、Edit 差異上色'), async ({ page }) => {
