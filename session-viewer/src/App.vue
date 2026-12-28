@@ -10,6 +10,7 @@ import SessionLink from './components/SessionLink.vue'
 import SideBar from './components/SideBar.vue'
 import StatusPill from './components/StatusPill.vue'
 import { SAMPLE, SAMPLES } from './data/sample'
+import { fetchSessionText } from './lib/fetch-src'
 import { countSystem, isVisible } from './lib/filter'
 import { groupTools, orphanAgents, parseSessionText } from './lib/session'
 import { applyTheme, loadTheme, nextTheme, saveTheme, THEME_LABEL, type ThemeMode } from './lib/theme'
@@ -63,14 +64,13 @@ async function loadFromUrl() {
     return
   }
   phase.value = 'loading'
-  try {
-    const res = await fetch(url, { credentials: 'same-origin' })
-    if (!res.ok) throw new Error(`讀取失敗（HTTP ${res.status}）`)
-    show(await res.text(), { type: 'src', url })
-  } catch (e) {
-    loadError.value = e instanceof Error ? e.message : '讀取失敗'
+  const r = await fetchSessionText(url, src)
+  if (!r.ok) {
+    loadError.value = r.error
     phase.value = 'empty'
+    return
   }
+  show(r.text, { type: 'src', url })
 }
 
 async function openFile(file: File) {

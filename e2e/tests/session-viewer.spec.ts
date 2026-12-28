@@ -25,6 +25,18 @@ test.describe('Session 紀錄檢視器', () => {
     expect(errors).toEqual([])
   })
 
+  test('src 指向不存在的檔案', about('?src= 指到不存在的 session.json 時（dev server 以 SPA fallback 回 200 + index.html），載入畫面顯示「找不到檔案」與路徑，而不是「不是有效的 JSON」'), async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (e) => errors.push(String(e)))
+    await page.goto(`${SESSION_VIEWER}/?src=${encodeURIComponent('/sessions/does-not-exist/session.json')}`)
+    const alert = page.locator('[data-load-error]')
+    await expect(alert).toContainText('找不到檔案：/sessions/does-not-exist/session.json')
+    await expect(alert).not.toContainText('不是有效的 JSON')
+    await expect(page.getByRole('button', { name: '看範例' })).toBeVisible()
+    await snap(page, '找不到檔案')
+    expect(errors).toEqual([])
+  })
+
   test('搜尋並切換符合處', about('在搜尋框輸入關鍵字後顯示符合數，Enter 切到下一個並標示目前位置'), async ({ page }) => {
     await page.goto(`${SESSION_VIEWER}/?sample`)
     await page.keyboard.press('/')

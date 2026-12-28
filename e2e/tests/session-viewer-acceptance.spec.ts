@@ -139,7 +139,7 @@ test.describe('Session 紀錄檢視器驗收', () => {
     await snap(page, '以 src 開啟')
 
     await page.goto(`${SESSION_VIEWER}/?src=/qa-fixtures/nope.json`)
-    await expect(page.locator('[data-load-error]')).toContainText('讀取失敗（HTTP 404）')
+    await expect(page.locator('[data-load-error]')).toContainText('找不到檔案：/qa-fixtures/nope.json')
     await page.goto(`${SESSION_VIEWER}/?src=${encodeURIComponent('https://example.com/session.json')}`)
     await expect(page.locator('[data-load-error]')).toContainText('只能開啟和檢視器同一個網站的檔案')
     await page.goto(`${SESSION_VIEWER}/?src=${encodeURIComponent('//example.com/session.json')}`)

@@ -66,6 +66,50 @@ describe('App：載入', () => {
     expect(app.find('[data-session-link="prev"]').exists()).toBe(false)
     expect(app.get('.chain [data-session-link="next"]').attributes('href')).toBe('?src=%2Fsessions%2Fb%2Fsession.json')
   })
+  test('src 檔案不存在（404）顯示找不到檔案與路徑', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('Not Found', { status: 404 }))
+    const app = await open('?src=/sessions/missing/session.json')
+    await settle()
+    const err = app.get('[data-load-error]')
+    expect(err.text()).toContain('找不到檔案：/sessions/missing/session.json')
+    expect(err.text()).not.toContain('JSON')
+    expect(app.find('[data-load-screen]').exists()).toBe(true)
+  })
+  test('src 檔案不存在但伺服器回 200 + index.html（SPA fallback）也顯示找不到檔案', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response('<!doctype html><html><head><title>Session 紀錄檢視器</title></head><body><div id="app"></div></body></html>', { headers: { 'content-type': 'text/html' } }),
+    )
+    const app = await open('?src=missing.json')
+    await settle()
+    expect(app.get('[data-load-error]').text()).toContain('找不到檔案：missing.json')
+    expect(app.get('[data-load-error]').text()).not.toContain('不是有效的 JSON')
+  })
+  test('src 路徑含 HTML 字元時以文字顯示、不被當成標籤', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('', { status: 404 }))
+    const app = await open(`?src=${encodeURIComponent('/x/<b>y</b>.json')}`)
+    await settle()
+    const err = app.get('[data-load-error]')
+    expect(err.text()).toContain('找不到檔案：/x/<b>y</b>.json')
+    expect(err.findAll('p b')).toHaveLength(1) // 只有「無法開啟這份紀錄」的 <b>
+  })
+  test('src 的內容是壞掉的 JSON 時顯示不是有效的 JSON', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{not json', { headers: { 'content-type': 'application/json' } }))
+    const app = await open('?src=/bad.json')
+    await settle()
+    expect(app.get('[data-load-error]').text()).toContain('不是有效的 JSON')
+  })
+  test('src 是 JSON 但不是 session 格式時顯示格式錯誤', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{"hello":1}', { headers: { 'content-type': 'application/json' } }))
+    const app = await open('?src=/other.json')
+    await settle()
+    expect(app.get('[data-load-error]').text()).toContain('這不是 session 紀錄檔')
+  })
+  test('src 網路錯誤時顯示無法連線', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'))
+    const app = await open('?src=/sessions/a/session.json')
+    await settle()
+    expect(app.get('[data-load-error]').text()).toContain('無法連線')
+  })
   test('0 個要求顯示空狀態', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ format: 'claude-session', version: 1, title: '空的', turns: [], agents: [] })))
     const app = await open('?src=/empty.json')
