@@ -54,11 +54,12 @@ repo 內有多個彼此獨立的 npm 專案（根目錄沒有 `package.json`，�
 | [`mock-sentry/`](mock-sentry/) | 本專案主角。Vite + Vue 3（TS）儀表板搭配 Express 後端，接收並檢視 Sentry SDK 送來的資料 |
 | [`huarongdao/`](huarongdao/) | Vite + Vue 3 華容道小遊戲，透過 `@sentry/vue` 送事件到 mock-sentry（project 1） |
 | [`storefront/`](storefront/) | Vite + Vue 3 示範電商網站（假資料），送事件到 mock-sentry（project 2） |
+| [`session-viewer/`](session-viewer/) | Vite + Vue 3「Session 紀錄檢視器」，開啟 `docs/sessions/export-session.mjs` 匯出的 `session.json`，檢視主對話、subagent 與工具呼叫 |
 | [`rr-web/`](rr-web/) | Nuxt 4 應用，用 rrweb 錄製與回放操作（另有天氣元件），與 mock-sentry 無直接依賴 |
-| [`e2e/`](e2e/) | Playwright 端對端測試，涵蓋 huarongdao、storefront 與 mock-sentry |
+| [`e2e/`](e2e/) | Playwright 端對端測試，涵蓋 huarongdao、storefront、mock-sentry 與 session-viewer |
 | [`remotion/`](remotion/) | Remotion 4 介紹影片（含 AI 口播與字幕），腳本在 [`remotion/SCRIPT.md`](remotion/SCRIPT.md) |
 | [`design/`](design/) | 介面設計稿，[`design/mock-sentry/README.md`](design/mock-sentry/README.md) 列出畫板與程式的對應 |
-| [`docs/`](docs/) | 文件：[`docs/deploy.md`](docs/deploy.md)（Docker 設定一覽）、`docs/sessions/`（Claude Code session 紀錄） |
+| [`docs/`](docs/) | 文件：[`docs/deploy.md`](docs/deploy.md)（Docker 設定一覽）、`docs/sessions/`（Claude Code session 紀錄與匯出工具） |
 | [`deploy/`](deploy/) | 部署到 DigitalOcean Droplet 的 docker-compose、兩層 nginx、cloud-init 與憑證腳本 |
 | [`pages/`](pages/) | GitHub Pages 的頁面（介紹頁與影片頁） |
 

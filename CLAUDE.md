@@ -10,15 +10,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `mock-sentry/` — Vite + Vue 3（TS）前端搭配 Express 後端，使用 vue-router 與 Pinia。本機替代 Sentry 的服務：接收錯誤事件、Sentry Logs、Session Replay（rrweb）與 Web Vitals，並提供儀表板、Issue 分組、搜尋篩選、即時更新、資料持久化與 JSON 匯出。
 - `huarongdao/` — Vite + Vue 3（TS）華容道小遊戲，透過 `@sentry/vue` 把事件送到 mock-sentry，作為測試用的資料來源。
 - `storefront/` — Vite + Vue 3（TS）示範電商網站（商品列表、詳情、購物車、結帳，假資料不接後端），使用 vue-router 與 Pinia，透過 `@sentry/vue` 把事件送到 mock-sentry 的 project 2，作為第二個測試資料來源。
-- `e2e/` — Playwright 端對端測試，測試 huarongdao、storefront 與 mock-sentry。
+- `session-viewer/` — Vite + Vue 3（TS）的「Session 紀錄檢視器」，開啟 `docs/sessions/export-session.mjs` 匯出的 `session.json`，依時間軸檢視主對話、subagent 與工具呼叫（不接 Sentry、不接後端，檔案只在瀏覽器讀取）。
+- `e2e/` — Playwright 端對端測試，測試 huarongdao、storefront、mock-sentry 與 session-viewer。
 - `remotion/` — Remotion 4（React 19）影片專案，由 `create-video` 的 Hello World 範本建立。
 - `design/` — 介面設計稿（非 npm 專案）。`design/mock-sentry/` 放 mock-sentry 的設計稿：`export/` 是匯出的圖片、`source/` 是 Claude Design 畫布的原始檔（`*.dc.html` 只能在畫布裡顯示），`README.md` 列出各畫板對應的程式檔與實作上的差異；改 mock-sentry 介面時請一併對照、更新。
 - `docs/` — 文件（非 npm 專案）。`docs/deploy.md` 是 Docker 設定一覽（compose 各 service、`.env` 與容器環境變數、建置參數、volume），改部署設定時請一併更新；`docs/sessions/` 放匯出的 Claude Code session 紀錄（已去識別化），用法見 `docs/sessions/README.md`；這些紀錄不會出現在 GitHub Pages（Pages 由 `release.yml` 只上傳 `pages/` 資料夾部署），但 repo 是公開的，任何人都能在 GitHub 上看到。
 - `.claude/agents/` — 放依角色分工的 subagent 定義（`pg`、`qa`、`designer`、`pm`、`researcher`；frontmatter 的 description 不可含 ` #` 與半形 `: `）。
 
-只有 `remotion/` 設定了 linter（`npm run lint`）。測試有兩種：`mock-sentry/` 的 Vitest（`npm test`：`tests/server/` 的單元與 API 測試、`tests/components/` 的元件測試；`npm run test:smoke` 在 build 後啟動正式版 server 檢查首頁與 `/api/stats`），以及 `e2e/` 的 Playwright 端對端測試。
+只有 `remotion/` 設定了 linter（`npm run lint`）。測試有三種：`mock-sentry/` 的 Vitest（`npm test`：`tests/server/` 的單元與 API 測試、`tests/components/` 的元件測試；`npm run test:smoke` 在 build 後啟動正式版 server 檢查首頁與 `/api/stats`）、`session-viewer/` 的 Vitest（`npm test`、`npm run test:smoke`），以及 `e2e/` 的 Playwright 端對端測試。
 
-GitHub Actions（`.github/workflows/ci.yml`）在 push 到 `main` 與 PR 時執行：建置 `mock-sentry`、`huarongdao`、`rr-web`、`storefront`（mock-sentry 另跑 `npm test` 與 `npm run test:smoke`），執行 `remotion` 的 lint 與 bundle，以及 `e2e/` 的 Playwright 測試（不論成敗，HTML 報告與截圖都會上傳成 artifact `playwright-report`，run 的 Summary 附下載連結；`e2e-summary` job 另把每個測試的描述、結果與截圖寫進 Summary，截圖推到 orphan 分支 `e2e-screenshots` 的 `runs/<run id>-<attempt>/` 供顯示，每次重建成單一 commit、只留最近 20 次，fork 的 PR 只顯示文字；推送時用 `--force-with-lease` 並重試，以免和 `ui-compare` 互相覆蓋）。PR 另有 `ui-compare` job：分別 checkout PR 與 base 分支，用 PR 裡的 `e2e/compare/compare.spec.ts` 以同一組資料擷取 mock-sentry 各頁，改版前後並排寫進 Summary（圖片放在同一分支的 `compare/<run id>-<attempt>/`，也上傳成 artifact `ui-compare`）。新增專案時記得一併加進 workflow。
+GitHub Actions（`.github/workflows/ci.yml`）在 push 到 `main` 與 PR 時執行：建置 `mock-sentry`、`huarongdao`、`rr-web`、`storefront`、`session-viewer`（mock-sentry 與 session-viewer 另跑 `npm test` 與 `npm run test:smoke`），執行 `remotion` 的 lint 與 bundle，以及 `e2e/` 的 Playwright 測試（不論成敗，HTML 報告與截圖都會上傳成 artifact `playwright-report`，run 的 Summary 附下載連結；`e2e-summary` job 另把每個測試的描述、結果與截圖寫進 Summary，截圖推到 orphan 分支 `e2e-screenshots` 的 `runs/<run id>-<attempt>/` 供顯示，每次重建成單一 commit、只留最近 20 次，fork 的 PR 只顯示文字；推送時用 `--force-with-lease` 並重試，以免和 `ui-compare` 互相覆蓋）。PR 另有 `ui-compare` job：分別 checkout PR 與 base 分支，用 PR 裡的 `e2e/compare/compare.spec.ts` 以同一組資料擷取 mock-sentry 各頁，改版前後並排寫進 Summary（圖片放在同一分支的 `compare/<run id>-<attempt>/`，也上傳成 artifact `ui-compare`）。新增專案時記得一併加進 workflow。
 
 合併到 `main` 且 CI 通過後，`.github/workflows/release.yml`（`workflow_run` 觸發）會把 `mock-sentry`、`huarongdao`、`storefront` 建成 Docker 映像（build arg `BASE=/<專案>/`）推到 GHCR，用 `digitalocean/action-doctl` 安裝 doctl、依 `DROPLET_NAME` 查出 Droplet 的 IP（找不到就用 `deploy/cloud-init.sh` 自動建立一台並裝好 Docker；或直接用 `DROPLET_HOST`），確認主機上有 Docker 後，透過 SSH 以 `deploy/docker-compose.yml` 部署到 DigitalOcean Droplet（兩層 nginx：外層 `edge`（`deploy/nginx/edge/`）對外 80/443，負責 TLS 並依網域分流，每個網站一份 `templates/<網站>.conf.template`，不認識的網域回 444，憑證每個網域一張、清單為 `.env` 的 `EDGE_DOMAINS`；內層 router `demo-sentry`（`deploy/nginx/demo-sentry/default.conf`，不管網域、轉址用相對網址）把網域 `demo-sentry.andrewdeveloper.tw`（變數 `DEMO_DOMAIN`）依路徑分流：`/mock-sentry/`、`/huarongdao/`、`/storefront/`，轉發時去掉前綴，`/` 則 302 轉到 GitHub Pages 的介紹影片頁 `https://andrew781026.github.io/rr-web-testing/video.html`；兩層都要設 `client_max_body_size` 與 `proxy_read_timeout`，SSE 靠 router 以 `proxy_pass_header X-Accel-Buffering` 把 app 的不緩衝標頭交給 `edge`；各專案以 Vite `base`（環境變數 `VITE_BASE`）建成子路徑版，憑證由 certbot 向 Let's Encrypt 申請，見 `deploy/issue-certs.sh`），在 CI 上 render 介紹影片，並建立 GitHub Release（標籤 `vYYYY.MM.DD.<執行編號>`，附 `mock-sentry-intro.mp4`）。需要的 Secrets 與 Droplet 設定寫在 `deploy/README.md`；沒設 Secrets 時只略過部署。
 
@@ -66,6 +67,18 @@ npm run build        # vue-tsc -b && vite build
 ```
 測試時先啟動 mock-sentry 的 `npm run dev`。
 
+### session-viewer（Session 紀錄檢視器）
+```
+cd session-viewer
+npm run dev          # http://localhost:5176
+npm run build        # vue-tsc -b && vite build
+npm test             # Vitest：lib/ 的單元測試、元件測試，以及 docs/sessions/session-json.mjs 的轉換測試
+npm run test:smoke   # 需先 build：以 vite preview 啟動 dist/ 檢查首頁與資源，並確認 dist/ 沒有本機路徑、token、email
+```
+- 讀的是 `export-session.mjs` 另外輸出的 `session.json`（由 `docs/sessions/session-json.mjs` 產生，格式在 `src/types.ts`，說明在 `docs/sessions/README.md`）；改格式時兩邊與 `tests/unit/export-json.test.ts` 要同步。沒有參數時是載入畫面（選檔、拖放、「看範例」＝`?sample`，範例是 `src/data/sample.ts` 的合成資料），`?src=<同網站路徑>` 直接開啟。
+- 搜尋範圍是「對話」區塊目前顯示的內容（抽屜開著時只搜抽屜），收合的內容有符合時自動展開；超過 20 行的結果預設收合，錯誤結果先顯示前 14 行。配色（自動／淺色／深色）存在 `localStorage` 的 `session-viewer:theme`。
+- 不部署（沒有 Dockerfile，不在 release.yml／docker-compose 裡）；`docs/sessions` 的紀錄不要放上 GitHub Pages。
+
 ### remotion
 ```
 cd remotion
@@ -96,7 +109,7 @@ npm run test:ui                   # Playwright UI 模式
 npm run report                    # 開啟上次的 HTML 報告
 npm run screens                   # 重新擷取 remotion 影片用的截圖到 ../remotion/public/screens/
 ```
-本機已有在跑的 dev server 時會直接沿用（`reuseExistingServer`）。3001 被其他程式佔用時，用 `E2E_MOCK_SENTRY_PORT=3201 npm test` 換埠：webServer 會以 `PORT` 啟動 Express（Vite 的 `/api` 代理跟著改），並以 `VITE_SENTRY_DSN` 讓華容道與 storefront 送到同一個埠（已在跑的華容道、storefront 不會換 DSN，請先關掉）。`COMPARE_LABEL=before|after npm run compare` 以固定資料擷取 mock-sentry 各頁整頁截圖到 `e2e/compare/shots/<label>/`（已被 gitignore），`shots/README.md` 並排比對，改 UI 前後各跑一次。`npm run screens` 使用 `playwright.screens.config.ts`（`testDir: ./capture`、viewport 1440×900），`npm test` 不會執行它。
+`npm test` 另外會啟動 session-viewer（5176，`playwright.config.ts` 的 `sessionViewerServer`）；`compare`／`screens` 只啟動 `appServers`（mock-sentry、huarongdao、storefront）。本機已有在跑的 dev server 時會直接沿用（`reuseExistingServer`）。3001 被其他程式佔用時，用 `E2E_MOCK_SENTRY_PORT=3201 npm test` 換埠：webServer 會以 `PORT` 啟動 Express（Vite 的 `/api` 代理跟著改），並以 `VITE_SENTRY_DSN` 讓華容道與 storefront 送到同一個埠（已在跑的華容道、storefront 不會換 DSN，請先關掉）。`COMPARE_LABEL=before|after npm run compare` 以固定資料擷取 mock-sentry 各頁整頁截圖到 `e2e/compare/shots/<label>/`（已被 gitignore），`shots/README.md` 並排比對，改 UI 前後各跑一次。`npm run screens` 使用 `playwright.screens.config.ts`（`testDir: ./capture`、viewport 1440×900），`npm test` 不會執行它。
 
 ## 架構
 
@@ -134,8 +147,8 @@ npm run screens                   # 重新擷取 remotion 影片用的截圖到 
 - 自訂 breadcrumbs：`cart.add`、`cart.update`、`cart.remove`、`checkout.submit`；送出訂單會 `captureMessage`，結帳頁「模擬付款失敗」會丟出錯誤。可點擊元素都有 `data-sentry-id`（如 `add-to-cart`、`checkout-submit`、`simulate-payment-failure`），新增時請一併加上；商品卡片與購物車列另有 `data-product`，供 e2e 定位。`storefront/Dockerfile` 與 huarongdao 相同，以 nginx 提供靜態檔，映像啟動時由 `docker/entrypoint.sh` 依 `SENTRY_DSN` 環境變數改寫 `config.js`。
 
 ### e2e
-- `playwright.config.ts` 的 `webServer` 啟動 mock-sentry、huarongdao、storefront 三個專案；網址集中在 `urls.ts`。
-- 測試檔：`huarongdao.spec.ts`（遊戲與事件）、`storefront.spec.ts`（購物車、結帳、付款失敗錯誤與日誌，事件屬於專案 2）、`mock-sentry.spec.ts`（事件列表與 Breadcrumbs 區段、stack trace 與原始 JSON 抽屜、Issue 合併、搜尋篩選、即時更新、Replay 區段、Web Vitals、儀表板、清除全部）、`mock-sentry-pages.spec.ts`（儀表板與專案篩選、Issue 詳情的事件切換、專案篩選、Replays 列表、清除全部的確認、Logs 區段與完整紀錄抽屜）、`logs-and-storage.spec.ts`（日誌、匯出、持久化）。
+- `playwright.config.ts` 的 `webServer` 啟動 mock-sentry、huarongdao、storefront（`appServers`）與 session-viewer；網址集中在 `urls.ts`。
+- 測試檔：`huarongdao.spec.ts`（遊戲與事件）、`storefront.spec.ts`（購物車、結帳、付款失敗錯誤與日誌，事件屬於專案 2）、`mock-sentry.spec.ts`（事件列表與 Breadcrumbs 區段、stack trace 與原始 JSON 抽屜、Issue 合併、搜尋篩選、即時更新、Replay 區段、Web Vitals、儀表板、清除全部）、`mock-sentry-pages.spec.ts`（儀表板與專案篩選、Issue 詳情的事件切換、專案篩選、Replays 列表、清除全部的確認、Logs 區段與完整紀錄抽屜）、`logs-and-storage.spec.ts`（日誌、匯出、持久化）、`session-viewer.spec.ts`（檢視器的範例、抽屜與搜尋冒煙測試）。
 - 每個測試都要寫描述：`test('標題', about('驗證什麼'), async (...) => {})`（`helpers.ts` 的 `about()` 加上 `description` annotation），會顯示在 HTML 報告與 CI Summary；缺少時 Summary 會標示「未提供描述」。
 - `summary-reporter.ts` 在每次執行後產生 `e2e/summary/`（`README.md` 含截圖、`TEXT.md` 純文字、`shots/`，已被 gitignore），本機可直接開 `summary/README.md` 檢視。
 - 截圖：`screenshot: 'on'` 讓每個測試都留下最終畫面；關鍵步驟用 `helpers.ts` 的 `snap(page, '名稱')` 另存命名截圖（附在 HTML 報告的 Attachments），新增測試時請在重要畫面加上。`npm run report` 可在本機查看。
