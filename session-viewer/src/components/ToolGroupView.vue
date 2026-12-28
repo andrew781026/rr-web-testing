@@ -9,7 +9,7 @@ import Caret from './Caret.vue'
 import ToolCall from './ToolCall.vue'
 
 const props = defineProps<{ group: ToolGroup }>()
-const open = ref(false)
+const open = ref(view.tick > 0 && view.expandAll)
 const errors = computed(() => groupErrors(props.group))
 
 watch(

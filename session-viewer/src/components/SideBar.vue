@@ -48,7 +48,7 @@ function onKey(e: KeyboardEvent) {
         <label v-for="m in modes" :key="m" :class="{ on: view.mode === m }"><input v-model="view.mode" type="radio" name="view-mode" :value="m" />{{ VIEW_LABEL[m] }}</label>
       </div>
       <label class="check"><input v-model="view.showTools" type="checkbox" data-toggle="tools" />顯示工具呼叫</label>
-      <label class="check"><input v-model="view.showSystem" type="checkbox" data-toggle="system" />顯示系統標記 <small v-if="!view.showSystem">已隱藏 {{ hiddenSystem }} 筆</small></label>
+      <label class="check"><input v-model="view.showSystem" type="checkbox" data-toggle="system" />顯示系統標記 <small v-if="!view.showSystem && hiddenSystem > 0">已隱藏 {{ hiddenSystem }} 筆</small></label>
       <div style="display: flex; gap: 6px; margin-top: 10px">
         <button class="btn btn-sm" type="button" @click="setAllExpanded(true)">全部展開</button>
         <button class="btn btn-sm" type="button" @click="setAllExpanded(false)">全部收合</button>

@@ -11,7 +11,8 @@ import CodeBlock from './CodeBlock.vue'
 import Inline from './Inline.vue'
 
 const props = withDefaults(defineProps<{ tool: Tool; initialOpen?: boolean }>(), { initialOpen: false })
-const open = ref(props.initialOpen)
+// 「全部展開」之後才出現的（群組裡、抽屜裡）也跟著展開
+const open = ref(props.initialOpen || (view.tick > 0 && view.expandAll))
 const showAll = ref(false)
 
 const out = computed(() => (props.tool.output === undefined ? null : summarizeOutput(props.tool.output, props.tool.error)))

@@ -16,7 +16,7 @@ import StatusPill from './StatusPill.vue'
 const props = defineProps<{ agent: Agent }>()
 const emit = defineEmits<{ open: [n: number, trigger: HTMLElement] }>()
 
-const promptOpen = ref(false)
+const promptOpen = ref(view.tick > 0 && view.expandAll)
 const cardClass = computed(() => ({ running: 'card-running', stopped: 'card-stopped', failed: 'card-failed' })[props.agent.status as string] ?? '')
 const lastStep = computed(() => {
   const times = [...props.agent.steps.map((s) => ('time' in s ? s.time : '')), ...props.agent.thread.map((t) => t.time), props.agent.end ?? '']

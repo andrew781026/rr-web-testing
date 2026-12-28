@@ -115,3 +115,39 @@ describe('ToolGroupView', () => {
     expect(w.findAll('[data-tool]')).toHaveLength(3)
   })
 })
+
+describe('全部展開之後才出現的工具呼叫', () => {
+  afterEach(() => setAllExpanded(false))
+  const group = {
+    kind: 'tools' as const,
+    tools: [
+      { kind: 'tool' as const, name: 'Glob', title: 'a', output: 'x' },
+      { kind: 'tool' as const, name: 'Grep', title: 'b', output: 'y' },
+      { kind: 'tool' as const, name: 'Read', title: 'c', output: 'z' },
+    ],
+  }
+  test('群組在「全部展開」時展開，裡面的每個工具呼叫也展開', async () => {
+    const w = mount(ToolGroupView, { props: { group } })
+    setAllExpanded(true)
+    await nextTick()
+    await nextTick()
+    const btns = w.findAll('button.tsum')
+    expect(btns).toHaveLength(4)
+    expect(btns.map((b) => b.attributes('aria-expanded'))).toEqual(['true', 'true', 'true', 'true'])
+  })
+  test('「全部展開」後才 mount 的群組與工具呼叫（例如後來開啟的抽屜）一開始就是展開的', () => {
+    setAllExpanded(true)
+    const g = mount(ToolGroupView, { props: { group } })
+    expect(g.findAll('button.tsum').map((b) => b.attributes('aria-expanded'))).toEqual(['true', 'true', 'true', 'true'])
+  })
+  test('「全部收合」後再手動展開群組，裡面維持收合', async () => {
+    const w = mount(ToolGroupView, { props: { group } })
+    setAllExpanded(true)
+    await nextTick()
+    setAllExpanded(false)
+    await nextTick()
+    expect(w.findAll('button.tsum')).toHaveLength(1)
+    await w.get('button.tsum').trigger('click')
+    expect(w.findAll('button.tsum').slice(1).map((b) => b.attributes('aria-expanded'))).toEqual(['false', 'false', 'false'])
+  })
+})

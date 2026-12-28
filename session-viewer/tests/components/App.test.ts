@@ -96,6 +96,22 @@ describe('App：範例 session', () => {
     await app.get('[data-toggle="system"]').setValue(true)
     expect(app.findAll('[data-item="system"]')).toHaveLength(3)
   })
+  test('全部展開作用到群組內的工具呼叫與之後開啟的抽屜', async () => {
+    const app = await open('?sample')
+    await app.findAll('.side button').find((b) => b.text() === '全部展開')!.trigger('click')
+    await settle()
+    expect(app.findAll('[data-conversation] .tsum[aria-expanded="false"]:not([disabled]), [data-conversation] .fold[aria-expanded="false"]')).toHaveLength(0)
+    await app.get('#agent-2 [data-open-drawer]').trigger('click')
+    await settle()
+    expect(app.findAll('[role="dialog"] .tsum[aria-expanded="false"]:not([disabled])')).toHaveLength(0)
+    expect(app.findAll('[role="dialog"] .tsum').length).toBeGreaterThan(3)
+  })
+  test('沒有系統標記時不顯示「已隱藏 0 筆」', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ ...SAMPLE, turns: SAMPLE.turns.map((t) => ({ ...t, items: t.items.filter((i) => i.kind !== 'system') })) })))
+    const app = await open('?src=/no-system.json')
+    await settle()
+    expect(app.get('.side').text()).not.toContain('已隱藏')
+  })
   test('「顯示」篩選與「顯示工具呼叫」', async () => {
     const app = await open('?sample')
     expect(app.findAll('[data-conversation] [data-agent]')).toHaveLength(4)
