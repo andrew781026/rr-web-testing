@@ -105,6 +105,7 @@ npm run dev     # http://localhost:5175
 | mock-sentry 後端（Express） | 3001 |
 | huarongdao | 5174 |
 | storefront | 5175 |
+| session-viewer | 5176 |
 | rr-web、remotion Studio | 3000（請避免同時啟動） |
 
 ### 讓自己的專案送資料到 mock-sentry
@@ -139,22 +140,31 @@ npm run build
 npm run test:smoke   # 啟動正式版 server，檢查首頁、SPA fallback 與 /api/stats
 ```
 
+### session-viewer（Vitest）
+
+```bash
+cd session-viewer
+npm test             # lib/ 的單元測試、元件測試，以及 docs/sessions/session-json.mjs 的轉換測試
+npm run build
+npm run test:smoke   # 以 vite preview 啟動 dist/，檢查首頁與資源，並確認 dist/ 沒有本機路徑、token、email
+```
+
 ### 端對端測試（Playwright）
 
 ```bash
 cd e2e
 npm install
 npx playwright install chromium   # 第一次使用時
-npm test                          # 自動啟動 mock-sentry、huarongdao、storefront 並執行全部測試
+npm test                          # 自動啟動 mock-sentry、huarongdao、storefront、session-viewer 並執行全部測試
 npx playwright test tests/huarongdao.spec.ts   # 只跑單一檔案
 npm run report                    # 開啟上次的 HTML 報告
 ```
 
-3001 被其他程式佔用時可改用 `E2E_MOCK_SENTRY_PORT=3201 npm test`。改介面前後可用 `COMPARE_LABEL=before npm run compare`／`COMPARE_LABEL=after npm run compare` 擷取整頁截圖比對。
+3001 被其他程式佔用時可改用 `E2E_MOCK_SENTRY_PORT=3201 npm test`。改介面前後可用 `COMPARE_LABEL=before npm run compare`／`COMPARE_LABEL=after npm run compare` 擷取整頁截圖比對；`compare` 與 `npm run screens` 只會啟動 mock-sentry、huarongdao、storefront，不含 session-viewer。
 
 ## CI 與部署
 
-- **CI**（[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）：push 到 `main` 與 PR 時建置 `mock-sentry`、`huarongdao`、`rr-web`、`storefront`（mock-sentry 另跑 `npm test` 與 `npm run test:smoke`），執行 `remotion` 的 lint 與 bundle，以及 Playwright e2e。每個測試的描述、結果與截圖會寫進 run 的 Summary；PR 另有 `ui-compare` job，把 mock-sentry 各頁改版前後的截圖並排呈現。
+- **CI**（[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）：push 到 `main` 與 PR 時建置 `mock-sentry`、`huarongdao`、`rr-web`、`storefront`、`session-viewer`（mock-sentry 與 session-viewer 另跑 `npm test` 與 `npm run test:smoke`），執行 `remotion` 的 lint 與 bundle，以及 Playwright e2e。每個測試的描述、結果與截圖會寫進 run 的 Summary；PR 另有 `ui-compare` job，把 mock-sentry 各頁改版前後的截圖並排呈現。
 - **Release**（[`.github/workflows/release.yml`](.github/workflows/release.yml)）：合併到 `main` 且 CI 通過後，把 `mock-sentry`、`huarongdao`、`storefront`、`session-viewer` 建成 Docker 映像推到 GHCR，透過 SSH 以 [`deploy/docker-compose.yml`](deploy/docker-compose.yml) 部署到 DigitalOcean Droplet（外層 nginx 負責 TLS 與網域分流，內層依路徑分到四個專案），在 CI 上 render 介紹影片，並建立附影片的 GitHub Release。
 
 詳細設定：
