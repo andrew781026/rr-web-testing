@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { MOCK_SENTRY_UI, STOREFRONT } from '../urls'
+import { MOCK_SENTRY_API, MOCK_SENTRY_UI, STOREFRONT } from '../urls'
 import { about, clearEvents, getBreadcrumbs, snap, waitForApi, waitForEvent } from './helpers'
 
 interface StoredLog {
@@ -129,4 +129,53 @@ test('購物車操作以 Sentry.logger 送出日誌', about('加入並移除商�
     qty: 1,
   })
   expect(logs.find((l) => l.message === '移出購物車：socks')!.attributes).toMatchObject({ category: 'cart.remove' })
+})
+
+test('Session Replay 在 mock-sentry 播放器重建出 storefront 的商品名稱與金額（maskAllText: false）', about('加入 LED 檯燈與陶瓷馬克杯、在購物車修改數量後結帳並觸發「模擬付款失敗」，等 replay 片段涵蓋錯誤時間點後開啟 Issue 頁的 Session Replay 區段，從操作時間軸跳到「修改數量」確認播放器 iframe 內的購物車列顯示商品名稱與金額，再跳到錯誤確認結帳頁的合計金額；文字未被遮罩成 *（storefront 設了 maskAllText: false）。'), async ({ page, request }) => {
+  await page.goto(STOREFRONT)
+  await addToCart(page, 'lamp') // LED 檯燈 NT$ 1,290
+  await addToCart(page, 'mug') // 陶瓷馬克杯 NT$ 380
+  await page.getByRole('link', { name: /購物車/ }).click()
+  const mug = page.locator('tr[data-product="mug"]')
+  await mug.locator('input.qty').fill('2')
+  await mug.locator('input.qty').press('Enter') // cart.update breadcrumb while the cart page is on screen
+  await expect(page.locator('.total')).toHaveText('合計：NT$ 2,050')
+  await page.getByRole('link', { name: '前往結帳' }).click()
+  await page.getByRole('button', { name: '模擬付款失敗' }).click()
+  // one more interaction after the error, so a later replay segment proves the recording covers it
+  await page.getByLabel('姓名').fill('replay')
+
+  const event = await waitForEvent(request, 'Error: 付款失敗：金流回應 402（3 件，NT$ 2,050）')
+  expect(event.projectId).toBe('2')
+  expect(event.replayId).toBeTruthy()
+  const errorAt = Date.parse((await (await request.get(`${MOCK_SENTRY_API}/api/events/${event.id}`)).json()).timestamp)
+  // segments upload on the SDK's own schedule (about every 5 s); wait until one reaches past the error
+  await waitForApi(
+    request,
+    `/api/replays/${event.replayId}`,
+    (r: { events?: { timestamp: number }[] }) => (r.events ?? []).some((e) => e.timestamp > errorAt),
+    'replay segments never covered the payment failure',
+    30_000,
+  )
+
+  await page.goto(`${MOCK_SENTRY_UI}/issues/${event.issueId}?event=${event.id}`)
+  const section = page.locator('#replay')
+  await section.scrollIntoViewIfNeeded()
+  await expect(section.getByRole('button', { pressed: true })).toContainText(event.replayId!.slice(0, 8))
+  const replayed = section.frameLocator('[data-testid="replay-player"] iframe')
+
+  // the moment the quantity was changed: rrweb has rebuilt the cart page with real text
+  await section.locator('.steps').getByRole('button', { name: /修改數量：mug/ }).click()
+  const lampRow = replayed.locator('tr[data-product="lamp"]')
+  await expect(lampRow).toContainText('LED 檯燈')
+  await expect(lampRow).toContainText('NT$ 1,290')
+  await expect(replayed.locator('tr[data-product="mug"]')).toContainText('陶瓷馬克杯')
+  await snap(page, 'Replay 播放：購物車頁')
+
+  // the error itself: the checkout page with its total
+  await section.locator('.steps').locator('button.steps__row--error').click()
+  await expect(replayed.getByRole('heading', { name: '結帳' })).toBeAttached()
+  await expect(replayed.locator('form.checkout')).toContainText('合計 NT$ 2,050')
+  await expect(replayed.locator('form.checkout')).not.toContainText('***')
+  await snap(page, 'Replay 播放：結帳頁錯誤時間點')
 })
