@@ -20,6 +20,10 @@
     {
       "id": "storefront",
       "name": "storefront"
+    },
+    {
+      "id": "sessions",
+      "name": "Session 紀錄"
     }
   ],
   "boards": {
@@ -249,6 +253,41 @@
       "page": "storefront",
       "expand": "fill",
       "is_interactive": true
+    },
+    "SvMain.dc.html": {
+      "x": 0,
+      "y": 300,
+      "w": 1440,
+      "h": 4050,
+      "title": "時間軸總覽、對話與 agent 卡片（淺色）",
+      "expand": "fill",
+      "page": "sessions"
+    },
+    "SvDrawer.dc.html": {
+      "x": 1520,
+      "y": 300,
+      "w": 1440,
+      "h": 1180,
+      "title": "agent 完整過程抽屜（淺色）",
+      "expand": "fill",
+      "page": "sessions"
+    },
+    "SvDark.dc.html": {
+      "x": 3040,
+      "y": 300,
+      "w": 1440,
+      "h": 930,
+      "title": "搜尋與長輸出（深色）",
+      "expand": "fill",
+      "page": "sessions"
+    },
+    "SvStates.dc.html": {
+      "x": 4560,
+      "y": 300,
+      "w": 1440,
+      "h": 1746,
+      "title": "元件狀態（淺色／深色）",
+      "page": "sessions"
     }
   },
   "order": [
@@ -276,7 +315,11 @@
     "SfPaymentFailed.dc.html",
     "SfOrderPlaced.dc.html",
     "SfComponents.dc.html",
-    "SfPaymentFailedProposal.dc.html"
+    "SfPaymentFailedProposal.dc.html",
+    "SvMain.dc.html",
+    "SvDrawer.dc.html",
+    "SvDark.dc.html",
+    "SvStates.dc.html"
   ],
   "notes": {
     "issueTabs": {
@@ -430,6 +473,14 @@
       "text": "其他：加入購物車後只有徽章數字變化，沒有提示；商品圖用 emoji，各平台長得不一樣；結帳頁兩顆實心按鈕並排，測試用的危險按鈕可改外框樣式；沒有深色模式。",
       "fill": "orange",
       "page": "storefront"
+    },
+    "svPages": {
+      "x": 0,
+      "y": 40,
+      "text": "Session 紀錄檢視器（未實作，合成範例資料）",
+      "kind": "title1",
+      "maxW": 6000,
+      "page": "sessions"
     }
   },
   "designSystems": []
