@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>storefront 商品詳情</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="min-height: 800px; background: #f8fafc; color: #1f2937; font-family: system-ui, -apple-system, 'Noto Sans TC', sans-serif; font-size: 16px; line-height: 1.5">
+  <header style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 12px 24px; background: #ffffff; border-bottom: 1px solid #e5e7eb">
+    <a href="SfProducts.dc.html" style="font-weight: 700; font-size: 1.2rem; text-decoration: none; color: #0f766e">🛍️ Storefront</a>
+    <a href="SfCart.dc.html" style="text-decoration: none; color: #0f766e; display: inline-flex; align-items: center; gap: 4px">購物車 <span style="display: inline-block; min-width: 1.5em; padding: 0 6px; border-radius: 999px; background: #0f766e; color: #ffffff; text-align: center; font-size: 0.85rem; box-sizing: border-box">0</span></a>
+  </header>
+  <main style="max-width: 960px; margin: 0 auto; padding: 24px; box-sizing: border-box">
+    <section style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+      <span style="font-size: 6rem; line-height: 1.2">☕</span>
+      <div>
+    <h1 style="margin: 0.67em 0; font-size: 2em">陶瓷馬克杯</h1>
+        <p style="color: #0f766e; font-weight: 600; margin: 1em 0">NT$ 380</p>
+        <p style="margin: 1em 0">350ml，可微波，手工上釉。</p>
+        <div style="display: flex; gap: 8px; align-items: center; margin: 12px 0">
+          <input type="number" min="1" value="1" aria-label="數量" style="width: 4em; padding: 6px; border: 1px solid #767676; border-radius: 2px; font: inherit; background: #ffffff; box-sizing: border-box">
+          <button type="button" style="padding: 8px 14px; border-radius: 8px; border: 1px solid #0f766e; background: #0f766e; color: #ffffff; cursor: pointer; font: inherit; font-weight: 600; text-decoration: none; display: inline-block">加入購物車</button>
+        </div>
+        <a href="SfProducts.dc.html" style="color: #0f766e">← 回商品列表</a>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

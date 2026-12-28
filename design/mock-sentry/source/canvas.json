@@ -8,7 +8,20 @@
   "launch": {
     "view": "canvas"
   },
-  "pages": [],
+  "pages": [
+    {
+      "id": "dcb81aee8d83",
+      "name": "mock-sentry"
+    },
+    {
+      "id": "huarongdao",
+      "name": "華容道"
+    },
+    {
+      "id": "storefront",
+      "name": "storefront"
+    }
+  ],
   "boards": {
     "Main.dc.html": {
       "x": 0,
@@ -16,7 +29,8 @@
       "w": 1440,
       "h": 1120,
       "title": "儀表板",
-      "expand": "fill"
+      "expand": "fill",
+      "page": "dcb81aee8d83"
     },
     "Issues.dc.html": {
       "x": 1520,
@@ -24,7 +38,8 @@
       "w": 1440,
       "h": 920,
       "title": "Issues 列表",
-      "expand": "fill"
+      "expand": "fill",
+      "page": "dcb81aee8d83"
     },
     "Event.dc.html": {
       "x": 0,
@@ -33,14 +48,16 @@
       "h": 3060,
       "title": "Issue 詳情",
       "expand": "fill",
-      "is_interactive": true
+      "is_interactive": true,
+      "page": "dcb81aee8d83"
     },
     "Dropdown.dc.html": {
       "x": 3040,
       "y": 1680,
       "w": 1000,
       "h": 600,
-      "title": "下拉選單"
+      "title": "下拉選單",
+      "page": "dcb81aee8d83"
     },
     "Drawer.dc.html": {
       "x": 3040,
@@ -48,42 +65,190 @@
       "w": 1000,
       "h": 900,
       "title": "完整紀錄抽屜",
-      "is_interactive": true
+      "is_interactive": true,
+      "page": "dcb81aee8d83"
     },
     "Buttons.dc.html": {
       "x": 3040,
       "y": 300,
       "w": 1000,
       "h": 540,
-      "title": "按鈕"
+      "title": "按鈕",
+      "page": "dcb81aee8d83"
     },
     "Badges.dc.html": {
       "x": 4120,
       "y": 300,
       "w": 1000,
       "h": 600,
-      "title": "標籤與狀態"
+      "title": "標籤與狀態",
+      "page": "dcb81aee8d83"
     },
     "Inputs.dc.html": {
       "x": 3040,
       "y": 1020,
       "w": 1000,
       "h": 500,
-      "title": "表單"
+      "title": "表單",
+      "page": "dcb81aee8d83"
     },
     "Navigation.dc.html": {
       "x": 4120,
       "y": 1020,
       "w": 1000,
       "h": 540,
-      "title": "分頁與導覽"
+      "title": "分頁與導覽",
+      "page": "dcb81aee8d83"
     },
     "Cards.dc.html": {
       "x": 4120,
       "y": 1680,
       "w": 1000,
       "h": 700,
-      "title": "卡片與資料列"
+      "title": "卡片與資料列",
+      "page": "dcb81aee8d83"
+    },
+    "HrdInitial.dc.html": {
+      "x": 0,
+      "y": 300,
+      "w": 720,
+      "h": 720,
+      "title": "初始",
+      "page": "huarongdao",
+      "expand": "fill"
+    },
+    "HrdSelected.dc.html": {
+      "x": 800,
+      "y": 300,
+      "w": 720,
+      "h": 720,
+      "title": "選取棋子",
+      "page": "huarongdao",
+      "expand": "fill"
+    },
+    "HrdBlocked.dc.html": {
+      "x": 1600,
+      "y": 300,
+      "w": 720,
+      "h": 720,
+      "title": "無法移動",
+      "page": "huarongdao",
+      "expand": "fill"
+    },
+    "HrdReported.dc.html": {
+      "x": 2400,
+      "y": 300,
+      "w": 720,
+      "h": 720,
+      "title": "已回報狀態",
+      "page": "huarongdao",
+      "expand": "fill"
+    },
+    "HrdSolved.dc.html": {
+      "x": 3200,
+      "y": 300,
+      "w": 720,
+      "h": 720,
+      "title": "過關",
+      "page": "huarongdao",
+      "expand": "fill"
+    },
+    "HrdComponents.dc.html": {
+      "x": 0,
+      "y": 1400,
+      "w": 1000,
+      "h": 820,
+      "title": "華容道元件",
+      "page": "huarongdao"
+    },
+    "SfProducts.dc.html": {
+      "x": 0,
+      "y": 300,
+      "w": 1280,
+      "h": 800,
+      "title": "商品列表",
+      "page": "storefront",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "SfProduct.dc.html": {
+      "x": 1360,
+      "y": 300,
+      "w": 1280,
+      "h": 800,
+      "title": "商品詳情",
+      "page": "storefront",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "SfCartEmpty.dc.html": {
+      "x": 2720,
+      "y": 300,
+      "w": 1280,
+      "h": 800,
+      "title": "空購物車",
+      "page": "storefront",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "SfCart.dc.html": {
+      "x": 4080,
+      "y": 300,
+      "w": 1280,
+      "h": 800,
+      "title": "購物車",
+      "page": "storefront",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "SfCheckout.dc.html": {
+      "x": 0,
+      "y": 1220,
+      "w": 1280,
+      "h": 800,
+      "title": "結帳",
+      "page": "storefront",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "SfPaymentFailed.dc.html": {
+      "x": 1360,
+      "y": 1220,
+      "w": 1280,
+      "h": 800,
+      "title": "模擬付款失敗（現況）",
+      "page": "storefront",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "SfOrderPlaced.dc.html": {
+      "x": 2720,
+      "y": 1220,
+      "w": 1280,
+      "h": 800,
+      "title": "送出成功",
+      "page": "storefront",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "SfComponents.dc.html": {
+      "x": 0,
+      "y": 2520,
+      "w": 1000,
+      "h": 760,
+      "title": "storefront 元件",
+      "page": "storefront",
+      "is_interactive": true
+    },
+    "SfPaymentFailedProposal.dc.html": {
+      "x": 1160,
+      "y": 2520,
+      "w": 1280,
+      "h": 800,
+      "title": "付款失敗提示（建議）",
+      "page": "storefront",
+      "expand": "fill",
+      "is_interactive": true
     }
   },
   "order": [
@@ -96,7 +261,22 @@
     "Navigation.dc.html",
     "Dropdown.dc.html",
     "Cards.dc.html",
-    "Drawer.dc.html"
+    "Drawer.dc.html",
+    "HrdInitial.dc.html",
+    "HrdSelected.dc.html",
+    "HrdBlocked.dc.html",
+    "HrdReported.dc.html",
+    "HrdSolved.dc.html",
+    "HrdComponents.dc.html",
+    "SfProducts.dc.html",
+    "SfProduct.dc.html",
+    "SfCartEmpty.dc.html",
+    "SfCart.dc.html",
+    "SfCheckout.dc.html",
+    "SfPaymentFailed.dc.html",
+    "SfOrderPlaced.dc.html",
+    "SfComponents.dc.html",
+    "SfPaymentFailedProposal.dc.html"
   ],
   "notes": {
     "issueTabs": {
@@ -104,14 +284,152 @@
       "y": 1200,
       "text": "Issue 詳情：事件、Breadcrumbs、Replay、Logs 上下排列",
       "kind": "title1",
-      "maxW": 1440
+      "maxW": 1440,
+      "page": "dcb81aee8d83"
     },
     "components": {
       "x": 3040,
       "y": 40,
       "text": "元件",
       "kind": "title1",
-      "maxW": 2080
+      "maxW": 2080,
+      "page": "dcb81aee8d83"
+    },
+    "hrdStates": {
+      "x": 0,
+      "y": 40,
+      "text": "華容道：畫面狀態（現況）",
+      "kind": "title1",
+      "maxW": 3920,
+      "page": "huarongdao"
+    },
+    "hrdComponents": {
+      "x": 0,
+      "y": 1140,
+      "text": "元件",
+      "kind": "title1",
+      "maxW": 1000,
+      "page": "huarongdao"
+    },
+    "hrdIdeas": {
+      "x": 1160,
+      "y": 1140,
+      "text": "改善建議（未實作）",
+      "kind": "title1",
+      "maxW": 1880,
+      "page": "huarongdao"
+    },
+    "hrdIdea1": {
+      "x": 1160,
+      "y": 1400,
+      "w": 440,
+      "text": "觸控大小：方向鍵與工具按鈕高約 32–36px，低於 44px 的觸控建議，手機上不好按。",
+      "fill": "orange",
+      "page": "huarongdao"
+    },
+    "hrdIdea2": {
+      "x": 1640,
+      "y": 1400,
+      "w": 440,
+      "text": "鍵盤與報讀：空格是 div，無法用 Tab 聚焦；選取中的棋子沒有 aria-pressed；狀態訊息（無法移動、已送出）沒有 aria-live，報讀軟體不會念出。",
+      "fill": "orange",
+      "page": "huarongdao"
+    },
+    "hrdIdea3": {
+      "x": 2120,
+      "y": 1400,
+      "w": 440,
+      "text": "文案：提示寫「讓曹操從底部出口離開」，實際判定是曹操移到出口上方（底部中間兩格）就過關，可改成「把曹操移到出口」。",
+      "fill": "orange",
+      "page": "huarongdao"
+    },
+    "hrdIdea4": {
+      "x": 2600,
+      "y": 1400,
+      "w": 440,
+      "text": "過關後：棋子仍是可點的游標但不會反應，只有一行綠字「過關！」。可加過關橫幅與「再玩一次」，並停用棋子外觀。\n另外：沒有深色模式（mock-sentry 有）。",
+      "fill": "orange",
+      "page": "huarongdao"
+    },
+    "hrdNoteSolved": {
+      "x": 3200,
+      "y": 1100,
+      "w": 440,
+      "text": "「過關」畫板的步數 N 與盤面排列是示意；實際步數依玩家操作。",
+      "fill": "gray",
+      "page": "huarongdao"
+    },
+    "sfPages": {
+      "x": 0,
+      "y": 40,
+      "text": "storefront：頁面（現況）",
+      "kind": "title1",
+      "maxW": 5360,
+      "page": "storefront"
+    },
+    "sfNotePayFail": {
+      "x": 4080,
+      "y": 1220,
+      "w": 440,
+      "text": "模擬付款失敗（現況）：按下後會丟出錯誤，由 Sentry 送到 mock-sentry 的 project 2；畫面上沒有任何變化，所以和「結帳」畫板相同。",
+      "fill": "gray",
+      "page": "storefront"
+    },
+    "sfNoteOrder": {
+      "x": 4560,
+      "y": 1220,
+      "w": 440,
+      "text": "送出成功：訂單編號由 Date.now() 產生（ORD-xxxx），購物車清空，右上徽章歸零。",
+      "fill": "gray",
+      "page": "storefront"
+    },
+    "sfComponents": {
+      "x": 0,
+      "y": 2260,
+      "text": "元件",
+      "kind": "title1",
+      "maxW": 1000,
+      "page": "storefront"
+    },
+    "sfIdeas": {
+      "x": 1160,
+      "y": 2260,
+      "text": "改善建議（未實作）",
+      "kind": "title1",
+      "maxW": 2720,
+      "page": "storefront"
+    },
+    "sfIdea1": {
+      "x": 2520,
+      "y": 2520,
+      "w": 440,
+      "text": "付款失敗要有回饋：左側畫板在表單上方顯示錯誤提示並保留購物車。目前是直接 throw，要顯示提示需由 pg 改成先設定錯誤狀態再丟出錯誤（或用 captureException）。",
+      "fill": "orange",
+      "page": "storefront"
+    },
+    "sfIdea2": {
+      "x": 3000,
+      "y": 2520,
+      "w": 440,
+      "text": "購物車表格沒有表頭（商品、數量、小計）；數量輸入框沒有 label，報讀只會念「數字」。",
+      "fill": "orange",
+      "page": "storefront"
+    },
+    "sfIdea3": {
+      "x": 2520,
+      "y": 3140,
+      "w": 440,
+      "text": "尺寸不一：數量輸入框約 32px 高、按鈕約 40px，都低於 44px；輸入框是瀏覽器原生樣式，和圓角按鈕不搭。",
+      "fill": "orange",
+      "page": "storefront"
+    },
+    "sfIdea4": {
+      "x": 3000,
+      "y": 3140,
+      "w": 440,
+      "text": "其他：加入購物車後只有徽章數字變化，沒有提示；商品圖用 emoji，各平台長得不一樣；結帳頁兩顆實心按鈕並排，測試用的危險按鈕可改外框樣式；沒有深色模式。",
+      "fill": "orange",
+      "page": "storefront"
     }
   },
   "designSystems": []
