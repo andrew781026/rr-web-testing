@@ -1,0 +1,378 @@
+{
+  "format": "claude-session",
+  "version": 1,
+  "id": "qa000001",
+  "title": "QA 驗收用合成 session",
+  "date": "2026-12-01",
+  "start": "09:00",
+  "end": "10:00",
+  "exportedAt": "2026-12-01 10:05",
+  "claudeCodeVersion": "9.9.9",
+  "branches": [
+    {
+      "name": "main",
+      "from": "09:00"
+    },
+    {
+      "name": "feat/qa",
+      "from": "09:30"
+    }
+  ],
+  "prev": {
+    "id": "qa000000",
+    "title": "前一段 QA",
+    "src": "./prev.session.json"
+  },
+  "turns": [
+    {
+      "n": 1,
+      "time": "09:00",
+      "status": "done",
+      "request": "請整理 token 並實作切換，這是一段超過二十八個字的要求文字用來測截斷",
+      "result": "完成，build 通過",
+      "items": [
+        {
+          "kind": "user",
+          "time": "09:00",
+          "text": "請整理 token，專案在 ~/projects/app，作者 <email>"
+        },
+        {
+          "kind": "assistant",
+          "time": "09:01",
+          "text": "好的，先讀檔再跑 `npm run build`。"
+        },
+        {
+          "kind": "tool",
+          "name": "Read",
+          "title": "src/a.ts",
+          "readLines": 5
+        },
+        {
+          "kind": "assistant",
+          "time": "09:02",
+          "text": "看一下二十行的輸出。"
+        },
+        {
+          "kind": "tool",
+          "name": "Bash",
+          "title": "輸出剛好二十行",
+          "command": "seq 1 20",
+          "output": "line-01\nline-02\nline-03\nline-04\nline-05\nline-06\nline-07\nline-08\nline-09\nline-10\nline-11\nline-12\nline-13\nline-14\nline-15\nline-16\nline-17\nline-18\nline-19\nline-20"
+        },
+        {
+          "kind": "assistant",
+          "time": "09:03",
+          "text": "再看二十一行的輸出。"
+        },
+        {
+          "kind": "tool",
+          "name": "Bash",
+          "title": "輸出二十一行",
+          "command": "seq 1 21",
+          "output": "row-01\nrow-02\nrow-03\nrow-04\nrow-05\nrow-06\nrow-07\nrow-08\nrow-09\nrow-10\nrow-11\nrow-12\nrow-13\nrow-14\nrow-15\nrow-16\nrow-17\nrow-18\nrow-19\nrow-20\nrow-21"
+        },
+        {
+          "kind": "assistant",
+          "time": "09:04",
+          "text": "跑測試。"
+        },
+        {
+          "kind": "tool",
+          "name": "Bash",
+          "title": "錯誤三十行",
+          "command": "npm test",
+          "output": "err-01\nerr-02\nerr-03\nerr-04\nerr-05\nerr-06\nerr-07\nerr-08\nerr-09\nerr-10\nerr-11\nerr-12\nerr-13\nerr-14\nerr-15\nerr-16\nerr-17\nerr-18\nerr-19\nerr-20\nerr-21\nerr-22\nerr-23\nerr-24\nerr-25 needle-in-error\nerr-26\nerr-27\nerr-28\nerr-29\nerr-30",
+          "error": true
+        },
+        {
+          "kind": "assistant",
+          "time": "09:05",
+          "text": "查一下檔案。"
+        },
+        {
+          "kind": "tool",
+          "name": "Glob",
+          "title": "src/**/*.vue",
+          "output": "src/A.vue"
+        },
+        {
+          "kind": "tool",
+          "name": "Grep",
+          "title": "ThemeToggle",
+          "output": "src/A.vue:1"
+        },
+        {
+          "kind": "tool",
+          "name": "Read",
+          "title": "src/missing.ts",
+          "output": "File does not exist",
+          "error": true
+        },
+        {
+          "kind": "tool",
+          "name": "Edit",
+          "title": "src/b.ts",
+          "diff": "- old\n+ new\n+ more"
+        },
+        {
+          "kind": "agent",
+          "agent": 1
+        },
+        {
+          "kind": "agent",
+          "agent": 2
+        },
+        {
+          "kind": "notify",
+          "time": "09:20",
+          "text": "背景工作通知 · Agent「整理 token」完成"
+        },
+        {
+          "kind": "system",
+          "text": "[harness: agent qa1 finished, 2 tool uses]"
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "time": "09:30",
+      "status": "running",
+      "request": "<img src=x onerror=alert(1)> 查一下",
+      "result": "等待 #3 回報",
+      "items": [
+        {
+          "kind": "user",
+          "time": "09:30",
+          "text": "<script>window.__xss=1</script><img src=x onerror=\"window.__xss=2\"> GH_TOKEN=<redacted> 暫存 <tmp>/out.png"
+        },
+        {
+          "kind": "agent",
+          "agent": 3
+        },
+        {
+          "kind": "agent",
+          "agent": 5
+        },
+        {
+          "kind": "missing-agent",
+          "time": "09:33",
+          "description": "不存在的 agent"
+        },
+        {
+          "kind": "system",
+          "text": "[harness: second marker]"
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "time": "09:50",
+      "status": "interrupted",
+      "request": "停掉 qa 然後 push",
+      "result": "使用者中斷",
+      "items": [
+        {
+          "kind": "user",
+          "time": "09:50",
+          "text": "停掉 qa 然後 push"
+        },
+        {
+          "kind": "agent",
+          "agent": 4
+        },
+        {
+          "kind": "marker",
+          "icon": "stop",
+          "time": "09:51",
+          "prefix": "停止",
+          "agent": 4,
+          "suffix": "（使用者要求停止）"
+        },
+        {
+          "kind": "tool",
+          "name": "Bash",
+          "title": "推送到遠端",
+          "command": "git push",
+          "error": true
+        },
+        {
+          "kind": "marker",
+          "icon": "interrupt",
+          "time": "09:52",
+          "prefix": "使用者中斷了這次操作"
+        },
+        {
+          "kind": "marker",
+          "icon": "clear",
+          "prefix": "使用者執行指令",
+          "command": "/clear"
+        }
+      ]
+    }
+  ],
+  "agents": [
+    {
+      "n": 1,
+      "role": "designer",
+      "title": "整理 token",
+      "status": "done",
+      "background": true,
+      "model": "",
+      "agentId": "qa0001",
+      "start": "09:06",
+      "end": "09:20",
+      "toolCount": 2,
+      "prompt": "請整理深色 token。",
+      "thread": [
+        {
+          "kind": "report",
+          "time": "09:20",
+          "text": "token 完成"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "text",
+          "time": "09:07",
+          "text": "先讀 tokens.css"
+        },
+        {
+          "kind": "tool",
+          "name": "Read",
+          "title": "tokens.css",
+          "readLines": 64
+        },
+        {
+          "kind": "report",
+          "time": "09:20",
+          "text": "token 完成"
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "role": "pg",
+      "title": "實作切換",
+      "status": "done",
+      "background": true,
+      "model": "sonnet",
+      "agentId": "qa0002",
+      "start": "09:07",
+      "end": "09:29",
+      "toolCount": 3,
+      "prompt": "請實作切換鈕，跑 `npm run build`。",
+      "thread": [
+        {
+          "kind": "message",
+          "time": "09:16",
+          "quote": "token 已完成",
+          "text": "請沿用 token"
+        },
+        {
+          "kind": "report",
+          "time": "09:29",
+          "text": "完成，build 通過"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "text",
+          "time": "09:08",
+          "text": "先看 Header，關鍵字 needle-in-drawer"
+        },
+        {
+          "kind": "message",
+          "time": "09:16",
+          "text": "請沿用 token"
+        },
+        {
+          "kind": "tool",
+          "name": "Write",
+          "title": "src/ThemeToggle.vue",
+          "newFileLines": 42
+        },
+        {
+          "kind": "tool",
+          "name": "Bash",
+          "title": "建置",
+          "command": "npm run build",
+          "output": "ok"
+        },
+        {
+          "kind": "report",
+          "time": "09:29",
+          "text": "完成，build 通過"
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "role": "researcher",
+      "title": "查列印配色",
+      "status": "running",
+      "background": true,
+      "model": "",
+      "agentId": "qa0003",
+      "start": "09:31",
+      "toolCount": 1,
+      "prompt": "查 prefers-color-scheme",
+      "thread": [],
+      "steps": [
+        {
+          "kind": "text",
+          "time": "09:32",
+          "text": "搜尋中"
+        }
+      ]
+    },
+    {
+      "n": 4,
+      "role": "qa",
+      "title": "跑回歸",
+      "status": "stopped",
+      "background": true,
+      "model": "",
+      "agentId": "qa0004",
+      "start": "09:40",
+      "end": "09:51",
+      "toolCount": 4,
+      "prompt": "跑 e2e",
+      "thread": [
+        {
+          "kind": "stopped",
+          "time": "09:51",
+          "text": "沒有回報。停止前最後一步：Bash 執行 replays.spec.ts。"
+        }
+      ],
+      "steps": []
+    },
+    {
+      "n": 5,
+      "role": "weird-role",
+      "title": "修 lint",
+      "status": "failed",
+      "background": false,
+      "model": "",
+      "agentId": "qa0005",
+      "start": "09:34",
+      "end": "09:40",
+      "toolCount": 40,
+      "prompt": "修 lint",
+      "thread": [
+        {
+          "kind": "report",
+          "time": "09:40",
+          "text": "達到步數上限，未修完。",
+          "incomplete": true
+        }
+      ],
+      "steps": [
+        {
+          "kind": "report",
+          "time": "09:40",
+          "text": "達到步數上限，未修完。"
+        }
+      ]
+    }
+  ]
+}
