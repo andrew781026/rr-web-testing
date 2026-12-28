@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>Session 紀錄 · 深色、搜尋與長輸出</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+TC:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#121218}
+a{color:#d0a3ff}a:hover{color:#e6ccff}
+.sv{--bg:#121218;--surface:#1b1b23;--surface-2:#202029;--text:#d7d3df;--text-h:#f3f1f7;--muted:#a39cb0;--faint:#9891a6;--border:#2e2d39;--border-strong:#3a3946;--divider:#262530;--accent-text:#d0a3ff;--accent-soft:rgba(183,102,255,.14);--accent-ring:rgba(183,102,255,.4);--user-bg:#2a2140;--user-border:#3d2f5c;--code-bg:#0f0e14;--code-text:#e4e0ec;--code-muted:#8d879a;--icode:#2a2935;--good:#4ade80;--good-bg:rgba(74,222,128,.12);--warn:#facc15;--warn-bg:rgba(250,204,21,.14);--bad:#f87171;--bad-bg:rgba(248,113,113,.14);--info:#93b4ff;--info-bg:rgba(96,140,255,.16);--mark:#854d0e;--mark-text:#fef3c7;--mark-cur:#f59e0b;--shadow:0 1px 2px rgba(0,0,0,.3);
+--r-pg:#93b4ff;--r-pg-bg:rgba(96,140,255,.16);--r-des:#f9a8d4;--r-des-bg:rgba(244,114,182,.15);--r-res:#5eead4;--r-res-bg:rgba(45,212,191,.14);
+background:var(--bg);color:var(--text);font:15px/1.65 Inter,'Noto Sans TC','PingFang TC',system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100%}
+.sv code,.sv pre,.mono{font-family:'JetBrains Mono',ui-monospace,Menlo,monospace}
+.top{height:52px;display:flex;align-items:center;gap:12px;padding:0 24px;background:var(--surface);border-bottom:1px solid var(--border)}
+.top-title{flex:1;min-width:0;font-weight:600;color:var(--text-h)}
+.top-title small{font-weight:400;color:var(--faint);margin-left:8px;font-size:13px}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--text);font-family:inherit;font-size:13px;font-weight:500;line-height:1;cursor:pointer;white-space:nowrap}
+.btn-sm{min-height:28px;padding:0 9px;font-size:12px;border-radius:6px}
+.layout{display:flex;flex-wrap:wrap;gap:32px;max-width:1320px;margin:0 auto;padding:28px 24px 64px;box-sizing:border-box}
+.side{flex:0 1 264px;min-width:0;display:flex;flex-direction:column;gap:22px}
+.main{flex:999 1 560px;min-width:0;max-width:900px}
+.side-title{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin:0 0 8px}
+.search{position:relative;display:block}
+.search input{width:100%;box-sizing:border-box;height:36px;padding:0 10px 0 34px;border:1px solid #b766ff;box-shadow:0 0 0 3px var(--accent-ring);border-radius:8px;background:var(--surface);font:inherit;font-size:14px;color:var(--text-h)}
+.search svg{position:absolute;left:11px;top:11px;color:var(--faint)}
+.search-nav{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:var(--muted)}
+.search-nav span{flex:1}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;padding:2px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px}
+.seg label{text-align:center;font-size:12.5px;padding:5px 2px;border-radius:6px;color:var(--muted);cursor:pointer}
+.seg label.on{background:var(--surface);color:var(--text-h);font-weight:600;box-shadow:0 0 0 1px var(--border-strong)}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.check{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:10px}
+.check input{accent-color:#b766ff;width:15px;height:15px;margin:0}
+.nav{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1px}
+.nav a{display:flex;gap:8px;align-items:baseline;padding:6px 8px;border-radius:6px;font-size:13px;color:var(--text);text-decoration:none;line-height:1.45}
+.nav a.on{background:var(--accent-soft);color:var(--accent-text)}
+.nav .n{color:var(--faint);font-size:12px;min-width:34px;flex:none}
+.nav .t{flex:1;min-width:0}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none;display:inline-block}
+.nav .dot{align-self:center}
+.c-done{color:var(--good)}.c-failed{color:var(--bad)}.c-running{color:var(--info)}.c-stop{color:var(--warn)}
+.check small{color:var(--faint);font-size:12px}
+.rd{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.86em;color:var(--faint);border-bottom:1px dashed var(--border-strong);padding:0 1px;cursor:help}
+.code .rd{font-size:1em;color:var(--code-muted);border-bottom-color:rgba(255,255,255,.28)}
+.diff{font:600 11.5px/18px 'JetBrains Mono',ui-monospace,monospace;flex:none}
+.add{color:var(--good)}.del{color:var(--bad)}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;white-space:nowrap;line-height:18px}
+.st-done{color:var(--good);background:var(--good-bg)}
+.turn-head{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--faint);margin:0 0 14px;font-weight:600;letter-spacing:.03em}
+.turn-head .line{flex:1;height:1px;background:var(--border)}
+.who{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--faint);margin-bottom:4px}
+.who time{font-weight:400}
+.av{width:20px;height:20px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;background:#8a2fd6;flex:none}
+.av-u{background:var(--text-h);color:var(--bg)}
+.user{display:flex;flex-direction:column;align-items:flex-end;margin:0 0 14px}
+.user .who{flex-direction:row-reverse}
+.bubble{background:var(--user-bg);border:1px solid var(--user-border);color:var(--text-h);padding:10px 14px;border-radius:14px 4px 14px 14px;max-width:min(680px,88%)}
+.asst{margin:0 0 10px}
+.asst .body{padding-left:28px}
+.asst p{margin:0 0 .6em}.asst p:last-child{margin:0}
+.ic{background:var(--icode);color:var(--text-h);padding:.1em .35em;border-radius:4px;font-size:.86em}
+.tool{margin:0 0 6px 28px}
+.tsum{display:flex;align-items:center;gap:8px;min-height:32px;padding:3px 10px;border-radius:7px;font-size:13px;color:var(--muted);border:1px solid transparent;background:none;width:100%;box-sizing:border-box;text-align:left;font-family:inherit;cursor:pointer}
+.tsum.open{background:var(--surface);border-color:var(--border);border-radius:7px 7px 0 0}
+.caret{width:10px;flex:none;color:var(--faint)}
+.tname{font:600 12px/18px 'JetBrains Mono',ui-monospace,monospace;color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:5px;padding:0 6px;flex:none}
+.ttitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tmeta{font-size:11.5px;color:var(--faint);flex:none}
+.terr{color:var(--bad);background:var(--bad-bg);font-size:11px;font-weight:600;border-radius:4px;padding:0 6px;flex:none}
+.tbody{border:1px solid var(--border);border-top:0;border-radius:0 0 8px 8px;background:var(--surface);padding:10px 12px 12px}
+.tlabel{font-size:11.5px;font-weight:600;color:var(--faint);margin:8px 0 4px;letter-spacing:.03em}
+.tlabel:first-child{margin-top:0}
+.code{position:relative}
+.code pre{margin:0;background:var(--code-bg);color:var(--code-text);border-radius:8px;padding:10px 14px;font-size:12.5px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.code.err pre{box-shadow:inset 3px 0 0 var(--bad)}
+.code.clamp pre{height:240px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+.code .ok{color:#86efac}.code .no{color:#fca5a5}.code .cm{color:var(--code-muted)}
+.copy{position:absolute;top:6px;right:6px;height:24px;padding:0 8px;font-family:inherit;font-size:11.5px;border-radius:5px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:var(--code-text);cursor:pointer}
+.more{margin-top:6px}
+.note{font-size:12px;color:var(--faint);margin:4px 0 0}
+mark{background:var(--mark);color:var(--mark-text);border-radius:2px;padding:0 1px}
+mark.cur{background:var(--mark-cur);color:#1a1205;box-shadow:0 0 0 2px var(--mark-cur)}
+.code mark{background:#fde68a;color:#1a1205}
+</style>
+</helmet>
+<div class="sv">
+<header class="top">
+  <div class="top-title">儀表板加入深色模式切換<small>2026-12-20</small></div>
+  <button class="btn btn-sm" type="button">配色：深色</button>
+</header>
+<div class="layout">
+  <nav class="side" aria-label="目錄與篩選">
+    <div>
+      <label class="search"><span style="position:absolute;width:1px;height:1px;overflow:hidden">搜尋對話內容</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+        <input type="search" value="contrast">
+      </label>
+      <div class="search-nav"><span>3 / 7 個符合 · Enter 下一個</span><button class="btn btn-sm" type="button" aria-label="上一個符合">↑</button><button class="btn btn-sm" type="button" aria-label="下一個符合">↓</button></div>
+    </div>
+    <div>
+      <h2 class="side-title">顯示</h2>
+      <div class="seg" role="radiogroup" aria-label="顯示內容">
+        <label class="on"><input type="radio" name="v" checked="">全部</label>
+        <label><input type="radio" name="v">只看對話</label>
+        <label><input type="radio" name="v">只看 agent</label>
+      </div>
+      <label class="check"><input type="checkbox" checked="">顯示工具呼叫</label>
+      <label class="check"><input type="checkbox">顯示系統標記 <small>已隱藏 3 筆</small></label>
+    </div>
+    <div>
+      <h2 class="side-title">使用者要求（4）</h2>
+      <ul class="nav">
+        <li><a href="#turn-1"><span class="n">10:02</span><span class="t">dashboard 要加深色模式切換，先請設計師出 token…</span><span class="dot c-done" aria-label="完成"></span></a></li>
+        <li><a class="on" href="#turn-2"><span class="n">10:31</span><span class="t">跑一下測試看看</span><span class="dot c-done" aria-label="完成"></span></a></li>
+        <li><a href="#turn-3"><span class="n">10:48</span><span class="t">順便查一下 prefers-color-scheme 在列印時的行為…</span><span class="dot c-running" aria-label="執行中"></span></a></li>
+        <li><a href="#turn-4"><span class="n">10:52</span><span class="t">qa 先停掉，先幫我 push 到遠端</span><span class="dot c-stop" aria-label="已中斷"></span></a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main class="main">
+    <div class="turn-head"><span>第 2 個要求 · 10:31</span><span class="st st-done"><span class="dot"></span>完成</span><span class="line"></span></div>
+    <div class="user">
+      <div class="who"><span class="av av-u" aria-hidden="true">你</span><span>使用者</span><time>10:31</time></div>
+      <div class="bubble">跑一下測試看看</div>
+    </div>
+    <div class="tool">
+      <button class="tsum open" type="button" aria-expanded="true">
+        <svg class="caret" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" style="transform:rotate(90deg)"><path d="M3 1.5L7 5L3 8.5" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg>
+        <span class="tname">Bash</span><span class="ttitle">執行全部 e2e 測試</span><span class="terr">錯誤</span><span class="tmeta">86 行</span>
+      </button>
+      <div class="tbody">
+        <div class="tlabel">指令</div>
+        <div class="code"><pre>cd <span class="rd" title="已去識別化：家目錄">~</span>/projects/dashboard/e2e &amp;&amp; npm test</pre><button class="copy" type="button">複製</button></div>
+        <div class="tlabel">結果（錯誤）· 86 行，超過 20 行預設收合；錯誤輸出先顯示前 14 行</div>
+        <div class="code err clamp"><pre>Running 24 tests using 1 worker
+
+<span class="ok">  ✓</span>  1 dashboard.spec.ts › 顯示數字卡 (1.2s)
+<span class="ok">  ✓</span>  2 dashboard.spec.ts › 專案篩選 (0.9s)
+<span class="ok">  ✓</span>  3 theme.spec.ts › 切換鈕記住選擇 (1.4s)
+<span class="no">  ✘</span>  4 theme.spec.ts › 深色模式 <mark>contrast</mark> 快照 (2.1s)
+<span class="ok">  ✓</span>  5 theme.spec.ts › 跟隨系統配色 (0.8s)
+<span class="ok">  ✓</span>  6 issues.spec.ts › 列表排序 (1.1s)
+<span class="ok">  ✓</span>  7 issues.spec.ts › 搜尋篩選 (1.3s)
+<span class="ok">  ✓</span>  8 issues.spec.ts › 事件切換 (1.0s)
+<span class="ok">  ✓</span>  9 replays.spec.ts › 播放器載入 (2.6s)
+<span class="ok">  ✓</span> 10 replays.spec.ts › 跳到錯誤 (1.9s)
+<span class="ok">  ✓</span> 11 logs.spec.ts › 日誌區段 (0.7s)
+<span class="ok">  ✓</span> 12 logs.spec.ts › 完整紀錄抽屜 (1.2s)
+<span class="ok">  ✓</span> 13 vitals.spec.ts › p75 計算 (0.6s)</pre><button class="copy" type="button">複製</button></div>
+        <button class="btn btn-sm more" type="button" aria-expanded="false">顯示全部 86 行</button>
+      </div>
+    </div>
+    <div class="asst">
+      <div class="who"><span class="av" aria-hidden="true">C</span><span>Claude</span><time>10:34</time></div>
+      <div class="body"><p>24 個測試裡有 1 個失敗：<code class="ic">theme.spec.ts › 深色模式 <mark class="cur">contrast</mark> 快照</code>。原因是 <code class="ic">--faint</code> 在深色背景上的對比只有 3.9:1，低於 4.5:1。我把它調亮後重跑。</p></div>
+    </div>
+    <div class="tool">
+      <button class="tsum" type="button" aria-expanded="false">
+        <svg class="caret" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1.5L7 5L3 8.5" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg>
+        <span class="tname">Edit</span><span class="ttitle">src/styles/tokens.css</span><span class="diff"><span class="add">+1</span> <span class="del">−1</span></span><span class="tmeta">行</span>
+      </button>
+    </div>
+    <div class="tool">
+      <button class="tsum" type="button" aria-expanded="false">
+        <svg class="caret" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1.5L7 5L3 8.5" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg>
+        <span class="tname">Bash</span><span class="ttitle">重跑 theme 測試</span><span class="tmeta">9 行</span>
+      </button>
+    </div>
+    <div class="asst">
+      <div class="who"><span class="av" aria-hidden="true">C</span><span>Claude</span><time>10:38</time></div>
+      <div class="body"><p>已修正並重跑，24 個測試全部通過。<code class="ic">--faint</code> 的深色值改成 <code class="ic">#9891a6</code>，<mark>contrast</mark> 為 5.1:1。</p></div>
+    </div>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":930}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

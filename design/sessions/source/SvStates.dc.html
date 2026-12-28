@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>Session 紀錄 · 元件狀態</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+TC:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.lt{--bg:#f7f6f9;--surface:#fff;--surface-2:#faf9fb;--text:#2a2533;--text-h:#08060d;--muted:#5d5768;--faint:#6b6375;--border:#e5e4e7;--border-strong:#dcd9e2;--divider:#f0eff2;--accent-text:#7a1fd1;--icode:#efedf2;--good:#15803d;--good-bg:rgba(21,128,61,.1);--warn:#a16207;--warn-bg:rgba(234,179,8,.16);--bad:#b91c1c;--bad-bg:rgba(220,38,38,.1);--info:#1d4ed8;--info-bg:rgba(37,99,235,.1);--info-border:rgba(37,99,235,.22);--code-bg:#1d1b24;--code-text:#e4e0ec;--code-muted:#8d879a;--shadow:0 1px 2px rgba(20,16,30,.06);
+--r-pg:#1d4ed8;--r-pg-bg:rgba(37,99,235,.1);--r-qa:#15803d;--r-qa-bg:rgba(21,128,61,.1);--r-des:#be185d;--r-des-bg:rgba(219,39,119,.1);--r-pm:#a16207;--r-pm-bg:rgba(234,179,8,.16);--r-res:#0f766e;--r-res-bg:rgba(13,148,136,.11);--r-gen:#7a1fd1;--r-gen-bg:rgba(170,59,255,.09)}
+.dk{--bg:#121218;--surface:#1b1b23;--surface-2:#202029;--text:#d7d3df;--text-h:#f3f1f7;--muted:#a39cb0;--faint:#9891a6;--border:#2e2d39;--border-strong:#3a3946;--divider:#262530;--accent-text:#d0a3ff;--icode:#2a2935;--good:#4ade80;--good-bg:rgba(74,222,128,.12);--warn:#facc15;--warn-bg:rgba(250,204,21,.14);--bad:#f87171;--bad-bg:rgba(248,113,113,.14);--info:#93b4ff;--info-bg:rgba(96,140,255,.16);--info-border:rgba(147,180,255,.28);--code-bg:#0f0e14;--code-text:#e4e0ec;--code-muted:#8d879a;--shadow:0 1px 2px rgba(0,0,0,.3);
+--r-pg:#93b4ff;--r-pg-bg:rgba(96,140,255,.16);--r-qa:#4ade80;--r-qa-bg:rgba(74,222,128,.13);--r-des:#f9a8d4;--r-des-bg:rgba(244,114,182,.15);--r-pm:#facc15;--r-pm-bg:rgba(250,204,21,.14);--r-res:#5eead4;--r-res-bg:rgba(45,212,191,.14);--r-gen:#d0a3ff;--r-gen-bg:rgba(183,102,255,.16)}
+.panel{background:var(--bg);color:var(--text);padding:36px 44px 40px;display:flex;flex-direction:column;gap:20px;box-sizing:border-box;font:15px/1.65 Inter,'Noto Sans TC','PingFang TC',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.panel h2{margin:0;font-size:20px;color:var(--text-h);font-weight:650}
+.grp{display:flex;flex-direction:column;gap:8px}
+.lbl{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mono,.panel code{font-family:'JetBrains Mono',ui-monospace,Menlo,monospace}
+.role{display:inline-flex;align-items:center;gap:5px;padding:0 7px;height:20px;border-radius:5px;font:600 11.5px/20px 'JetBrains Mono',ui-monospace,monospace;white-space:nowrap}
+.r-pg{color:var(--r-pg);background:var(--r-pg-bg)}.r-qa{color:var(--r-qa);background:var(--r-qa-bg)}.r-des{color:var(--r-des);background:var(--r-des-bg)}.r-pm{color:var(--r-pm);background:var(--r-pm-bg)}.r-res{color:var(--r-res);background:var(--r-res-bg)}.r-gen{color:var(--r-gen);background:var(--r-gen-bg)}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;white-space:nowrap;line-height:18px}
+.st-done{color:var(--good);background:var(--good-bg)}.st-failed{color:var(--bad);background:var(--bad-bg)}.st-running{color:var(--info);background:var(--info-bg)}.st-stop{color:var(--warn);background:var(--warn-bg)}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none;display:inline-block}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow);overflow:hidden}
+.card-head{display:flex;align-items:flex-start;gap:12px;padding:12px 14px 4px}
+.card-head .st{margin-left:auto}
+.card-failed .card-head{background:var(--bad-bg)}
+.card-running .card-head{background:var(--info-bg)}
+.ricon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex:none}
+.kicker{font-size:11.5px;color:var(--faint);font-weight:600;display:flex;gap:6px;align-items:center}
+.card-title{font-size:15px;font-weight:600;color:var(--text-h);margin:2px 0 0;line-height:1.4}
+.card-meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--faint);padding:4px 14px 10px 58px}
+.sec{border-top:1px solid var(--divider);padding:8px 14px}
+.tl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px;display:flex;gap:8px}
+.tl time{font-weight:400;color:var(--faint)}
+.report{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;font-size:14px}
+.report p{margin:0}
+.ic{background:var(--icode);color:var(--text-h);padding:.1em .35em;border-radius:4px;font-size:.86em}
+.waiting{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--info)}
+.card-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 14px;border-top:1px solid var(--divider);background:var(--surface-2)}
+.note{font-size:12px;color:var(--faint);margin:0}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 9px;border:1px solid var(--border-strong);border-radius:6px;background:var(--surface);color:var(--text);font-family:inherit;font-size:12px;font-weight:500;line-height:1;cursor:pointer;white-space:nowrap}
+.tsum{display:flex;align-items:center;gap:8px;min-height:32px;padding:3px 10px;border-radius:7px;font-size:13px;color:var(--muted);border:1px solid transparent;background:none;width:100%;box-sizing:border-box;text-align:left;font-family:inherit;cursor:pointer}
+.tsum.hover{background:var(--surface);border-color:var(--border)}
+.caret{width:10px;flex:none;color:var(--faint)}
+.tname{font:600 12px/18px 'JetBrains Mono',ui-monospace,monospace;color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:5px;padding:0 6px;flex:none}
+.ttitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tmeta{font-size:11.5px;color:var(--faint);flex:none}
+.terr{color:var(--bad);background:var(--bad-bg);font-size:11px;font-weight:600;border-radius:4px;padding:0 6px;flex:none}
+.marker{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--faint)}
+.marker a{color:var(--accent-text)}
+.marker-warn{color:var(--warn)}
+.notify{display:flex;justify-content:center}
+.notify span{padding:1px 12px;border-radius:999px;background:var(--surface-2);border:1px solid var(--divider);font-size:12px;color:var(--faint)}
+.cmd{font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--surface);border:1px solid var(--border);border-radius:5px;padding:0 6px;color:var(--text)}
+.card-stopped .card-head{background:var(--warn-bg)}
+.c-stop{color:var(--warn)}.c-done{color:var(--good)}
+.ticon{flex:none;width:14px;height:14px;margin-top:3px}
+.legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px;margin:0;padding:0;list-style:none;font-size:12.5px;color:var(--muted)}
+.legend li{display:flex;align-items:center;gap:8px;min-width:0}
+.diff{font:600 11.5px/18px 'JetBrains Mono',ui-monospace,monospace;flex:none}
+.add{color:var(--good)}.del{color:var(--bad)}
+.rd{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.86em;color:var(--faint);border-bottom:1px dashed var(--border-strong);padding:0 1px;cursor:help}
+.code .rd{font-size:1em;color:var(--code-muted);border-bottom-color:rgba(255,255,255,.28)}
+.code pre{margin:0;background:var(--code-bg);color:var(--code-text);border-radius:8px;padding:8px 12px;font-size:12.5px;line-height:1.55;white-space:pre-wrap;font-family:'JetBrains Mono',ui-monospace,monospace}
+.prose{font-size:14px;margin:0}
+.notice{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-radius:10px;background:var(--info-bg);border:1px solid var(--info-border);color:var(--text-h);font-size:14px;line-height:1.55}
+.notice svg{flex:none;margin-top:3px;color:var(--info)}
+.notice p{margin:0}
+.sess{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:4px 12px;box-sizing:border-box;border:1px dashed var(--border-strong);border-radius:8px;font-size:13px;color:var(--muted);text-decoration:none;background:var(--surface-2)}
+.sess b{color:var(--text-h);font-weight:600}
+.chip{display:inline-block;padding:0 8px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);font-size:12px;color:var(--text);line-height:20px;font-family:'JetBrains Mono',monospace}
+.arrow{color:var(--faint)}
+.sysmark{display:flex;align-items:center;gap:8px;padding:4px 10px;border:1px dashed var(--border-strong);border-radius:6px;font:12px/1.5 'JetBrains Mono',monospace;color:var(--faint)}
+.sysmark b{font:600 11px/18px Inter,sans-serif;color:var(--muted);background:var(--surface-2);border:1px solid var(--border);border-radius:4px;padding:0 5px;flex:none}
+.sub{font-size:12px;color:var(--faint);margin:0}
+</style>
+</helmet>
+<div style="width:1440px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))">
+
+  <section class="panel lt" aria-label="淺色">
+    <h2>淺色</h2>
+    <div class="grp"><p class="lbl">角色徽章</p>
+      <ul class="legend">
+        <li><span class="role r-pg">pg</span>程式設計師 · 實作、git／PR</li>
+        <li><span class="role r-qa">qa</span>測試與驗收</li>
+        <li><span class="role r-des">designer</span>介面與設計稿</li>
+        <li><span class="role r-pm">pm</span>需求、TODO、issue</li>
+        <li><span class="role r-res">researcher</span>查資料（唯讀）</li>
+        <li><span class="role r-gen">general-purpose</span>其他一般任務</li>
+      </ul></div>
+    <div class="grp"><p class="lbl">狀態</p>
+      <div class="row"><span class="st st-done"><span class="dot"></span>完成</span><span class="st st-failed"><span class="dot"></span>失敗</span><span class="st st-running"><span class="dot"></span>執行中</span><span class="st st-stop"><span class="dot"></span>已停止</span><span class="st st-stop"><span class="dot"></span>已中斷</span></div>
+      <p class="sub">已停止：agent 被使用者要求停止。已中斷：使用者在某次操作途中按下中斷。</p></div>
+
+    <div class="grp"><p class="lbl">標頭提示 · 匯出時仍在執行</p>
+      <div class="notice" role="status"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><p><b>匯出時有 2 個 subagent 仍在執行</b>：#3、#5。它們的回報不在這份紀錄裡。</p></div></div>
+
+    <div class="grp"><p class="lbl">前後 session（/clear）與分支</p>
+      <div class="row"><a class="sess" href="#prev-l">‹ 上一段 <b>儀表板版面調整</b></a><a class="sess" href="#next-l">下一段 <b>列印樣式調整</b> ›</a></div>
+      <div class="row" style="font-size:13px;color:var(--muted)">分支（3） <span class="chip">main</span><span class="arrow">→</span><span class="chip">feat/dark-toggle</span><span class="arrow">→</span><span class="chip">fix/contrast</span></div></div>
+
+    <div class="grp"><p class="lbl">Agent 卡片 · 已停止</p>
+      <article class="card card-stopped" aria-labelledby="ls">
+        <div class="card-head">
+          <span class="ricon r-qa" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"></path></svg></span>
+          <div style="min-width:0"><div class="kicker">交辦 subagent #4 <span class="role r-qa">qa</span></div><h3 class="card-title" id="ls">跑完整 e2e 回歸</h3></div>
+          <span class="st st-stop"><span class="dot"></span>已停止</span>
+        </div>
+        <div class="card-meta"><span>10:50–10:53（3 分）</span><span>4 個工具呼叫</span></div>
+        <div class="sec"><div class="tl"><svg class="ticon c-stop" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.5" fill="currentColor"></rect></svg>使用者要求停止<time>10:53</time></div>
+          <p class="prose">沒有回報。停止前最後一步：<code class="ic">Bash</code> 執行 <code class="ic">replays.spec.ts</code>。</p></div>
+      </article></div>
+
+    <div class="grp"><p class="lbl">Agent 卡片 · 失敗</p>
+      <article class="card card-failed" aria-labelledby="lf">
+        <div class="card-head">
+          <span class="ricon r-pg" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"></path></svg></span>
+          <div style="min-width:0"><div class="kicker">交辦 subagent #5 <span class="role r-pg">pg</span></div><h3 class="card-title" id="lf">修正 CI 的 lint 錯誤</h3></div>
+          <span class="st st-failed"><span class="dot"></span>失敗</span>
+        </div>
+        <div class="card-meta"><span>10:40–10:46（6 分）</span><span>40 個工具呼叫</span></div>
+        <div class="sec"><div class="tl">回報（未完成）<time>10:46</time></div>
+          <div class="report"><p>達到步數上限，未修完。<code class="ic">eslint</code> 仍有 2 個錯誤。</p></div></div>
+      </article></div>
+
+    <div class="grp"><p class="lbl">Agent 卡片 · 執行中</p>
+      <article class="card card-running" aria-labelledby="lr">
+        <div class="card-head">
+          <span class="ricon r-res" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></span>
+          <div style="min-width:0"><div class="kicker">交辦 subagent #3 <span class="role r-res">researcher</span></div><h3 class="card-title" id="lr">查列印時的配色行為</h3></div>
+          <span class="st st-running"><span class="dot"></span>執行中</span>
+        </div>
+        <div class="card-meta"><span>10:49 起</span><span>3 個工具呼叫</span></div>
+        <div class="sec"><div class="waiting"><span class="st st-running"><span class="dot"></span>尚未回報</span>匯出時這個 agent 仍在執行</div></div>
+      </article></div>
+
+    <div class="grp"><p class="lbl">工具呼叫</p>
+      <button class="tsum" type="button" aria-expanded="false"><svg class="caret" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1.5L7 5L3 8.5" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg><span class="tname">Write</span><span class="ttitle">src/components/ThemeToggle.vue</span><span class="tmeta">新檔 · 42 行</span></button>
+      <button class="tsum" type="button" aria-expanded="false"><svg class="caret" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1.5L7 5L3 8.5" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg><span class="tname">Edit</span><span class="ttitle">src/components/Header.vue</span><span class="diff"><span class="add">+2</span> <span class="del">−1</span></span><span class="tmeta">行</span></button>
+      <button class="tsum" type="button" aria-expanded="false"><svg class="caret" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1.5L7 5L3 8.5" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg><span class="tname">Read</span><span class="ttitle">src/styles/tokens.css</span><span class="tmeta">64 行 · 已收合</span></button>
+      <button class="tsum hover" type="button" aria-expanded="false"><svg class="caret" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1.5L7 5L3 8.5" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg><span class="tname">Bash</span><span class="ttitle">推送到遠端</span><span class="terr">錯誤</span><span class="tmeta">無結果</span></button>
+      <button class="tsum" type="button" aria-expanded="false"><svg class="caret" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1.5L7 5L3 8.5" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg><span class="tname">5 個工具呼叫</span><span class="ttitle">Read、Grep、Edit</span><span class="terr">1 個錯誤</span></button>
+    </div>
+
+    <div class="grp"><p class="lbl">去識別化的值</p>
+      <p class="prose">commit 作者 <span class="rd" title="已去識別化：email">&lt;email&gt;</span>，token <span class="rd" title="已去識別化：token">GH_TOKEN=&lt;redacted&gt;</span>，暫存檔 <span class="rd" title="已去識別化：暫存目錄">&lt;tmp&gt;</span>/out.png</p>
+      <div class="code"><pre>cat <span class="rd" title="已去識別化：家目錄">~</span>/.config/app/env   <span style="color:var(--code-muted)"># API_KEY=</span><span class="rd" title="已去識別化：密鑰">&lt;redacted&gt;</span></pre></div></div>
+
+    <div class="grp"><p class="lbl">系統標記</p>
+      <div class="notify"><span>背景工作通知 · Agent「整理深色模式 token」完成 · 10:15</span></div>
+      <div class="marker"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M14 8H4M8 4L4 8l4 4" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg><span>傳訊息給 <a href="#agent-2">#2 實作深色模式切換</a>：token 已完成（內容見卡片）</span><time>10:16</time></div>
+      <div class="marker"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v4H4zM9 3h3v4H9z" fill="currentColor"></path></svg><span>使用者執行指令 <span class="cmd">/clear</span></span></div>
+      <div class="marker marker-warn"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.5" fill="currentColor"></rect></svg><span>停止 #4 跑完整 e2e 回歸（使用者要求停止）</span><time>10:53</time></div>
+      <div class="marker marker-warn"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3" width="3" height="10" fill="currentColor"></rect><rect x="9" y="3" width="3" height="10" fill="currentColor"></rect></svg><span>使用者中斷了這次操作</span><time>10:54</time></div>
+      <div class="sysmark"><b>系統</b><span>[harness: agent a7c3 finished, 12 tool uses]</span></div>
+      <p class="sub">最後一列是 harness 系統標記，預設隱藏；勾選「顯示系統標記」才出現。</p></div>
+  </section>
+
+  <section class="panel dk" aria-label="深色">
+    <h2>深色</h2>
+    <div class="grp"><p class="lbl">角色徽章</p>
+      <ul class="legend">
+        <li><span class="role r-pg">pg</span>程式設計師 · 實作、git／PR</li>
+        <li><span class="role r-qa">qa</span>測試與驗收</li>
+        <li><span class="role r-des">designer</span>介面與設計稿</li>
+        <li><span class="role r-pm">pm</span>需求、TODO、issue</li>
+        <li><span class="role r-res">researcher</span>查資料（唯讀）</li>
+        <li><span class="role r-gen">general-purpose</span>其他一般任務</li>
+      </ul></div>
+    <div class="grp"><p class="lbl">狀態</p>
+      <div class="row"><span class="st st-done"><span class="dot"></span>完成</span><span class="st st-failed"><span class="dot"></span>失敗</span><span class="st st-running"><span class="dot"></span>執行中</span><span class="st st-stop"><span class="dot"></span>已停止</span><span class="st st-stop"><span class="dot"></span>已中斷</span></div>
+      <p class="sub">已停止：agent 被使用者要求停止。已中斷：使用者在某次操作途中按下中斷。</p></div>
+
+    <div class="grp"><p class="lbl">標頭提示 · 匯出時仍在執行</p>
+      <div class="notice" role="status"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><p><b>匯出時有 2 個 subagent 仍在執行</b>：#3、#5。它們的回報不在這份紀錄裡。</p></div></div>
+
+    <div class="grp"><p class="lbl">前後 session（/clear）與分支</p>
+      <div class="row"><a class="sess" href="#prev-d">‹ 上一段 <b>儀表板版面調整</b></a><a class="sess" href="#next-d">下一段 <b>列印樣式調整</b> ›</a></div>
+      <div class="row" style="font-size:13px;color:var(--muted)">分支（3） <span class="chip">main</span><span class="arrow">→</span><span class="chip">feat/dark-toggle</span><span class="arrow">→</span><span class="chip">fix/contrast</span></div></div>
+
+    <div class="grp"><p class="lbl">Agent 卡片 · 已停止</p>
+      <article class="card card-stopped" aria-labelledby="ds">
+        <div class="card-head">
+          <span class="ricon r-qa" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"></path></svg></span>
+          <div style="min-width:0"><div class="kicker">交辦 subagent #4 <span class="role r-qa">qa</span></div><h3 class="card-title" id="ds">跑完整 e2e 回歸</h3></div>
+          <span class="st st-stop"><span class="dot"></span>已停止</span>
+        </div>
+        <div class="card-meta"><span>10:50–10:53（3 分）</span><span>4 個工具呼叫</span></div>
+        <div class="sec"><div class="tl"><svg class="ticon c-stop" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.5" fill="currentColor"></rect></svg>使用者要求停止<time>10:53</time></div>
+          <p class="prose">沒有回報。停止前最後一步：<code class="ic">Bash</code> 執行 <code class="ic">replays.spec.ts</code>。</p></div>
+      </article></div>
+
+    <div class="grp"><p class="lbl">Agent 卡片 · 失敗</p>
+      <article class="card card-failed" aria-labelledby="df">
+        <div class="card-head">
+          <span class="ricon r-pg" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"></path></svg></span>
+          <div style="min-width:0"><div class="kicker">交辦 subagent #5 <span class="role r-pg">pg</span></div><h3 class="card-title" id="df">修正 CI 的 lint 錯誤</h3></div>
+          <span class="st st-failed"><span class="dot"></span>失敗</span>
+        </div>
+        <div class="card-meta"><span>10:40–10:46（6 分）</span><span>40 個工具呼叫</span></div>
+        <div class="sec"><div class="tl">回報（未完成）<time>10:46</time></div>
+          <div class="report"><p>達到步數上限，未修完。<code class="ic">eslint</code> 仍有 2 個錯誤。</p></div></div>
+      </article></div>
+
+    <div class="grp"><p class="lbl">Agent 卡片 · 執行中</p>
+      <article class="card card-running" aria-labelledby="dr">
+        <div class="card-head">
+          <span class="ricon r-res" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></span>
+          <div style="min-width:0"><div class="kicker">交辦 subagent #3 <span class="role r-res">researcher</span></div><h3 class="card-title" id="dr">查列印時的配色行為</h3></div>
+          <span class="st st-running"><span class="dot"></span>執行中</span>
+        </div>
+        <div class="card-meta"><span>10:49 起</span><span>3 個工具呼叫</span></div>
+        <div class="sec"><div class="waiting"><span class="st st-running"><span class="dot"></span>尚未回報</span>匯出時這個 agent 仍在執行</div></div>
+      </article></div>
+
+    <div class="grp"><p class="lbl">工具呼叫</p>
+      <button class="tsum" type="button" aria-expanded="false"><svg class="caret" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1.5L7 5L3 8.5" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg><span class="tname">Write</span><span class="ttitle">src/components/ThemeToggle.vue</span><span class="tmeta">新檔 · 42 行</span></button>
+      <button class="tsum" type="button" aria-expanded="false"><svg class="caret" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1.5L7 5L3 8.5" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg><span class="tname">Edit</span><span class="ttitle">src/components/Header.vue</span><span class="diff"><span class="add">+2</span> <span class="del">−1</span></span><span class="tmeta">行</span></button>
+      <button class="tsum" type="button" aria-expanded="false"><svg class="caret" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1.5L7 5L3 8.5" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg><span class="tname">Read</span><span class="ttitle">src/styles/tokens.css</span><span class="tmeta">64 行 · 已收合</span></button>
+      <button class="tsum hover" type="button" aria-expanded="false"><svg class="caret" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1.5L7 5L3 8.5" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg><span class="tname">Bash</span><span class="ttitle">推送到遠端</span><span class="terr">錯誤</span><span class="tmeta">無結果</span></button>
+      <button class="tsum" type="button" aria-expanded="false"><svg class="caret" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1.5L7 5L3 8.5" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg><span class="tname">5 個工具呼叫</span><span class="ttitle">Read、Grep、Edit</span><span class="terr">1 個錯誤</span></button>
+    </div>
+
+    <div class="grp"><p class="lbl">去識別化的值</p>
+      <p class="prose">commit 作者 <span class="rd" title="已去識別化：email">&lt;email&gt;</span>，token <span class="rd" title="已去識別化：token">GH_TOKEN=&lt;redacted&gt;</span>，暫存檔 <span class="rd" title="已去識別化：暫存目錄">&lt;tmp&gt;</span>/out.png</p>
+      <div class="code"><pre>cat <span class="rd" title="已去識別化：家目錄">~</span>/.config/app/env   <span style="color:var(--code-muted)"># API_KEY=</span><span class="rd" title="已去識別化：密鑰">&lt;redacted&gt;</span></pre></div></div>
+
+    <div class="grp"><p class="lbl">系統標記</p>
+      <div class="notify"><span>背景工作通知 · Agent「整理深色模式 token」完成 · 10:15</span></div>
+      <div class="marker"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M14 8H4M8 4L4 8l4 4" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg><span>傳訊息給 <a href="#agent-2">#2 實作深色模式切換</a>：token 已完成（內容見卡片）</span><time>10:16</time></div>
+      <div class="marker"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v4H4zM9 3h3v4H9z" fill="currentColor"></path></svg><span>使用者執行指令 <span class="cmd">/clear</span></span></div>
+      <div class="marker marker-warn"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.5" fill="currentColor"></rect></svg><span>停止 #4 跑完整 e2e 回歸（使用者要求停止）</span><time>10:53</time></div>
+      <div class="marker marker-warn"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3" width="3" height="10" fill="currentColor"></rect><rect x="9" y="3" width="3" height="10" fill="currentColor"></rect></svg><span>使用者中斷了這次操作</span><time>10:54</time></div>
+      <div class="sysmark"><b>系統</b><span>[harness: agent a7c3 finished, 12 tool uses]</span></div>
+      <p class="sub">最後一列是 harness 系統標記，預設隱藏；勾選「顯示系統標記」才出現。</p></div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1746}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
