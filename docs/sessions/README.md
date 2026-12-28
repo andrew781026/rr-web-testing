@@ -19,11 +19,31 @@ node docs/sessions/export-session.mjs --latest --out <資料夾>       # 改輸�
 - 輸出到 `docs/sessions/YYYY-MM-DD-<主題>/`（沒給 `--title` 時用 session ID 前 8 碼）：
   - `README.md`：主對話。使用者訊息、Claude 的回覆、工具呼叫（名稱與主要參數）與結果；在交辦 subagent 的地方連到對應的 agent 檔，SendMessage 與 subagent 的回報（SubagentHandback）也直接列在對話裡。
   - `agents/<n>-<描述>.md`：每個 subagent 的完整過程，編號依交辦順序，開頭有連回主對話的連結。
+  - `session.json`：同一份內容的結構化版本，給 [Session 紀錄檢視器](../../session-viewer/)（`session-viewer/`）開啟，見下方「session.json 與檢視器」。
 - 略去的內容：thinking、`<system-reminder>`、skill 內容等系統訊息；背景工作完成通知只留一行。工具結果超過 2000 字元會截斷並註明原長度；Agent 的 prompt 與回報則完整保留。
 - 執行完會列出寫入的檔案與各類去識別化的次數。同一個主題重跑會覆寫同一個資料夾。
 - `/clear` 之後的對話是新的 session：輸出的開頭會標「接續自 session …」，匯出舊 session 時也會提示之後接續的是哪一個。
 
 只需要主對話時，也可以在 Claude Code 裡輸入 `/export`，直接把目前對話存成文字檔或複製到剪貼簿；它不含 subagent 的過程，也不會去識別化。
+
+## session.json 與檢視器
+
+`export-session.mjs` 在 Markdown 之外會用 `docs/sessions/session-json.mjs` 的 `buildSessionJson` 另寫一份 `session.json`，內容同樣經過下方的去識別化規則（每個字串都套用）。Markdown 的輸出格式不變。
+
+用檢視器開啟：`cd session-viewer && npm install && npm run dev`，開 http://localhost:5176 ，選擇或拖入 `session.json`（只在瀏覽器裡讀取，不上傳）。檢視器只讀 `session.json`，不讀 Markdown，也不會去讀 `~/.claude` 的原始紀錄。
+
+格式（`format: "claude-session"`、`version: 1`，型別定義在 `session-viewer/src/types.ts`；時間都是當地的 `HH:MM`）：
+
+| 欄位 | 內容 |
+| --- | --- |
+| `id`、`title`、`date`、`start`、`end`、`exportedAt`、`claudeCodeVersion` | session ID 前 8 碼、標題（`--title` 或 AI 標題）、日期與起訖、匯出時間、Claude Code 版本 |
+| `branches` | `[{ name, from }]`：`gitBranch` 每次改變記一筆 |
+| `prev`／`next` | `/clear` 前後的 session `{ id, title, src? }`；同一個 `--out` 底下已經匯出過時，`src` 是它的 `session.json` 相對路徑 |
+| `turns[]` | 每個使用者要求：`n`、`time`、`status`（`done`／`running`：有 agent 匯出時仍在執行／`interrupted`：使用者中斷）、`request`、`result`（最後一段回覆的第一行）、`items[]` |
+| `items[]` | `user`、`assistant`、`tool`（`name`、`title`、`command`、`output`、`diff`、`newFileLines`、`readLines`、`error`）、`tools`（`tools[]`，合成一列的工具呼叫）、`agent`（`agent` 編號：交辦位置）、`missing-agent`（交辦了但找不到 agent 檔）、`notify`（背景工作通知）、`marker`（`send`／`done`／`stop`／`interrupt`／`clear`）、`system`（指令輸出、對話壓縮等系統標記） |
+| `agents[]` | 每個 subagent：`n`（交辦順序）、`role`（subagent 類型）、`title`、`status`（`done`／`running`／`stopped`；`failed` 目前無法從紀錄判斷，只在手寫資料中出現）、`background`、`model`、`agentId`（前 8 碼）、`start`、`end`（執行中沒有）、`toolCount`、`prompt`、`thread[]`（卡片上的 SendMessage `message`、回報 `report`、停止 `stopped`）、`steps[]`（抽屜裡的完整過程：`text`、`tool`、`message`、`report`） |
+
+對應規則：使用者要求只算真正的使用者訊息（不含 subagent 回報、背景通知、`/` 指令與 skill 等 meta 訊息）；subagent 回報（`origin.kind: peer` 的 handback）放進該 agent 的 `thread`，並在主對話留一行 `marker done`；`SendMessage` 同時記在主對話（`marker send`）與 agent 卡片；`TaskStop` 停掉的 agent 為 `stopped`；找不到交辦位置的 agent 檔仍會列在 `agents`，檢視器會另外列出；工具結果與 Edit 差異超過 2000 字元會截斷並附「…（已截斷，原長 N 字元）」，檢視器據此顯示截斷提示。改格式時請同步修改 `session-json.mjs`、`session-viewer/src/types.ts` 與 `session-viewer/tests/unit/export-json.test.ts`。
 
 ## 原始紀錄在哪裡
 

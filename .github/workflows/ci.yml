@@ -17,8 +17,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # vue-tsc type-checks mock-sentry, huarongdao and storefront as part of `npm run build`
-        project: [mock-sentry, huarongdao, rr-web, storefront]
+        # vue-tsc type-checks mock-sentry, huarongdao, storefront and session-viewer as part of `npm run build`
+        project: [mock-sentry, huarongdao, rr-web, storefront, session-viewer]
     defaults:
       run:
         working-directory: ${{ matrix.project }}
@@ -31,10 +31,11 @@ jobs:
           cache-dependency-path: ${{ matrix.project }}/package-lock.json
       - run: npm ci
       - run: npm run build
-      # mock-sentry's Vitest unit / API / component tests, then a smoke test of the production build
-      - if: matrix.project == 'mock-sentry'
+      # Vitest unit / API / component tests, then a smoke test of the production build
+      # (mock-sentry; session-viewer's tests also cover docs/sessions/session-json.mjs)
+      - if: matrix.project == 'mock-sentry' || matrix.project == 'session-viewer'
         run: npm test
-      - if: matrix.project == 'mock-sentry'
+      - if: matrix.project == 'mock-sentry' || matrix.project == 'session-viewer'
         run: npm run test:smoke
 
   lint-remotion:
@@ -68,6 +69,7 @@ jobs:
             mock-sentry/package-lock.json
             huarongdao/package-lock.json
             storefront/package-lock.json
+            session-viewer/package-lock.json
       # Playwright's webServer starts the apps' dev servers, so they need their dependencies too.
       - run: npm ci
         working-directory: mock-sentry
@@ -75,6 +77,8 @@ jobs:
         working-directory: huarongdao
       - run: npm ci
         working-directory: storefront
+      - run: npm ci
+        working-directory: session-viewer
       - run: npm ci
         working-directory: e2e
       - run: npx playwright install --with-deps chromium

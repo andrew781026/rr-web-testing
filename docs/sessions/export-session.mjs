@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// 把 Claude Code 的 session 紀錄（主對話 + subagent）匯出成去識別化的 Markdown。
+// 把 Claude Code 的 session 紀錄（主對話 + subagent）匯出成去識別化的 Markdown，
+// 另寫一份 session.json 給 session-viewer（Session 紀錄檢視器）開啟（格式由 ./session-json.mjs 產生）。
 // 用法：node docs/sessions/export-session.mjs [sessionId|--latest] [--out docs/sessions] [--title <slug>]
 // 不需要任何 npm 套件（Node >= 18）。說明見 docs/sessions/README.md。
 
@@ -8,6 +9,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { buildSessionJson, deepMap } from './session-json.mjs'
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(scriptDir, '../..')
@@ -437,6 +439,38 @@ function main() {
       const line = fs.readFileSync(path.join(projectDir, f), 'utf8').split('\n').find((l) => l.includes('"type":"derived-from"'))
       return line ? line.includes(`"id":"${sessionId}"`) : false
     })
+
+  // session.json（給 session-viewer）：前後 session 若已匯出在同一個 --out 底下，附上相對路徑
+  const exported = (id) => {
+    for (const dir of fs.readdirSync(opts.out, { withFileTypes: true })) {
+      if (!dir.isDirectory() || dir.name === path.basename(outDir)) continue
+      try {
+        const j = JSON.parse(fs.readFileSync(path.join(opts.out, dir.name, 'session.json'), 'utf8'))
+        if (j.id && id.startsWith(j.id)) return { title: j.title, src: `../${dir.name}/session.json` }
+      } catch {}
+    }
+    return {}
+  }
+  const ref = (id) => ({ id: id.slice(0, 8), title: `Session ${id.slice(0, 8)}`, ...exported(id) })
+  const savedCounts = { ...counts } // 去識別化次數只算 Markdown 的，避免重複計算
+  const json = deepMap(
+    buildSessionJson({
+      sessionId,
+      records,
+      agents: order,
+      title: opts.title || aiTitle,
+      prev: derived[0]?.id ? ref(derived[0].id) : undefined,
+      next: later[0] ? ref(later[0].replace('.jsonl', '')) : undefined,
+    }),
+    redact,
+  )
+  for (const k of Object.keys(counts)) {
+    if (savedCounts[k]) counts[k] = savedCounts[k]
+    else delete counts[k]
+  }
+  const jsonFile = path.join(outDir, 'session.json')
+  fs.writeFileSync(jsonFile, JSON.stringify(json, null, 2) + '\n')
+  written.push(jsonFile)
 
   const rel = (p) => path.relative(process.cwd(), p) || '.'
   console.log(`已匯出 session ${sessionId}：`)
