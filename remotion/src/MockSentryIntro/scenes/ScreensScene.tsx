@@ -479,7 +479,7 @@ const SHOTS: Shot[] = [
     src: "screens/game-played.png",
     url: "http://localhost:5174",
     name: "錯誤發生",
-    focus: { x: 775, y: 635, w: 126, h: 36 },
+    focus: { x: 775, y: 647, w: 126, h: 44 },
     overlay: "error",
   },
   {
@@ -525,7 +525,7 @@ const SHOTS: Shot[] = [
     // "還能直接重播出錯前的畫面。"
     share: 99,
     src: "screens/replay.png",
-    url: "http://localhost:5173/replays/e4eeb3b0…",
+    url: "http://localhost:5173/replays/6ac17fed…",
     name: "Session Replay",
     // zoomed out a little (crop wider than the screenshot) so the player's progress bar clears the window edge
     crop: { x: -60, w: 1560 },
