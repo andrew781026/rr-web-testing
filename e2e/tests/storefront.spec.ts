@@ -65,6 +65,8 @@ test('加入購物車後出現提示；購物車表格有表頭、數量輸入�
   await expect(toast).toHaveText('', { timeout: 5_000 }) // disappears on its own
 
   await page.locator('[data-sentry-id="product-lamp"]').click()
+  await expect(page).toHaveURL(/\/products\/lamp$/)
+  await expect(page.getByRole('heading', { name: 'LED 檯燈' })).toBeVisible()
   await page.getByLabel('數量', { exact: true }).fill('2')
   await page.getByRole('button', { name: '加入購物車' }).click()
   await expect(toast).toHaveText('已加入購物車：LED 檯燈 ×2')
