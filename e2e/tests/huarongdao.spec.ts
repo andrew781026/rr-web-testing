@@ -98,7 +98,7 @@ test('解開華容道後送出過關訊息', about('以 BFS 求出最短解實�
   expect(breadcrumbs.some((b) => b.category === 'ui.click' && b.message?.includes('data-sentry-id="play-again"'))).toBe(true)
 })
 
-test('按鈕符合觸控大小，空格可用鍵盤操作，狀態可被報讀', about('方向鍵與工具按鈕至少 44×44px；提示改為「把曹操移到底部的出口」；選取棋子後 aria-pressed 為 true；用 Tab 聚焦空格並按 Enter 移動棋子；無法移動的提示出現在 aria-live 的狀態列。'), async ({ page }) => {
+test('按鈕符合觸控大小，空格可用鍵盤操作，狀態可被報讀', about('方向鍵與工具按鈕至少 44×44px；提示改為「把曹操移到底部的出口」；選取棋子後 aria-pressed 為 true；從兵按 Tab 聚焦右邊的空格並按 Enter 移動棋子，焦點回到移動的兵；無法移動的提示出現在 aria-live 的狀態列。'), async ({ page }) => {
   await expect(page.locator('.hint')).toContainText('把曹操移到底部的出口即過關')
 
   for (const id of ['move-up', 'move-left', 'move-down', 'move-right', 'reset', 'report-state', 'throw-test-error']) {
@@ -112,14 +112,16 @@ test('按鈕符合觸控大小，空格可用鍵盤操作，狀態可被報讀',
   await piece(page, 'soldier3').click()
   await expect(piece(page, 'soldier3')).toHaveAttribute('aria-pressed', 'true')
 
-  // 空格是 button：Tab 聚焦後按 Enter，兵往右移一格
+  // 空格是 button：從兵按 Tab 聚焦右邊的空格（Tab 順序與盤面一致），按 Enter 兵往右移一格，焦點回到兵
   const cell = page.getByRole('button', { name: '空格（第 2 欄、第 5 列）' })
-  await cell.focus()
+  await expect(piece(page, 'soldier3')).toBeFocused()
+  await page.keyboard.press('Tab')
   await expect(cell).toBeFocused()
   await snap(page, '鍵盤聚焦空格')
   await page.keyboard.press('Enter')
   await expect(piece(page, 'soldier3')).toHaveCSS('grid-column-start', '2')
   await expect(page.getByText('步數：1')).toBeVisible()
+  await expect(piece(page, 'soldier3')).toBeFocused()
 
   await piece(page, 'caocao').click()
   await page.getByRole('button', { name: '↑' }).click()

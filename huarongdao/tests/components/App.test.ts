@@ -119,6 +119,93 @@ describe('鍵盤與報讀', () => {
   })
 })
 
+/** 盤面按鈕在 DOM 裡的順序（棋子用 data-piece、空格用 data-sentry-id）。 */
+const boardOrder = () =>
+  wrapper.findAll('.board > button').map((b) => b.attributes('data-piece') ?? b.attributes('data-sentry-id'))
+
+describe('Tab 順序與焦點', () => {
+  it('棋子與空格依盤面閱讀順序（左上角先列後欄）排列在 DOM 裡', () => {
+    expect(boardOrder()).toEqual([
+      'zhangfei', 'caocao', 'zhaoyun',
+      'machao', 'guanyu', 'huangzhong',
+      'soldier1', 'soldier2',
+      'soldier3', 'cell-1-4', 'cell-2-4', 'soldier4',
+    ])
+  })
+
+  it('橫向移動後 DOM 順序跟著新位置重排', async () => {
+    await piece('soldier3').trigger('click')
+    await wrapper.get('[data-sentry-id="cell-1-4"]').trigger('click')
+    expect(boardOrder().slice(-4)).toEqual(['cell-0-4', 'soldier3', 'cell-2-4', 'soldier4'])
+  })
+
+  it('往下移一列後排到下一列，原位置換成空格', async () => {
+    await piece('soldier1').trigger('click')
+    await wrapper.get('[data-sentry-id="move-down"]').trigger('click')
+    expect(boardOrder().slice(-7)).toEqual(['huangzhong', 'cell-1-3', 'soldier2', 'soldier3', 'soldier1', 'cell-2-4', 'soldier4'])
+  })
+
+  it('聚焦空格按 Enter／Space（click）移動後，焦點移到移動的棋子且保持選取', async () => {
+    await piece('soldier3').trigger('click')
+    const cell = wrapper.get<HTMLButtonElement>('[data-sentry-id="cell-1-4"]')
+    cell.element.focus()
+    expect(document.activeElement).toBe(cell.element)
+
+    await cell.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-sentry-id="cell-1-4"]').exists()).toBe(false)
+    expect(document.activeElement).toBe(piece('soldier3').element)
+    expect(piece('soldier3').attributes('aria-pressed')).toBe('true')
+  })
+
+  it('焦點在棋子上用鍵盤方向鍵移動、即使棋子在 DOM 裡換了位置，焦點仍在該棋子上', async () => {
+    await piece('soldier1').trigger('click')
+    ;(piece('soldier1').element as HTMLButtonElement).focus()
+    const before = boardOrder().indexOf('soldier1')
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }))
+    await flushPromises()
+
+    expect(piece('soldier1').attributes('style')).toContain('grid-row: 5')
+    expect(boardOrder().indexOf('soldier1')).toBeGreaterThan(before + 1)
+    expect(document.activeElement).toBe(piece('soldier1').element)
+    expect(piece('soldier1').attributes('aria-pressed')).toBe('true')
+  })
+
+  it('焦點掉到 body 時（例如棋子節點被移動），移動後也把焦點交回棋子', async () => {
+    await piece('soldier3').trigger('click')
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    expect(document.activeElement).toBe(document.body)
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }))
+    await flushPromises()
+
+    expect(document.activeElement).toBe(piece('soldier3').element)
+  })
+
+  it('用下方方向按鈕移動時，焦點留在方向按鈕上', async () => {
+    await piece('soldier3').trigger('click')
+    const right = wrapper.get<HTMLButtonElement>('[data-sentry-id="move-right"]')
+    right.element.focus()
+
+    await right.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('.status').text()).toContain('步數：1')
+    expect(document.activeElement).toBe(right.element)
+  })
+
+  it('無法移動時不改變焦點', async () => {
+    await piece('caocao').trigger('click')
+    const cell = wrapper.get<HTMLButtonElement>('[data-sentry-id="cell-1-4"]')
+    cell.element.focus()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }))
+    await flushPromises()
+    expect(document.activeElement).toBe(cell.element)
+  })
+})
+
 describe('過關', () => {
   it('過關前沒有橫幅，棋子可以點', () => {
     expect(wrapper.find('.banner').exists()).toBe(false)

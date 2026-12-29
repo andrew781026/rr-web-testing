@@ -34,30 +34,74 @@ async function expectSentryIds(page: Page) {
   expect(missing, 'interactive elements without data-sentry-id').toEqual([])
 }
 
-test('只用鍵盤：Tab／Shift+Tab 走到棋子與空格，Enter 選取、Space 在空格移動，方向鍵也能移動', about('正面：不使用滑鼠，以 Tab 走到兵（soldier3）按 Enter 選取（aria-pressed=true），再 Shift+Tab 到它右邊的空格按 Space 移動一格；接著按 → 再移動；步數與 game.select／game.move breadcrumbs 都正確送到 mock-sentry。'), async ({ page, request }) => {
+/** The focused element's data-piece (pieces) or data-sentry-id (everything else). */
+const focusedId = (page: Page) =>
+  page.evaluate(() => {
+    const el = document.activeElement as HTMLElement | null
+    return el?.getAttribute('data-piece') ?? el?.getAttribute('data-sentry-id') ?? el?.tagName ?? null
+  })
+
+/** Board reading order (row-major by top-left cell) of the opening position. */
+const OPENING_ORDER = [
+  'zhangfei', 'caocao', 'zhaoyun',
+  'machao', 'guanyu', 'huangzhong',
+  'soldier1', 'soldier2',
+  'soldier3', 'cell-1-4', 'cell-2-4', 'soldier4',
+]
+
+test('Tab 順序依盤面閱讀順序（由上而下、由左而右），Shift+Tab 反向', about('正面：從頁首按 Tab，焦點依序走過盤面上的棋子與空格，順序與畫面位置一致（左上角先列後欄：張飛、曹操、趙雲、馬超、關羽、黃忠、兵、兵、兵、空格、空格、兵），之後才到方向按鈕與工具列；從最後一個兵按 Shift+Tab 依相反順序走回張飛。'), async ({ page }) => {
+  const forward: (string | null)[] = []
+  for (let i = 0; i < OPENING_ORDER.length; i++) {
+    await page.keyboard.press('Tab')
+    forward.push(await focusedId(page))
+  }
+  expect(forward).toEqual(OPENING_ORDER)
+  await snap(page, 'Tab 走到盤面最後一格')
+  // after the board come the controls (the arrow buttons are disabled until a piece is selected)
+  await page.keyboard.press('Tab')
+  expect(await focusedId(page)).toBe('reset')
+
+  await page.keyboard.press('Shift+Tab')
+  const backward: (string | null)[] = [await focusedId(page)]
+  for (let i = 1; i < OPENING_ORDER.length; i++) {
+    await page.keyboard.press('Shift+Tab')
+    backward.push(await focusedId(page))
+  }
+  expect(backward).toEqual([...OPENING_ORDER].reverse())
+})
+
+test('只用鍵盤：Tab 走到棋子與空格，Enter 選取、Space 在空格移動後焦點留在移動的棋子上，方向鍵也能移動', about('正面：不使用滑鼠，以 Tab 走到兵（soldier3）按 Enter 選取（aria-pressed=true），再按 Tab 到它右邊的空格（Tab 順序與盤面一致）按 Space 移動一格；空格消失後焦點移到移動的兵、仍是選取狀態；接著按 → 再移動、焦點仍在兵上，再 Tab 到下一格；步數與 game.select／game.move breadcrumbs 都正確送到 mock-sentry。'), async ({ page, request }) => {
   // Tab until the soldier at the bottom-left has focus
-  for (let i = 0; i < 30 && !(await piece(page, 'soldier3').evaluate((el) => el === document.activeElement)); i++) {
+  for (let i = 0; i < 30 && (await focusedId(page)) !== 'soldier3'; i++) {
     await page.keyboard.press('Tab')
   }
   await expect(piece(page, 'soldier3')).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(piece(page, 'soldier3')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('[aria-pressed="true"]')).toHaveCount(1)
+  await snap(page, '選取且聚焦的兵')
 
-  // the empty cells are reachable with the keyboard too (they come before the pieces in the DOM, so Shift+Tab)
+  // the empty cell to its right is the next Tab stop, as on screen
   const cell = page.getByRole('button', { name: '空格（第 2 欄、第 5 列）' })
-  for (let i = 0; i < 30 && !(await cell.evaluate((el) => el === document.activeElement)); i++) {
-    await page.keyboard.press('Shift+Tab')
-  }
+  await page.keyboard.press('Tab')
   await expect(cell).toBeFocused()
   await snap(page, 'Tab 聚焦到空格')
   await page.keyboard.press('Space')
   await expect(piece(page, 'soldier3')).toHaveCSS('grid-column-start', '2')
   await expect(steps(page)).toContainText('步數：1')
+  // the cell button is gone; focus moved to the piece that moved and it stays selected
+  await expect(cell).toHaveCount(0)
+  await expect(piece(page, 'soldier3')).toBeFocused()
+  await expect(piece(page, 'soldier3')).toHaveAttribute('aria-pressed', 'true')
+  await snap(page, '空格移動後焦點在兵上')
 
   await page.keyboard.press('ArrowRight')
   await expect(piece(page, 'soldier3')).toHaveCSS('grid-column-start', '3')
   await expect(steps(page)).toContainText('步數：2')
+  await expect(piece(page, 'soldier3')).toBeFocused()
+  // Tab continues from the piece's new position: the next stop is soldier4 to its right
+  await page.keyboard.press('Tab')
+  await expect(piece(page, 'soldier4')).toBeFocused()
 
   await page.getByRole('button', { name: '回報目前狀態' }).click()
   const event = await waitForEvent(request, '華容道目前狀態回報')
@@ -193,3 +237,77 @@ test('手機寬度下按鈕至少 44px、盤面不超出畫面，深色模式的
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
   await snap(page, '手機深色模式過關')
 })
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`鍵盤焦點與選取外框有區別（${scheme === 'light' ? '淺色' : '深色'}模式）`, about(`在${scheme === 'light' ? '淺色' : '深色'}模式下：選取的棋子維持 3px 藍色實線外框（未改變）；用 Tab 聚焦時，棋子與空格內側另外出現虛線框（::after），選取且聚焦的棋子兩者同時顯示；虛線框顏色與它所在的背景（淺色棋子、紅色曹操、深色盤面上的空格）對比都 ≥ 3:1；滑鼠點選的棋子不顯示焦點虛線框。`), async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.reload()
+    const accent = scheme === 'light' ? 'rgb(47, 111, 223)' : 'rgb(110, 160, 255)'
+
+    const ring = (locator: ReturnType<typeof piece>) =>
+      locator.evaluate((el) => {
+        const after = getComputedStyle(el, '::after')
+        const own = getComputedStyle(el)
+        return {
+          content: after.content,
+          borderStyle: after.borderTopStyle,
+          borderWidth: after.borderTopWidth,
+          borderColor: after.borderTopColor,
+          bg: own.backgroundColor,
+          boardBg: getComputedStyle(el.parentElement!).backgroundColor,
+          outlineStyle: own.outlineStyle,
+          outlineColor: own.outlineColor,
+          outlineWidth: own.outlineWidth,
+          outlineOffset: own.outlineOffset,
+        }
+      })
+    const contrast = (a: string, b: string) => page.evaluate(([x, y]) => {
+      const rgb = (s: string) => s.match(/\d+(\.\d+)?/g)!.slice(0, 3).map(Number)
+      const lum = (c: number[]) => {
+        const [r, g, bl] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 })
+        return 0.2126 * r + 0.7152 * g + 0.0722 * bl
+      }
+      const [hi, lo] = [lum(rgb(x)), lum(rgb(y))].sort((m, n) => n - m)
+      return (hi + 0.05) / (lo + 0.05)
+    }, [a, b] as const)
+
+    // mouse selection: blue solid outline only, no focus ring
+    await piece(page, 'soldier3').click()
+    const clicked = await ring(piece(page, 'soldier3'))
+    expect([clicked.outlineStyle, clicked.outlineColor, clicked.outlineWidth, clicked.outlineOffset]).toEqual(['solid', accent, '3px', '1px'])
+    expect(clicked.content).toBe('none')
+
+    // keyboard focus on the selected piece: both the selected outline and the dashed focus ring
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Shift+Tab')
+    await expect(piece(page, 'soldier3')).toBeFocused()
+    const both = await ring(piece(page, 'soldier3'))
+    expect([both.outlineStyle, both.outlineColor, both.outlineWidth, both.outlineOffset]).toEqual(['solid', accent, '3px', '1px'])
+    expect(both.borderStyle).toBe('dashed')
+    expect(both.borderWidth).toBe('3px')
+    expect(both.borderColor).not.toBe(accent)
+    expect(await contrast(both.borderColor, both.bg)).toBeGreaterThanOrEqual(3)
+    await snap(page, `${scheme} 選取且聚焦的兵`)
+
+    // the boss piece (red background)
+    for (let i = 0; i < 20 && !(await piece(page, 'caocao').evaluate((el) => el === document.activeElement)); i++) {
+      await page.keyboard.press('Shift+Tab')
+    }
+    await expect(piece(page, 'caocao')).toBeFocused()
+    const boss = await ring(piece(page, 'caocao'))
+    expect(boss.borderStyle).toBe('dashed')
+    expect(boss.outlineStyle).toBe('none')
+    expect(await contrast(boss.borderColor, boss.bg)).toBeGreaterThanOrEqual(3)
+
+    // an empty cell (on the dark board)
+    const cell = page.locator('[data-sentry-id="cell-1-4"]')
+    for (let i = 0; i < 20 && !(await cell.evaluate((el) => el === document.activeElement)); i++) {
+      await page.keyboard.press('Tab')
+    }
+    await expect(cell).toBeFocused()
+    const empty = await ring(cell)
+    expect(empty.borderStyle).toBe('dashed')
+    expect(await contrast(empty.borderColor, empty.boardBg)).toBeGreaterThanOrEqual(3)
+    await snap(page, `${scheme} 聚焦空格`)
+  })
+}
