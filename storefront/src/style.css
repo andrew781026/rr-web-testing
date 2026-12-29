@@ -31,6 +31,12 @@ a { color: var(--accent); }
 input { min-height: var(--tap); padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: inherit; font: inherit; }
 input:focus-visible, button:focus-visible, .button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .qty { width: 5em; }
+/* 欄位錯誤：紅色 2px 框（1px border + 1px inset shadow，高度不變），focus 仍顯示主色外框；提示文字附圖示，不只靠顏色 */
+input[aria-invalid="true"] { border-color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
+.qty-field { margin: 12px 0; }
+.qty-field .row { margin: 0; }
+.field-error { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; font-size: 14px; color: var(--danger); }
+.field-error svg { flex: none; }
 button, .button { min-height: var(--tap); padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border); background: #fff; color: inherit; cursor: pointer; font: inherit; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 .primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 /* 測試用的危險按鈕用外框樣式，和實心的主要按鈕區分（與 mock-sentry 的規則一致） */

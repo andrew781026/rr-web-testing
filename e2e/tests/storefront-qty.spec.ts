@@ -63,12 +63,13 @@ test('詳情頁填正整數加入購物車：徽章、提示、breadcrumb 與日
   await snap(page, '付款失敗事件數量正確')
 })
 
-test('詳情頁填 0、負數、空白、小數時不改購物車，不送 cart.add breadcrumb 或日誌', about('反面：LED 檯燈詳情頁依序填 0、-2、空白、1.5，每次輸入框都標成 aria-invalid，按「加入購物車」後徽章維持 0、沒有提示；再填 1 加入才成功。mock-sentry 只收到一筆 cart.add 日誌（qty 1），付款失敗事件的 breadcrumbs 也只有一筆 cart.add，沒有 0、負數或小數的紀錄。'), async ({ page, request }) => {
+test('詳情頁填 0、負數、空白、小數時不改購物車，不送 cart.add breadcrumb 或日誌', about('反面：LED 檯燈詳情頁依序填 0、-2、空白、1.5，每次按「加入購物車」後輸入框都標成 aria-invalid、徽章維持 0、沒有「已加入購物車」提示；再填 1 加入才成功。mock-sentry 只收到一筆 cart.add 日誌（qty 1），付款失敗事件的 breadcrumbs 也只有一筆 cart.add，沒有 0、負數或小數的紀錄。'), async ({ page, request }) => {
   await openDetail(page, 'lamp')
   for (const value of ['0', '-2', '', '1.5']) {
     await detailQty(page).fill(value)
-    await expect(detailQty(page), `value "${value}"`).toHaveAttribute('aria-invalid', 'true')
     await page.getByRole('button', { name: '加入購物車' }).click()
+    // aria-invalid is set together with the visible hint (after 加入購物車 or leaving the field)
+    await expect(detailQty(page), `value "${value}"`).toHaveAttribute('aria-invalid', 'true')
     // short timeout: the toast hides itself after 3s, so a long wait would pass even if it showed
     await expect(toastItem(page)).toHaveCount(0, { timeout: 500 })
     await expect(badge(page)).toHaveText('0')
