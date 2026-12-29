@@ -9,4 +9,5 @@
 | `03-blocked.png` | 無法移動 |
 | `04-reported.png` | 已回報狀態 |
 | `05-solved.png` | 過關 |
+| `06-solved-dark.png` | 過關（深色模式） |
 | `10-components.png` | 華容道元件 |

@@ -13,25 +13,42 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="width: 1000px; height: 760px; box-sizing: border-box; padding: 48px; background: #f8fafc; color: #1f2937; font-family: system-ui, -apple-system, 'Noto Sans TC', sans-serif; display: flex; flex-direction: column; gap: 28px">
+<div style="width: 1000px; height: 1220px; box-sizing: border-box; padding: 48px; background: #f8fafc; color: #1f2937; font-family: system-ui, -apple-system, 'Noto Sans TC', sans-serif; font-size: 16px; line-height: 1.5; display: flex; flex-direction: column; gap: 28px">
   <div style="display: flex; flex-direction: column; gap: 8px">
-    <h1 style="margin: 0; font-size: 28px">storefront 元件</h1>
-    <p style="margin: 0; font-size: 15px; color: #4b5563">取自 storefront/src/style.css。沒有深色模式；主色只有 --accent 一個 token，其餘顏色寫在規則裡。</p>
+    <h1 style="margin: 0; font-size: 28px; line-height: 1.25">storefront 元件</h1>
+    <p style="margin: 0; font-size: 15px; color: #4b5563">取自 storefront/src/style.css。按鈕與輸入框至少 44px 高（--tap）、8px 圓角、灰框（--border）；鍵盤聚焦時有主色外框。沒有深色模式。</p>
   </div>
   <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 40px">
     <section style="display: flex; flex-direction: column; gap: 10px">
       <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #4b5563">按鈕（button、.primary、.danger）</span>
       <div style="display: flex; gap: 8px; flex-wrap: wrap">
-        <button type="button" style="padding: 8px 14px; border-radius: 8px; border: 1px solid #0f766e; background: #0f766e; color: #ffffff; cursor: pointer; font: inherit; font-weight: 600; text-decoration: none; display: inline-block">加入購物車</button>
-        <button type="button" style="padding: 8px 14px; border-radius: 8px; border: 1px solid #d1d5db; background: #ffffff; color: #1f2937; cursor: pointer; font: inherit; text-decoration: none; display: inline-block">移除</button>
-        <button type="button" style="padding: 8px 14px; border-radius: 8px; border: 1px solid #b91c1c; background: #b91c1c; color: #ffffff; cursor: pointer; font: inherit; font-weight: 600">模擬付款失敗</button>
+        <button type="button" style="min-height: 44px; padding: 8px 16px; border-radius: 8px; border: 1px solid #0f766e; background: #0f766e; color: #ffffff; cursor: pointer; font: inherit; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box">加入購物車</button>
+        <button type="button" style="min-height: 44px; padding: 8px 16px; border-radius: 8px; border: 1px solid #d1d5db; background: #ffffff; color: #1f2937; cursor: pointer; font: inherit; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box">移除</button>
+        <button type="button" style="min-height: 44px; padding: 8px 16px; border-radius: 8px; border: 1px solid #b91c1c; background: #ffffff; color: #b91c1c; cursor: pointer; font: inherit; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box">模擬付款失敗</button>
       </div>
+      <span style="font-size: 13px; color: #4b5563">.danger 是外框樣式，滑過時底色 #fef2f2，和實心的主要按鈕區分。</span>
+    </section>
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #4b5563">鍵盤聚焦（:focus-visible）</span>
+      <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center">
+        <button type="button" style="min-height: 44px; padding: 8px 16px; border-radius: 8px; border: 1px solid #0f766e; background: #0f766e; color: #ffffff; cursor: pointer; font: inherit; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; outline: 2px solid #0f766e; outline-offset: 2px">加入購物車</button>
+        <input type="text" aria-label="姓名（聚焦）" value="王小明" style="min-height: 44px; padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; background: #ffffff; color: inherit; box-sizing: border-box; width: 180px; outline: 2px solid #0f766e; outline-offset: 2px">
+      </div>
+      <span style="font-size: 13px; color: #4b5563">outline 2px 主色、offset 2px，按鈕、連結按鈕與輸入框共用。</span>
     </section>
     <section style="display: flex; flex-direction: column; gap: 10px">
       <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #4b5563">購物車徽章（.badge）與連結</span>
       <div style="display: flex; gap: 16px; align-items: center">
         <a href="SfCart.dc.html" style="text-decoration: none; color: #0f766e; display: inline-flex; align-items: center; gap: 4px">購物車 <span style="display: inline-block; min-width: 1.5em; padding: 0 6px; border-radius: 999px; background: #0f766e; color: #ffffff; text-align: center; font-size: 0.85rem; box-sizing: border-box">3</span></a>
         <a href="SfProducts.dc.html" style="color: #0f766e">← 回商品列表</a>
+      </div>
+    </section>
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #4b5563">表單（input、.qty、.checkout label）</span>
+      <label style="display: flex; flex-direction: column; gap: 4px; max-width: 300px">姓名 <input type="text" style="min-height: 44px; padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; background: #ffffff; color: inherit; box-sizing: border-box"></label>
+      <div style="display: flex; gap: 8px; align-items: center">
+        <input type="number" value="2" aria-label="陶瓷馬克杯 的數量" style="width: 5em; min-height: 44px; padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; background: #ffffff; color: inherit; box-sizing: border-box">
+        <span style="font-size: 13px; color: #4b5563">數量（寬 5em），名稱為「&lt;商品&gt; 的數量」</span>
       </div>
     </section>
     <section style="display: flex; flex-direction: column; gap: 10px">
@@ -42,27 +59,41 @@ body{margin:0}
           <span style="font-weight: 600">桌上型多肉</span>
           <span style="color: #0f766e; font-weight: 600">NT$ 320</span>
         </a>
-        <button type="button" style="padding: 8px 14px; border-radius: 8px; border: 1px solid #0f766e; background: #0f766e; color: #ffffff; cursor: pointer; font: inherit; font-weight: 600; text-decoration: none; display: inline-block">加入購物車</button>
+        <button type="button" style="min-height: 44px; padding: 8px 16px; border-radius: 8px; border: 1px solid #0f766e; background: #0f766e; color: #ffffff; cursor: pointer; font: inherit; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box">加入購物車</button>
+      </div>
+    </section>
+    <section style="display: flex; flex-direction: column; gap: 10px; min-width: 0">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #4b5563">購物車表頭（.cart th）</span>
+      <div style="overflow-x: auto">
+        <table style="width: 100%; border-collapse: collapse; background: #ffffff">
+          <thead><tr><th scope="col" style="padding: 10px; border-bottom: 1px solid #e5e7eb; text-align: left; font-size: 0.85rem; font-weight: 600; color: #6b7280">商品</th><th scope="col" style="padding: 10px; border-bottom: 1px solid #e5e7eb; text-align: left; font-size: 0.85rem; font-weight: 600; color: #6b7280">數量</th><th scope="col" style="padding: 10px; border-bottom: 1px solid #e5e7eb; text-align: left; font-size: 0.85rem; font-weight: 600; color: #6b7280; text-align: right">小計</th></tr></thead>
+          <tbody><tr><td style="padding: 10px; border-bottom: 1px solid #e5e7eb">☕ 陶瓷馬克杯</td><td style="padding: 10px; border-bottom: 1px solid #e5e7eb">2</td><td style="padding: 10px; border-bottom: 1px solid #e5e7eb; text-align: right; color: #0f766e; font-weight: 600">NT$ 760</td></tr></tbody>
+        </table>
+      </div>
+      <span style="font-size: 13px; color: #4b5563">最後一欄「操作」只給報讀軟體（.visually-hidden）。</span>
+    </section>
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #4b5563">付款失敗提示（.alert，role="alert"）</span>
+      <div role="alert" style="display: flex; flex-direction: column; gap: 4px; max-width: 400px; box-sizing: border-box; padding: 12px 14px; border: 1px solid #f3c2c2; border-radius: 8px; background: #fef2f2; color: #b91c1c">
+        <strong>付款失敗</strong>
+        <span style="color: #7f1d1d; font-size: 14px">金流回應 402，請稍後再試或改用其他付款方式。購物車內容已保留。</span>
       </div>
     </section>
     <section style="display: flex; flex-direction: column; gap: 10px">
-      <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #4b5563">表單（.qty、.checkout input）</span>
-      <label style="display: flex; flex-direction: column; gap: 4px; max-width: 300px">姓名 <input type="text" style="padding: 8px; border: 1px solid #767676; border-radius: 2px; font: inherit; background: #ffffff"></label>
-      <div style="display: flex; gap: 8px; align-items: center">
-        <input type="number" value="1" aria-label="數量" style="width: 4em; padding: 6px; border: 1px solid #767676; border-radius: 2px; font: inherit; background: #ffffff; box-sizing: border-box">
-        <span style="font-size: 13px; color: #4b5563">數量輸入（寬 4em）</span>
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #4b5563">加入購物車提示（.toast，role="status"）</span>
+      <div role="status" style="align-self: flex-start">
+        <p style="margin: 0; padding: 12px 18px; border-radius: 8px; background: #1f2937; color: #ffffff; box-shadow: 0 4px 16px rgba(0,0,0,0.2)">已加入購物車：陶瓷馬克杯 ×1</p>
       </div>
+      <span style="font-size: 13px; color: #4b5563">固定在頁面底部置中，3 秒後消失；新的提示會取代舊的。</span>
     </section>
   </div>
   <section aria-label="色票" style="display: flex; flex-direction: column; gap: 10px">
     <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #4b5563">色票</span>
-    <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px">
-      <div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 48px; border-radius: 8px; background: #0f766e; border: 1px solid rgba(0,0,0,0.12)"></div><span style="font-size: 13px; font-weight: 700">主色</span><span style="font-size: 12px; font-family: ui-monospace, monospace; color: #4b5563">--accent #0f766e</span></div><div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 48px; border-radius: 8px; background: #1f2937; border: 1px solid rgba(0,0,0,0.12)"></div><span style="font-size: 13px; font-weight: 700">文字</span><span style="font-size: 12px; font-family: ui-monospace, monospace; color: #4b5563">color #1f2937</span></div><div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 48px; border-radius: 8px; background: #f8fafc; border: 1px solid rgba(0,0,0,0.12)"></div><span style="font-size: 13px; font-weight: 700">背景</span><span style="font-size: 12px; font-family: ui-monospace, monospace; color: #4b5563">background #f8fafc</span></div><div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 48px; border-radius: 8px; background: #e5e7eb; border: 1px solid rgba(0,0,0,0.12)"></div><span style="font-size: 13px; font-weight: 700">框線</span><span style="font-size: 12px; font-family: ui-monospace, monospace; color: #4b5563">border #e5e7eb</span></div><div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 48px; border-radius: 8px; background: #b91c1c; border: 1px solid rgba(0,0,0,0.12)"></div><span style="font-size: 13px; font-weight: 700">危險</span><span style="font-size: 12px; font-family: ui-monospace, monospace; color: #4b5563">.danger #b91c1c</span></div>
-    </div>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px"><div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><div style="height: 40px; border-radius: 8px; background: #0f766e; border: 1px solid rgba(0,0,0,0.12)"></div><span style="font-size: 13px; font-weight: 700">主色</span><span style="font-size: 12px; font-family: ui-monospace, monospace; color: #4b5563">--accent #0f766e</span></div><div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><div style="height: 40px; border-radius: 8px; background: #b91c1c; border: 1px solid rgba(0,0,0,0.12)"></div><span style="font-size: 13px; font-weight: 700">危險</span><span style="font-size: 12px; font-family: ui-monospace, monospace; color: #4b5563">--danger #b91c1c</span></div><div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><div style="height: 40px; border-radius: 8px; background: #d1d5db; border: 1px solid rgba(0,0,0,0.12)"></div><span style="font-size: 13px; font-weight: 700">框線（按鈕、輸入框）</span><span style="font-size: 12px; font-family: ui-monospace, monospace; color: #4b5563">--border #d1d5db</span></div><div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><div style="height: 40px; border-radius: 8px; background: #e5e7eb; border: 1px solid rgba(0,0,0,0.12)"></div><span style="font-size: 13px; font-weight: 700">分隔線</span><span style="font-size: 12px; font-family: ui-monospace, monospace; color: #4b5563">--line #e5e7eb</span></div><div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><div style="height: 40px; border-radius: 8px; background: #1f2937; border: 1px solid rgba(0,0,0,0.12)"></div><span style="font-size: 13px; font-weight: 700">文字</span><span style="font-size: 12px; font-family: ui-monospace, monospace; color: #4b5563">color #1f2937</span></div><div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><div style="height: 40px; border-radius: 8px; background: #f8fafc; border: 1px solid rgba(0,0,0,0.12)"></div><span style="font-size: 13px; font-weight: 700">背景</span><span style="font-size: 12px; font-family: ui-monospace, monospace; color: #4b5563">background #f8fafc</span></div><div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><div style="height: 40px; border-radius: 8px; background: #fef2f2; border: 1px solid rgba(0,0,0,0.12)"></div><span style="font-size: 13px; font-weight: 700">錯誤提示底</span><span style="font-size: 12px; font-family: ui-monospace, monospace; color: #4b5563">.alert #fef2f2</span></div><div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><div style="height: 40px; border-radius: 8px; background: #1f2937; border: 1px solid rgba(0,0,0,0.12)"></div><span style="font-size: 13px; font-weight: 700">提示框底</span><span style="font-size: 12px; font-family: ui-monospace, monospace; color: #4b5563">.toast #1f2937</span></div></div>
   </section>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1000,"height":760}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1000,"height":1220}}'>
 class Component extends DCLogic {
   renderVals() {
     return {};

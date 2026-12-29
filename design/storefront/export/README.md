@@ -5,11 +5,10 @@
 | 檔名 | 畫板 |
 | --- | --- |
 | `01-products.png` | 商品列表 |
-| `02-product.png` | 商品詳情 |
+| `02-product.png` | 商品詳情（已加入購物車提示） |
 | `03-cart-empty.png` | 空購物車 |
 | `04-cart.png` | 購物車 |
 | `05-checkout.png` | 結帳 |
-| `06-payment-failed.png` | 模擬付款失敗（現況） |
+| `06-payment-failed.png` | 模擬付款失敗 |
 | `07-order-placed.png` | 送出成功 |
 | `10-components.png` | storefront 元件 |
-| `20-payment-failed-proposal.png` | 付款失敗提示（建議） |

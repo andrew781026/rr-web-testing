@@ -13,10 +13,10 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="min-height: 800px; background: #f8fafc; color: #1f2937; font-family: system-ui, -apple-system, 'Noto Sans TC', sans-serif; font-size: 16px; line-height: 1.5">
+<div style="position: relative; min-height: 800px; background: #f8fafc; color: #1f2937; font-family: system-ui, -apple-system, 'Noto Sans TC', sans-serif; font-size: 16px; line-height: 1.5">
   <header style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 12px 24px; background: #ffffff; border-bottom: 1px solid #e5e7eb">
     <a href="SfProducts.dc.html" style="font-weight: 700; font-size: 1.2rem; text-decoration: none; color: #0f766e">🛍️ Storefront</a>
-    <a href="SfCart.dc.html" style="text-decoration: none; color: #0f766e; display: inline-flex; align-items: center; gap: 4px">購物車 <span style="display: inline-block; min-width: 1.5em; padding: 0 6px; border-radius: 999px; background: #0f766e; color: #ffffff; text-align: center; font-size: 0.85rem; box-sizing: border-box">0</span></a>
+    <a href="SfCart.dc.html" style="text-decoration: none; color: #0f766e; display: inline-flex; align-items: center; gap: 4px">購物車 <span style="display: inline-block; min-width: 1.5em; padding: 0 6px; border-radius: 999px; background: #0f766e; color: #ffffff; text-align: center; font-size: 0.85rem; box-sizing: border-box">1</span></a>
   </header>
   <main style="max-width: 960px; margin: 0 auto; padding: 24px; box-sizing: border-box">
     <section style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
@@ -26,13 +26,16 @@ body{margin:0}
         <p style="color: #0f766e; font-weight: 600; margin: 1em 0">NT$ 380</p>
         <p style="margin: 1em 0">350ml，可微波，手工上釉。</p>
         <div style="display: flex; gap: 8px; align-items: center; margin: 12px 0">
-          <input type="number" min="1" value="1" aria-label="數量" style="width: 4em; padding: 6px; border: 1px solid #767676; border-radius: 2px; font: inherit; background: #ffffff; box-sizing: border-box">
-          <button type="button" style="padding: 8px 14px; border-radius: 8px; border: 1px solid #0f766e; background: #0f766e; color: #ffffff; cursor: pointer; font: inherit; font-weight: 600; text-decoration: none; display: inline-block">加入購物車</button>
+          <input type="number" min="1" value="1" aria-label="數量" style="width: 5em; min-height: 44px; padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; background: #ffffff; color: inherit; box-sizing: border-box">
+          <button type="button" style="min-height: 44px; padding: 8px 16px; border-radius: 8px; border: 1px solid #0f766e; background: #0f766e; color: #ffffff; cursor: pointer; font: inherit; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box">加入購物車</button>
         </div>
         <a href="SfProducts.dc.html" style="color: #0f766e">← 回商品列表</a>
       </div>
     </section>
   </main>
+  <div role="status" aria-live="polite" style="position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: calc(100% - 32px)">
+    <p style="margin: 0; padding: 12px 18px; border-radius: 8px; background: #1f2937; color: #ffffff; box-shadow: 0 4px 16px rgba(0,0,0,0.2)">已加入購物車：陶瓷馬克杯 ×1</p>
+  </div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
