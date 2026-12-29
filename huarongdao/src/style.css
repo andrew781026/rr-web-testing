@@ -6,15 +6,42 @@
   --piece-border: #8a5a2b;
   --boss: #d9534f;
   --accent: #2f6fdf;
+  --piece-text: #3b3541;
+  --surface: #fff;
+  --win: #15803d;
+  --win-bg: #ecfdf3;
+  --notice: #b45309;
   --cell: 72px;
+  /* 觸控建議的最小點擊尺寸 */
+  --touch: 44px;
+
+  color-scheme: light dark;
 
   font-family: system-ui, 'Segoe UI', 'Microsoft JhengHei', sans-serif;
   color: var(--text);
   background: var(--bg);
 }
 
+/* 深色模式：跟著系統設定 */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #ece6da;
+    --bg: #1c1917;
+    --board: #4a2e1b;
+    --piece: #d8b67a;
+    --piece-border: #a8743f;
+    --boss: #c2413d;
+    --accent: #6ea0ff;
+    --surface: #2a2523;
+    --win: #4ade80;
+    --win-bg: #12301f;
+    --notice: #fbbf24;
+  }
+}
+
 body {
   margin: 0;
+  background: var(--bg);
 }
 
 .game {
@@ -44,12 +71,57 @@ body {
 }
 
 .win {
-  color: #15803d;
+  color: var(--win);
   font-weight: bold;
 }
 
 .notice {
-  color: #b45309;
+  color: var(--notice);
+}
+
+.banner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: min(100%, 320px);
+  box-sizing: border-box;
+  padding: 14px 16px;
+  text-align: center;
+  color: var(--text);
+  background: var(--win-bg);
+  border: 2px solid var(--win);
+  border-radius: 10px;
+}
+
+.banner__title {
+  margin: 0;
+  font-size: 20px;
+  color: var(--win);
+  letter-spacing: 0.1em;
+}
+
+.banner__text {
+  margin: 0;
+  font-size: 14px;
+}
+
+.banner__action {
+  font: inherit;
+  font-weight: bold;
+  min-height: var(--touch);
+  padding: 8px 20px;
+  color: #fff;
+  background: var(--win);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+@media (prefers-color-scheme: dark) {
+  .banner__action {
+    color: #0b2415;
+  }
 }
 
 .board {
@@ -63,19 +135,33 @@ body {
 }
 
 .cell {
+  padding: 0;
+  border: none;
+  background: transparent;
   cursor: pointer;
   border-radius: 4px;
 }
 
-.cell:hover {
+.cell:hover:not(:disabled),
+.cell:focus-visible {
   background: rgba(255, 255, 255, 0.12);
+}
+
+.cell:focus-visible,
+.piece:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.cell:disabled {
+  cursor: default;
 }
 
 .piece {
   font-family: inherit;
   font-size: 20px;
   font-weight: bold;
-  color: var(--text);
+  color: var(--piece-text);
   background: var(--piece);
   border: 2px solid var(--piece-border);
   border-radius: 6px;
@@ -86,6 +172,15 @@ body {
   background: var(--boss);
   color: #fff;
   font-size: 28px;
+}
+
+.board--solved .piece {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.board--solved .piece--boss {
+  opacity: 1;
 }
 
 .piece--selected {
@@ -114,10 +209,13 @@ body {
 .controls button,
 .tools button {
   font: inherit;
+  min-width: var(--touch);
+  min-height: var(--touch);
   padding: 6px 14px;
+  color: var(--text);
   border: 1px solid var(--piece-border);
   border-radius: 6px;
-  background: #fff;
+  background: var(--surface);
   cursor: pointer;
 }
 
