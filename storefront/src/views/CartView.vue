@@ -3,6 +3,15 @@ import { formatPrice } from '../data/products'
 import { useCartStore } from '../stores/cart'
 
 const cart = useCartStore()
+
+function onQtyChange(id: string, event: Event) {
+  const input = event.target as HTMLInputElement
+  // 空白當成不合法（不是 0），保留原本的數量
+  cart.setQty(id, input.value.trim() === '' ? NaN : Number(input.value))
+  // 不合法的值被忽略時，輸入框換回購物車裡的數量（該列被移除時就不必管）
+  const line = cart.lines.find((l) => l.product.id === id)
+  if (line) input.value = String(line.qty)
+}
 </script>
 
 <template>
@@ -29,7 +38,7 @@ const cart = useCartStore()
               :aria-label="`${l.product.name} 的數量`"
               :value="l.qty"
               data-sentry-id="cart-qty"
-              @change="cart.setQty(l.product.id, Number(($event.target as HTMLInputElement).value))"
+              @change="onQtyChange(l.product.id, $event)"
             />
           </td>
           <td class="price num">{{ formatPrice(l.qty * l.product.price) }}</td>

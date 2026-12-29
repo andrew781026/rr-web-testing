@@ -56,4 +56,34 @@ describe('CartView', () => {
     expect(w.find('tr[data-product="lamp"]').exists()).toBe(false)
     expect(w.find('.total').text()).toBe('合計：NT$ 1,900')
   })
+
+  it('數量清空或填小數時保留原本的數量，輸入框換回原值', async () => {
+    const cart = useCartStore()
+    cart.add('mug', 2)
+    const w = mountCart()
+    const qty = w.find('tr[data-product="mug"] input.qty')
+    for (const bad of ['', '1.5']) {
+      await qty.setValue(bad)
+      await qty.trigger('change')
+      expect((qty.element as HTMLInputElement).value).toBe('2')
+      expect(cart.lines[0].qty).toBe(2)
+    }
+    expect(w.find('.total').text()).toBe('合計：NT$ 760')
+  })
+
+  it('數量改成 0 或負數會移除該列', async () => {
+    const cart = useCartStore()
+    cart.add('mug', 2)
+    cart.add('lamp')
+    const w = mountCart()
+    const mug = w.find('tr[data-product="mug"] input.qty')
+    await mug.setValue('-2')
+    await mug.trigger('change')
+    expect(w.find('tr[data-product="mug"]').exists()).toBe(false)
+    const lamp = w.find('tr[data-product="lamp"] input.qty')
+    await lamp.setValue('0')
+    await lamp.trigger('change')
+    expect(w.find('table').exists()).toBe(false)
+    expect(w.text()).toContain('購物車是空的。')
+  })
 })
