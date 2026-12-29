@@ -21,6 +21,7 @@ const detailQty = (page: Page) => page.getByLabel('數量', { exact: true })
 async function openDetail(page: Page, id: string) {
   await page.goto(STOREFRONT)
   await page.locator(`[data-sentry-id="product-${id}"]`).click()
+  await expect(page).toHaveURL(new RegExp(`/products/${id}$`))
   await expect(detailQty(page)).toBeVisible()
 }
 

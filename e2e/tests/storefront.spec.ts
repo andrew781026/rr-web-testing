@@ -65,6 +65,8 @@ test('加入購物車後出現提示；購物車表格有表頭、數量輸入�
   await expect(toast).toHaveText('', { timeout: 5_000 }) // disappears on its own
 
   await page.locator('[data-sentry-id="product-lamp"]').click()
+  await expect(page).toHaveURL(/\/products\/lamp$/)
+  await expect(page.getByRole('heading', { name: 'LED 檯燈' })).toBeVisible()
   await page.getByLabel('數量', { exact: true }).fill('2')
   await page.getByRole('button', { name: '加入購物車' }).click()
   await expect(toast).toHaveText('已加入購物車：LED 檯燈 ×2')
@@ -149,14 +151,19 @@ test('模擬付款失敗：錯誤連同購物 breadcrumbs 送到 mock-sentry，�
   await expect(rows.filter({ hasText: /checkout\.submit.*模擬付款失敗/ })).toHaveClass(/timeline__row--warning/)
 })
 
-test('購物車操作以 Sentry.logger 送出日誌', about('加入並移除商品後關閉分頁讓日誌送出，確認 mock-sentry 收到「加入購物車」「移出購物車」日誌，屬性含 category、productId 與數量。'), async ({ context, request }) => {
+test('購物車操作以 Sentry.logger 送出日誌', about('加入並移除商品後讓分頁進入隱藏狀態（visibilitychange）觸發 SDK 送出日誌，確認 mock-sentry 收到「加入購物車」「移出購物車」日誌，屬性含 category、productId 與數量。'), async ({ context, request }) => {
   const shop = await context.newPage()
   await shop.goto(STOREFRONT)
   await addToCart(shop, 'socks')
   await shop.getByRole('link', { name: /購物車/ }).click()
   await shop.getByRole('button', { name: '移除' }).click()
-  // logs are batched; hiding the page flushes them
-  await shop.close({ runBeforeUnload: true })
+  await expect(shop.getByText('購物車是空的。')).toBeVisible()
+  // logs are batched; the SDK flushes them when the page becomes hidden. Hide it while it stays open,
+  // so the flush request can finish (closing right away sometimes killed the page before it was sent).
+  await shop.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
 
   const logs = await waitForApi(
     request,
@@ -165,6 +172,7 @@ test('購物車操作以 Sentry.logger 送出日誌', about('加入並移除商�
       all.some((l) => l.message === '加入購物車：socks') && all.some((l) => l.message === '移出購物車：socks') ? all : undefined,
     'storefront logs never reached mock-sentry',
   )
+  await shop.close()
   expect(logs.find((l) => l.message === '加入購物車：socks')!.attributes).toMatchObject({
     category: 'cart.add',
     productId: 'socks',

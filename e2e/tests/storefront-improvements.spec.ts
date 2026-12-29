@@ -172,11 +172,16 @@ test('手機寬度下各頁的按鈕與輸入框都至少 44px，可點擊元素
   await page.goto(STOREFRONT)
   await checkTargets('商品列表')
   await page.locator('[data-sentry-id="product-lamp"]').click()
+  // wait for the detail page: the list page has 8 「加入購物車」 buttons, and checkTargets would measure the wrong page
+  await expect(page).toHaveURL(/\/products\/lamp$/)
+  await expect(page.getByRole('heading', { name: 'LED 檯燈' })).toBeVisible()
   await checkTargets('商品詳情')
   await page.getByRole('button', { name: '加入購物車' }).click()
   await expect(toast(page)).toContainText('LED 檯燈')
   await expectSentryIds(page)
   await page.getByRole('link', { name: /購物車/ }).click()
+  await expect(page).toHaveURL(/\/cart$/)
+  await expect(page.locator('tr[data-product="lamp"]')).toBeVisible()
   await checkTargets('購物車')
   await snap(page, '手機寬度購物車')
   await page.getByRole('link', { name: '前往結帳' }).click()
@@ -215,6 +220,8 @@ test('購物車仍只存在記憶體：不寫入 localStorage／sessionStorage�
 test('詳情頁數量填 0、負數或空白時不加入購物車，也不顯示「已加入購物車」提示', about('反面：商品詳情頁的數量輸入框填 0、-2 或清空後按「加入購物車」，購物車徽章維持 0、不出現誤導的「已加入購物車：… ×0」提示，購物車頁仍是空的。'), async ({ page }) => {
   await page.goto(STOREFRONT)
   await page.locator('[data-sentry-id="product-lamp"]').click()
+  await expect(page).toHaveURL(/\/products\/lamp$/)
+  await expect(page.getByRole('heading', { name: 'LED 檯燈' })).toBeVisible()
   const qty = page.getByLabel('數量', { exact: true })
   for (const value of ['0', '-2', '']) {
     await qty.fill(value)
