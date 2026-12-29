@@ -32,10 +32,10 @@ jobs:
       - run: npm ci
       - run: npm run build
       # Vitest unit / API / component tests, then a smoke test of the production build
-      # (mock-sentry; session-viewer's tests also cover docs/sessions/session-json.mjs)
-      - if: matrix.project == 'mock-sentry' || matrix.project == 'session-viewer'
+      # (mock-sentry; session-viewer's tests also cover docs/sessions/session-json.mjs; huarongdao has App.vue component tests)
+      - if: matrix.project == 'mock-sentry' || matrix.project == 'session-viewer' || matrix.project == 'huarongdao'
         run: npm test
-      - if: matrix.project == 'mock-sentry' || matrix.project == 'session-viewer'
+      - if: matrix.project == 'mock-sentry' || matrix.project == 'session-viewer' || matrix.project == 'huarongdao'
         run: npm run test:smoke
       # session-viewer is deployed under /session-viewer/: rebuild with that base and smoke-test it too
       - if: matrix.project == 'session-viewer'

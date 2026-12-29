@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   COLS, ROWS, DELTAS, canMove, createInitialPieces, directionToCell, isSolved,
   type Direction, type Piece,
@@ -68,13 +68,13 @@ function clickCell(x: number, y: number) {
   if (dir) move(dir)
 }
 
-function reset() {
+function reset(message = '重新開始') {
   pieces.value = createInitialPieces()
   selectedId.value = null
   moves.value = 0
   solved.value = false
   notice.value = ''
-  record({ category: 'game.reset', message: '重新開始' })
+  record({ category: 'game.reset', message })
 }
 
 function reportState() {
@@ -98,25 +98,42 @@ function onKeydown(e: KeyboardEvent) {
 
 onMounted(() => window.addEventListener('keydown', onKeydown))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
+
+/** 過關後棋子會停用，把焦點移到「再玩一次」，鍵盤使用者不會失去焦點。 */
+const playAgainButton = ref<HTMLButtonElement | null>(null)
+watch(solved, async (value) => {
+  if (!value) return
+  await nextTick()
+  playAgainButton.value?.focus()
+})
 </script>
 
 <template>
   <main class="game">
     <h1>華容道</h1>
-    <p class="hint">點選棋子後，用方向鍵、下方按鈕，或點旁邊的空格移動。讓曹操從底部出口離開即過關。</p>
+    <p class="hint">點選棋子後，用方向鍵、下方按鈕，或點旁邊的空格移動。把曹操移到底部的出口即過關。</p>
 
-    <div class="status">
+    <div class="status" role="status" aria-live="polite">
       <span>步數：{{ moves }}</span>
       <span v-if="solved" class="win">過關！</span>
       <span v-else-if="notice" class="notice">{{ notice }}</span>
     </div>
 
-    <div class="board" :style="{ '--cols': COLS, '--rows': ROWS }">
-      <div
+    <section v-if="solved" class="banner" aria-labelledby="banner-title">
+      <h2 id="banner-title" class="banner__title">恭喜破關</h2>
+      <p class="banner__text">共 {{ moves }} 步，曹操已抵達出口。</p>
+      <button ref="playAgainButton" type="button" class="banner__action" data-sentry-id="play-again" @click="reset('再玩一次')">再玩一次</button>
+    </section>
+
+    <div :class="['board', { 'board--solved': solved }]" :style="{ '--cols': COLS, '--rows': ROWS }">
+      <button
         v-for="c in emptyCells"
         :key="`${c.x}-${c.y}`"
+        type="button"
         class="cell"
         :data-sentry-id="`cell-${c.x}-${c.y}`"
+        :aria-label="`空格（第 ${c.x + 1} 欄、第 ${c.y + 1} 列）`"
+        :disabled="solved"
         :style="{ gridColumn: c.x + 1, gridRow: c.y + 1 }"
         @click="clickCell(c.x, c.y)"
       />
@@ -126,6 +143,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         type="button"
         :data-piece="p.id"
         :data-sentry-id="`piece-${p.id}`"
+        :aria-pressed="p.id === selectedId"
+        :disabled="solved"
         :class="['piece', `piece--${p.w}x${p.h}`, { 'piece--selected': p.id === selectedId, 'piece--boss': p.id === 'caocao' }]"
         :style="{ gridColumn: `${p.x + 1} / span ${p.w}`, gridRow: `${p.y + 1} / span ${p.h}` }"
         @click="select(p)"
@@ -143,7 +162,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     </div>
 
     <div class="tools">
-      <button type="button" data-sentry-id="reset" @click="reset">重新開始</button>
+      <button type="button" data-sentry-id="reset" @click="reset()">重新開始</button>
       <button type="button" data-sentry-id="report-state" @click="reportState">回報目前狀態</button>
       <button type="button" class="danger" data-sentry-id="throw-test-error" @click="throwTestError">送出測試錯誤</button>
     </div>

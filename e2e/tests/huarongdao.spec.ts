@@ -56,7 +56,7 @@ test('測試錯誤連同遊戲 breadcrumbs 送到 mock-sentry', about('移動兵
   expect(clicked).toEqual(['piece-soldier3', 'piece-caocao', 'throw-test-error'])
 })
 
-test('解開華容道後送出過關訊息', about('以 BFS 求出最短解實際破關，確認畫面顯示「過關！」與步數，並送出「華容道過關」訊息到 mock-sentry。'), async ({ page, request }) => {
+test('解開華容道後送出過關訊息', about('以 BFS 求出最短解實際破關，確認畫面顯示「過關！」、過關橫幅（步數與「再玩一次」）、棋子停用，並送出「華容道過關」訊息到 mock-sentry；按「再玩一次」回到初始盤面並記錄 game.reset。'), async ({ page, request }) => {
   test.slow()
   const steps = solve()
 
@@ -71,8 +71,69 @@ test('解開華容道後送出過關訊息', about('以 BFS 求出最短解實�
 
   await expect(page.getByText('過關！')).toBeVisible()
   await expect(page.getByText(`步數：${steps.length}`)).toBeVisible()
+  const banner = page.getByRole('region', { name: '恭喜破關' })
+  await expect(banner).toContainText(`共 ${steps.length} 步`)
+  const again = banner.getByRole('button', { name: '再玩一次' })
+  await expect(again).toBeFocused()
+  await expect(again).toHaveAttribute('data-sentry-id', 'play-again')
+  await expect(piece(page, 'caocao')).toBeDisabled()
+  await expect(piece(page, 'soldier1')).toHaveCSS('cursor', 'default')
   await snap(page, '過關畫面')
 
   const event = await waitForEvent(request, `華容道過關（${steps.length} 步）`)
   expect(event.level).toBe('info')
+
+  await again.click()
+  await expect(banner).toBeHidden()
+  await expect(page.getByText('步數：0')).toBeVisible()
+  await expect(piece(page, 'caocao')).toBeEnabled()
+  await expect(piece(page, 'caocao')).toHaveCSS('grid-column-start', '2')
+  await snap(page, '再玩一次後的盤面')
+
+  // 下一筆事件帶出「再玩一次」的 breadcrumb 與點擊的 data-sentry-id
+  await page.getByRole('button', { name: '回報目前狀態' }).click()
+  const report = await waitForEvent(request, '華容道目前狀態回報')
+  const breadcrumbs = await getBreadcrumbs(request, report.id)
+  expect(breadcrumbs.filter((b) => b.category === 'game.reset').map((b) => b.message)).toEqual(['再玩一次'])
+  expect(breadcrumbs.some((b) => b.category === 'ui.click' && b.message?.includes('data-sentry-id="play-again"'))).toBe(true)
+})
+
+test('按鈕符合觸控大小，空格可用鍵盤操作，狀態可被報讀', about('方向鍵與工具按鈕至少 44×44px；提示改為「把曹操移到底部的出口」；選取棋子後 aria-pressed 為 true；用 Tab 聚焦空格並按 Enter 移動棋子；無法移動的提示出現在 aria-live 的狀態列。'), async ({ page }) => {
+  await expect(page.locator('.hint')).toContainText('把曹操移到底部的出口即過關')
+
+  for (const id of ['move-up', 'move-left', 'move-down', 'move-right', 'reset', 'report-state', 'throw-test-error']) {
+    const box = await page.locator(`[data-sentry-id="${id}"]`).boundingBox()
+    expect(box, id).not.toBeNull()
+    expect(box!.height, `${id} 高度`).toBeGreaterThanOrEqual(44)
+    expect(box!.width, `${id} 寬度`).toBeGreaterThanOrEqual(44)
+  }
+
+  await expect(piece(page, 'soldier3')).toHaveAttribute('aria-pressed', 'false')
+  await piece(page, 'soldier3').click()
+  await expect(piece(page, 'soldier3')).toHaveAttribute('aria-pressed', 'true')
+
+  // 空格是 button：Tab 聚焦後按 Enter，兵往右移一格
+  const cell = page.getByRole('button', { name: '空格（第 2 欄、第 5 列）' })
+  await cell.focus()
+  await expect(cell).toBeFocused()
+  await snap(page, '鍵盤聚焦空格')
+  await page.keyboard.press('Enter')
+  await expect(piece(page, 'soldier3')).toHaveCSS('grid-column-start', '2')
+  await expect(page.getByText('步數：1')).toBeVisible()
+
+  await piece(page, 'caocao').click()
+  await page.getByRole('button', { name: '↑' }).click()
+  const status = page.getByRole('status')
+  await expect(status).toHaveAttribute('aria-live', 'polite')
+  await expect(status).toContainText('曹操 無法往該方向移動')
+  await snap(page, '觸控大小與狀態列')
+})
+
+test('系統為深色模式時改用深色配色', about('以 prefers-color-scheme: dark 開啟遊戲，確認頁面背景與按鈕改用深色 token，棋子文字仍是深色（在淺色棋子上可讀）。'), async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(28, 25, 23)')
+  await expect(page.locator('[data-sentry-id="reset"]')).toHaveCSS('background-color', 'rgb(42, 37, 35)')
+  await expect(piece(page, 'soldier1')).toHaveCSS('color', 'rgb(59, 53, 65)')
+  await piece(page, 'guanyu').click()
+  await snap(page, '深色模式')
 })
