@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { spawn, type ChildProcess } from 'node:child_process'
+import { createServer } from 'node:net'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -63,7 +64,8 @@ test('匯出 API 以 JSON 檔下載事件、日誌與全部資料', about('送�
 
 test('資料寫到磁碟，伺服器重啟後仍保留；清除全部也會清掉磁碟上的資料', about('另外啟動一個 mock-sentry 並送入事件，重啟後確認事件仍在；清除全部後再重啟，確認磁碟上的資料也被清掉。（只呼叫 API，沒有畫面）'), async ({ request }) => {
   const dataDir = mkdtempSync(join(tmpdir(), 'mock-sentry-data-'))
-  const port = 3101
+  // a free port picked by the OS (not a fixed one), so parallel runs on one machine don't collide
+  const port = await freePort()
   const api = `http://localhost:${port}/api`
   const server = fileURLToPath(new URL('../../mock-sentry/server/index.js', import.meta.url))
   let proc: ChildProcess | null = null
@@ -80,7 +82,7 @@ test('資料寫到磁碟，伺服器重啟後仍保留；清除全部也會清�
     output = ''
     const child = spawn(process.execPath, [server], {
       env: { ...process.env, PORT: String(port), MOCK_SENTRY_DATA_DIR: dataDir },
-      // stdout too: on EADDRINUSE the server currently exits 0 with nothing on stderr
+      // stdout too, so the error message below shows everything the server printed
       stdio: ['ignore', 'pipe', 'pipe'],
     })
     for (const stream of [child.stdout!, child.stderr!]) {
@@ -139,3 +141,12 @@ test('資料寫到磁碟，伺服器重啟後仍保留；清除全部也會清�
     rmSync(dataDir, { recursive: true, force: true })
   }
 })
+
+/** A TCP port that is free right now (the OS picks it; the probe server is closed before returning). */
+async function freePort(): Promise<number> {
+  const probe = createServer()
+  await new Promise<void>((resolve, reject) => probe.once('error', reject).listen(0, resolve))
+  const { port } = probe.address() as { port: number }
+  await new Promise<void>((resolve) => probe.close(() => resolve()))
+  return port
+}
