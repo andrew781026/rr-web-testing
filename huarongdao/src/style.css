@@ -11,6 +11,9 @@
   --win: #15803d;
   --win-bg: #ecfdf3;
   --notice: #b45309;
+  /* 鍵盤焦點（與選取的藍色實線外框區分）：棋子上用深色、盤面空格上用淺色，兩種模式對比都 ≥ 3:1 */
+  --focus-on-piece: #000;
+  --focus-on-board: #fff;
   --cell: 72px;
   /* 觸控建議的最小點擊尺寸 */
   --touch: 44px;
@@ -36,6 +39,8 @@
     --win: #4ade80;
     --win-bg: #12301f;
     --notice: #fbbf24;
+    --focus-on-piece: #000;
+    --focus-on-board: #fff;
   }
 }
 
@@ -147,10 +152,32 @@ body {
   background: rgba(255, 255, 255, 0.12);
 }
 
-.cell:focus-visible,
-.piece:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 1px;
+/*
+ * 鍵盤焦點：在元素內側畫虛線框（::after），不佔用 outline，
+ * 所以選取中的棋子（.piece--selected 的藍色實線外框）被聚焦時兩者會同時顯示。
+ */
+.cell,
+.piece {
+  position: relative;
+}
+
+/* 拿掉瀏覽器預設的焦點外框；:where() 讓特異性為 0，不會蓋掉 .piece--selected 的外框 */
+:where(.cell:focus-visible, .piece:focus-visible) {
+  outline: none;
+}
+
+.cell:focus-visible::after,
+.piece:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 3px dashed var(--focus-on-piece);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.cell:focus-visible::after {
+  border-color: var(--focus-on-board);
 }
 
 .cell:disabled {

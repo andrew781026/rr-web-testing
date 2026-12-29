@@ -106,6 +106,38 @@ watch(solved, async (value) => {
   await nextTick()
   playAgainButton.value?.focus()
 })
+
+/**
+ * 棋子與空格合成一個清單，依盤面閱讀順序（左上角先列後欄）排列，
+ * 讓 Tab 順序和畫面位置一致；位置仍由 grid-column／grid-row 決定。
+ */
+type BoardItem =
+  | { kind: 'piece'; key: string; x: number; y: number; piece: Piece }
+  | { kind: 'cell'; key: string; x: number; y: number }
+
+const boardItems = computed<BoardItem[]>(() => {
+  const items: BoardItem[] = [
+    ...pieces.value.map((p) => ({ kind: 'piece' as const, key: p.id, x: p.x, y: p.y, piece: p })),
+    ...emptyCells.value.map((c) => ({ kind: 'cell' as const, key: `cell-${c.x}-${c.y}`, x: c.x, y: c.y })),
+  ]
+  return items.sort((a, b) => a.y - b.y || a.x - b.x)
+})
+
+/**
+ * 移動後空格按鈕會被移除、棋子也可能在 DOM 裡換位置，焦點會掉到 body。
+ * 移動前焦點在盤面上（或已經不在任何元素上）時，移動後把焦點交給移動的棋子；
+ * 焦點在方向按鈕上時保持不動。過關由上面的 watch 改把焦點交給「再玩一次」。
+ */
+const board = ref<HTMLElement | null>(null)
+watch(moves, async (value, old) => {
+  if (value <= old || solved.value) return
+  const active = document.activeElement
+  const onBoard = !active || active === document.body || !!board.value?.contains(active)
+  const id = selectedId.value
+  if (!onBoard || !id) return
+  await nextTick()
+  board.value?.querySelector<HTMLElement>(`[data-piece="${id}"]`)?.focus()
+}, { flush: 'pre' })
 </script>
 
 <template>
@@ -125,32 +157,32 @@ watch(solved, async (value) => {
       <button ref="playAgainButton" type="button" class="banner__action" data-sentry-id="play-again" @click="reset('再玩一次')">再玩一次</button>
     </section>
 
-    <div :class="['board', { 'board--solved': solved }]" :style="{ '--cols': COLS, '--rows': ROWS }">
-      <button
-        v-for="c in emptyCells"
-        :key="`${c.x}-${c.y}`"
-        type="button"
-        class="cell"
-        :data-sentry-id="`cell-${c.x}-${c.y}`"
-        :aria-label="`空格（第 ${c.x + 1} 欄、第 ${c.y + 1} 列）`"
-        :disabled="solved"
-        :style="{ gridColumn: c.x + 1, gridRow: c.y + 1 }"
-        @click="clickCell(c.x, c.y)"
-      />
-      <button
-        v-for="p in pieces"
-        :key="p.id"
-        type="button"
-        :data-piece="p.id"
-        :data-sentry-id="`piece-${p.id}`"
-        :aria-pressed="p.id === selectedId"
-        :disabled="solved"
-        :class="['piece', `piece--${p.w}x${p.h}`, { 'piece--selected': p.id === selectedId, 'piece--boss': p.id === 'caocao' }]"
-        :style="{ gridColumn: `${p.x + 1} / span ${p.w}`, gridRow: `${p.y + 1} / span ${p.h}` }"
-        @click="select(p)"
-      >
-        {{ p.name }}
-      </button>
+    <div ref="board" :class="['board', { 'board--solved': solved }]" :style="{ '--cols': COLS, '--rows': ROWS }">
+      <template v-for="item in boardItems" :key="item.key">
+        <button
+          v-if="item.kind === 'piece'"
+          type="button"
+          :data-piece="item.piece.id"
+          :data-sentry-id="`piece-${item.piece.id}`"
+          :aria-pressed="item.piece.id === selectedId"
+          :disabled="solved"
+          :class="['piece', `piece--${item.piece.w}x${item.piece.h}`, { 'piece--selected': item.piece.id === selectedId, 'piece--boss': item.piece.id === 'caocao' }]"
+          :style="{ gridColumn: `${item.piece.x + 1} / span ${item.piece.w}`, gridRow: `${item.piece.y + 1} / span ${item.piece.h}` }"
+          @click="select(item.piece)"
+        >
+          {{ item.piece.name }}
+        </button>
+        <button
+          v-else
+          type="button"
+          class="cell"
+          :data-sentry-id="`cell-${item.x}-${item.y}`"
+          :aria-label="`空格（第 ${item.x + 1} 欄、第 ${item.y + 1} 列）`"
+          :disabled="solved"
+          :style="{ gridColumn: item.x + 1, gridRow: item.y + 1 }"
+          @click="clickCell(item.x, item.y)"
+        />
+      </template>
     </div>
     <div class="exit">出口</div>
 
