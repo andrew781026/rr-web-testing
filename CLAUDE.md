@@ -165,6 +165,7 @@ npm run screens                   # 重新擷取 remotion 影片用的截圖到 
 
 ## 環境注意事項
 - 開發機有 Windows 與 macOS。Windows 上用預設設定透過 HTTPS `git push` 會遇到 SSL 憑證錯誤，請改用 `git -c http.sslBackend=schannel push`。
+- **fetch 不抓截圖分支**：`e2e-screenshots` 是 CI 常重建、force push 的 orphan 分支（單一 commit 約 600 MiB），全部 fetch 時每次要下載約 230 MB，會讓 `git fetch` 很慢甚至卡住。每台機器的 clone 請設定一次負向 refspec（需 git ≥ 2.29，macOS 與 Windows PowerShell 指令相同）：`git config --add remote.origin.fetch '^refs/heads/e2e-screenshots'`，並刪掉已抓過的 `git update-ref -d refs/remotes/origin/e2e-screenshots`。`.git/config` 不進版控，但 worktree 共用同一份設定。平常只 fetch 需要的分支（`git fetch origin main` 或 PR 分支）；截圖請在 Actions Summary 或 GitHub 網頁上看，真的需要時再明確 `git fetch origin e2e-screenshots`。macOS 沒有 `timeout` 指令，限時請用 `perl -e 'alarm 120; exec @ARGV' git fetch origin main`。
 
 ## 協作偏好
 
