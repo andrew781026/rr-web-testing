@@ -4,7 +4,7 @@ import { sentryMock } from '../sentry-mock'
 
 vi.mock('../../src/sentry', () => sentryMock)
 
-const { useCartStore } = await import('../../src/stores/cart')
+const { isValidQty, useCartStore } = await import('../../src/stores/cart')
 const { useToastStore } = await import('../../src/stores/toast')
 
 describe('cart store', () => {
@@ -66,5 +66,49 @@ describe('cart store', () => {
     cart.clear()
     expect(cart.count).toBe(0)
     expect(cart.total).toBe(0)
+  })
+
+  it.each([
+    ['0', 0],
+    ['負數', -2],
+    ['NaN', NaN],
+    ['空白（v-model.number 清空時的空字串）', '' as unknown as number],
+    ['小數', 1.5],
+    ['Infinity', Infinity],
+  ])('add() 遇到不合法的數量（%s）時購物車不變、不記 breadcrumb、不顯示提示', (_label, qty) => {
+    const cart = useCartStore()
+    const toast = useToastStore()
+    cart.add('lamp', qty)
+    expect(cart.lines).toHaveLength(0)
+    expect(cart.count).toBe(0)
+    expect(sentryMock.record).not.toHaveBeenCalled()
+    expect(toast.message).toBeNull()
+  })
+
+  it('add() 遇到不合法的數量時，已在購物車的數量不變', () => {
+    const cart = useCartStore()
+    cart.add('lamp', 2)
+    cart.add('lamp', -2)
+    cart.add('lamp', 0)
+    expect(cart.lines).toEqual([expect.objectContaining({ qty: 2 })])
+    expect(sentryMock.record).toHaveBeenCalledTimes(1)
+  })
+
+  it('setQty() 負數等於移除；NaN、小數、Infinity 不做任何改變', () => {
+    const cart = useCartStore()
+    cart.add('mug', 3)
+    cart.add('lamp', 1)
+    vi.clearAllMocks()
+    for (const bad of [NaN, 1.5, Infinity]) cart.setQty('mug', bad)
+    expect(cart.lines.find((l) => l.product.id === 'mug')?.qty).toBe(3)
+    expect(sentryMock.record).not.toHaveBeenCalled()
+    cart.setQty('lamp', -2)
+    expect(cart.lines.map((l) => l.product.id)).toEqual(['mug'])
+    expect(sentryMock.record).toHaveBeenLastCalledWith(expect.objectContaining({ category: 'cart.remove' }))
+  })
+
+  it('isValidQty() 只接受正整數', () => {
+    expect([1, 2, 99].every(isValidQty)).toBe(true)
+    expect([0, -1, 1.5, NaN, Infinity, '', '2', null, undefined].some(isValidQty)).toBe(false)
   })
 })

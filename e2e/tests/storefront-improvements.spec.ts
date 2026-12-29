@@ -213,9 +213,6 @@ test('購物車仍只存在記憶體：不寫入 localStorage／sessionStorage�
 })
 
 test('詳情頁數量填 0、負數或空白時不加入購物車，也不顯示「已加入購物車」提示', about('反面：商品詳情頁的數量輸入框填 0、-2 或清空後按「加入購物車」，購物車徽章維持 0、不出現誤導的「已加入購物車：… ×0」提示，購物車頁仍是空的。'), async ({ page }) => {
-  // Known bug (pre-existing in cart.add, made visible by the new toast): 0 / negative / empty quantities are
-  // added as-is and the toast says "×0" / "×-2". Reported to pg; remove test.fail() once cart.add rejects them.
-  test.fail()
   await page.goto(STOREFRONT)
   await page.locator('[data-sentry-id="product-lamp"]').click()
   const qty = page.getByLabel('數量', { exact: true })
