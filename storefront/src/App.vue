@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { useCartStore } from './stores/cart'
+import { useToastStore } from './stores/toast'
 
 const cart = useCartStore()
+const toast = useToastStore()
 </script>
 
 <template>
@@ -14,4 +16,8 @@ const cart = useCartStore()
   <main class="container">
     <RouterView />
   </main>
+  <!-- live region 一直存在，報讀軟體才會念出新出現的提示 -->
+  <div class="toast-region" role="status" aria-live="polite">
+    <p v-if="toast.message" class="toast" data-testid="toast">{{ toast.message }}</p>
+  </div>
 </template>

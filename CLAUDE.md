@@ -64,6 +64,8 @@ npm run build        # vue-tsc -b && vite build
 cd storefront
 npm run dev          # http://localhost:5175（5173、5174 已被 mock-sentry、huarongdao 使用）
 npm run build        # vue-tsc -b && vite build
+npm test             # Vitest（happy-dom）：cart／toast store 的單元測試，App、CartView、CheckoutView 的元件測試（src/sentry.ts 以 mock 取代）
+npm run test:smoke   # 需先 build：以 vite preview 啟動 dist/ 檢查首頁、SPA 路由、資源與 config.js（可設 VITE_BASE=/storefront/ 檢查子路徑版）
 ```
 測試時先啟動 mock-sentry 的 `npm run dev`。
 
@@ -142,9 +144,9 @@ npm run screens                   # 重新擷取 remotion 影片用的截圖到 
 - 可點擊元素都有 `data-sentry-id`（如 `piece-caocao`、`move-up`、`throw-test-error`），搭配 `breadcrumbsIntegration({ dom: { serializeAttribute: ['data-sentry-id'] } })`，讓 `ui.click` breadcrumb 帶出語意化 ID；mock-sentry 的 `src/utils/breadcrumbs.ts` 會取出被點擊元素的 ID 顯示為「點擊 move-up」。新增可點擊元素時請一併加上。棋子另有 `data-piece`，供 e2e 定位。
 
 ### storefront
-- 路由（`src/router/index.ts`，history 模式）：`/` 商品列表、`/products/:id`、`/cart`、`/checkout`，頁面在 `src/views/`。商品假資料在 `src/data/products.ts`，購物車是 setup 風格的 Pinia store `src/stores/cart.ts`（`add`、`setQty`、`remove`、`clear`、`total`）。
+- 路由（`src/router/index.ts`，history 模式）：`/` 商品列表、`/products/:id`、`/cart`、`/checkout`，頁面在 `src/views/`。商品假資料在 `src/data/products.ts`，購物車是 setup 風格的 Pinia store `src/stores/cart.ts`（`add`、`setQty`、`remove`、`clear`、`total`）；`add` 會透過 `src/stores/toast.ts` 在頁面底部顯示「已加入購物車：<商品> ×<數量>」（`App.vue` 的 `role="status"` live region，3 秒後消失）。購物車表格有「商品、數量、小計」表頭，數量輸入框以「<商品名稱> 的數量」標示；按鈕與輸入框至少 44px 高（`style.css` 的 `--tap`），測試用的 `.danger` 按鈕是外框樣式。
 - `src/sentry.ts` 與 huarongdao 同樣提供 `initSentry` 與 `record()`（breadcrumb + `Sentry.logger`）；DSN 依序取 `window.__STOREFRONT_CONFIG__.sentryDsn`（`public/config.js`）、`VITE_SENTRY_DSN`、預設 `http://public@localhost:3001/2`，`environment` 為 `storefront-dev`，`browserTracingIntegration({ router })` 會記錄路由切換。
-- 自訂 breadcrumbs：`cart.add`、`cart.update`、`cart.remove`、`checkout.submit`；送出訂單會 `captureMessage`，結帳頁「模擬付款失敗」會丟出錯誤。可點擊元素都有 `data-sentry-id`（如 `add-to-cart`、`checkout-submit`、`simulate-payment-failure`），新增時請一併加上；商品卡片與購物車列另有 `data-product`，供 e2e 定位。`storefront/Dockerfile` 與 huarongdao 相同，以 nginx 提供靜態檔，映像啟動時由 `docker/entrypoint.sh` 依 `SENTRY_DSN` 環境變數改寫 `config.js`。
+- 自訂 breadcrumbs：`cart.add`、`cart.update`、`cart.remove`、`checkout.submit`；送出訂單會 `captureMessage`，結帳頁「模擬付款失敗」先在表單上方顯示 `role="alert"` 的付款失敗提示（購物車保留），再丟出錯誤。可點擊元素都有 `data-sentry-id`（如 `add-to-cart`、`checkout-submit`、`simulate-payment-failure`），新增時請一併加上；商品卡片與購物車列另有 `data-product`，供 e2e 定位。`storefront/Dockerfile` 與 huarongdao 相同，以 nginx 提供靜態檔，映像啟動時由 `docker/entrypoint.sh` 依 `SENTRY_DSN` 環境變數改寫 `config.js`。
 
 ### e2e
 - `playwright.config.ts` 的 `webServer` 啟動 mock-sentry、huarongdao、storefront（`appServers`）與 session-viewer；網址集中在 `urls.ts`。
