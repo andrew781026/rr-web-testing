@@ -17,7 +17,7 @@ const qty = ref(1)
       <p class="price">{{ formatPrice(product.price) }}</p>
       <p>{{ product.description }}</p>
       <div class="row">
-        <input v-model.number="qty" type="number" min="1" class="qty" data-sentry-id="detail-qty" />
+        <input v-model.number="qty" type="number" min="1" class="qty" aria-label="數量" data-sentry-id="detail-qty" />
         <button class="primary" data-sentry-id="add-to-cart" @click="cart.add(product.id, qty)">加入購物車</button>
       </div>
       <RouterLink to="/" data-sentry-id="back-to-products">← 回商品列表</RouterLink>

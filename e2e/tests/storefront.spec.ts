@@ -56,6 +56,41 @@ test('商品詳情頁可指定數量加入購物車', about('從商品卡片進�
   await expect(page.getByText('找不到這個商品。')).toBeVisible()
 })
 
+test('加入購物車後出現提示；購物車表格有表頭、數量輸入框有名稱', about('在商品列表與詳情頁加入商品，確認底部出現「已加入購物車：商品 ×數量」提示（role=status）並自動消失；購物車表格有「商品、數量、小計」表頭，每列數量輸入框以商品名稱標示；按鈕與輸入框高度至少 44px，結帳頁的「模擬付款失敗」是外框樣式。'), async ({ page }) => {
+  await page.goto(STOREFRONT)
+  const toast = page.getByRole('status')
+  await addToCart(page, 'mug')
+  await expect(toast).toHaveText('已加入購物車：陶瓷馬克杯 ×1')
+  await snap(page, '加入購物車提示')
+  await expect(toast).toHaveText('', { timeout: 5_000 }) // disappears on its own
+
+  await page.locator('[data-sentry-id="product-lamp"]').click()
+  await page.getByLabel('數量', { exact: true }).fill('2')
+  await page.getByRole('button', { name: '加入購物車' }).click()
+  await expect(toast).toHaveText('已加入購物車：LED 檯燈 ×2')
+  await expect(badge(page)).toHaveText('3')
+
+  await page.getByRole('link', { name: /購物車/ }).click()
+  await expect(page.locator('table.cart thead th')).toHaveText(['商品', '數量', '小計', '操作'])
+  await expect(page.getByRole('columnheader', { name: '小計' })).toBeVisible()
+  await expect(page.getByRole('spinbutton', { name: '陶瓷馬克杯 的數量' })).toHaveValue('1')
+  await expect(page.getByRole('spinbutton', { name: 'LED 檯燈 的數量' })).toHaveValue('2')
+  // touch targets: inputs and buttons are at least 44px tall
+  for (const target of [page.locator('tr[data-product="mug"] input.qty'), page.locator('tr[data-product="mug"]').getByRole('button', { name: '移除' })]) {
+    expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  }
+  await snap(page, '購物車表頭')
+
+  await page.getByRole('link', { name: '前往結帳' }).click()
+  const danger = page.getByRole('button', { name: '模擬付款失敗' })
+  // outline style: white background, red text, unlike the solid primary button
+  await expect(danger).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+  await expect(danger).toHaveCSS('color', 'rgb(185, 28, 28)')
+  await expect(page.getByRole('button', { name: '送出訂單' })).toHaveCSS('background-color', 'rgb(15, 118, 110)')
+  expect((await page.getByLabel('姓名').boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  await snap(page, '結帳頁按鈕樣式')
+})
+
 test('送出訂單後清空購物車，mock-sentry 收到訂單訊息（專案 2）', about('加入商品、填寫結帳資料送出訂單，確認畫面顯示訂單編號、購物車清空，mock-sentry 收到專案 2 的「訂單成立」訊息與 cart.add、checkout.submit breadcrumbs。'), async ({ page, request }) => {
   await page.goto(STOREFRONT)
   await addToCart(page, 'tee')
@@ -81,13 +116,20 @@ test('送出訂單後清空購物車，mock-sentry 收到訂單訊息（專案 2
   )
 })
 
-test('模擬付款失敗：錯誤連同購物 breadcrumbs 送到 mock-sentry，並在事件頁顯示', about('加入兩件商品後在結帳頁按「模擬付款失敗」，確認 mock-sentry 收到專案 2 的錯誤，breadcrumbs 含購物、換頁、點擊與 warning 等級的 checkout.submit，並在事件頁顯示。'), async ({ page, request }) => {
+test('模擬付款失敗：錯誤連同購物 breadcrumbs 送到 mock-sentry，並在事件頁顯示', about('加入兩件商品後在結帳頁按「模擬付款失敗」，確認表單上方出現付款失敗提示且購物車保留，mock-sentry 收到專案 2 的錯誤，breadcrumbs 含購物、換頁、點擊與 warning 等級的 checkout.submit，並在事件頁顯示。'), async ({ page, request }) => {
   await page.goto(STOREFRONT)
   await addToCart(page, 'mug')
   await addToCart(page, 'lamp')
   await page.getByRole('link', { name: /購物車/ }).click()
   await page.getByRole('link', { name: '前往結帳' }).click()
+  await expect(page.getByRole('alert')).toHaveCount(0)
   await page.getByRole('button', { name: '模擬付款失敗' }).click()
+  // the page now gives feedback above the form and keeps the cart
+  const alert = page.getByRole('alert')
+  await expect(alert).toContainText('付款失敗')
+  await expect(alert).toContainText('購物車內容已保留')
+  await expect(page.locator('form.checkout')).toContainText('共 2 件，合計 NT$ 1,670')
+  await expect(badge(page)).toHaveText('2')
   await snap(page, '按下模擬付款失敗')
 
   const event = await waitForEvent(request, 'Error: 付款失敗：金流回應 402（2 件，NT$ 1,670）')

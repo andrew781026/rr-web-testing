@@ -42,6 +42,14 @@ jobs:
         env:
           VITE_BASE: /session-viewer/
         run: npm run build && npm run test:smoke
+      # storefront: Vitest (cart / toast stores, CartView, CheckoutView, App) and a smoke test of the
+      # production build, at / and at the /storefront/ subpath it is deployed under
+      - if: matrix.project == 'storefront'
+        run: npm test && npm run test:smoke
+      - if: matrix.project == 'storefront'
+        env:
+          VITE_BASE: /storefront/
+        run: npm run build && npm run test:smoke
 
   lint-remotion:
     name: Lint & bundle remotion
