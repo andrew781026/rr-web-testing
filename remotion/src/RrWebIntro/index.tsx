@@ -13,7 +13,7 @@ const SCENES = {
   record: 540,
   replay: 540,
   sentry: 480,
-  weather: 420,
+  summary: 360,
 } as const;
 const ORDER = Object.keys(SCENES) as (keyof typeof SCENES)[];
 export const RR_TOTAL_FRAMES =
@@ -261,44 +261,21 @@ const SentryScene: React.FC = () => (
   </Scene>
 );
 
-const WeatherScene: React.FC = () => (
+const SummaryScene: React.FC = () => (
   <Scene>
-    <Heading>4. 天氣元件與總結</Heading>
+    <Heading>4. 總結</Heading>
     <Row top={40}>
-      <div style={{ flex: 1 }}>
-        <Bullet delay={20}>Weather 元件呼叫 OpenWeather One Call 3.0</Bullet>
-        <Bullet delay={50}>瀏覽器定位取得座標，單位為攝氏</Bullet>
-        <Bullet delay={80}>顯示氣溫、體感、濕度、風速、氣壓與未來幾小時</Bullet>
-        <Bullet delay={110}>需設定 OPENWEATHER_API_KEY（runtimeConfig）</Bullet>
-      </div>
-      <div style={{ flex: 1 }}>
-        <Appear delay={40}>
-          <div
-            style={{
-              background: COLORS.panel,
-              border: `1px solid ${COLORS.border}`,
-              borderRadius: 16,
-              padding: 30,
-              fontSize: 30,
-            }}
-          >
-            <div
-              style={{ fontSize: 72, fontWeight: 700, color: COLORS.heading }}
-            >
-              26°C
-            </div>
-            <div style={{ color: COLORS.muted }}>
-              Feels like 28°C · Humidity 70%
-            </div>
-            <div style={{ color: COLORS.muted }}>
-              Wind 3 m/s · Pressure 1012 hPa
-            </div>
-          </div>
-        </Appear>
-      </div>
+      <Card delay={20} title="錄製" desc="rrweb 記錄操作，匯出成 .txt" />
+      <Card delay={40} title="回放" desc="/replay 讀回 .txt，用 rrweb-player 播放" />
+      <Card
+        delay={60}
+        title="錯誤回報"
+        desc="Sentry 搭配 Session Replay"
+        color={COLORS.error}
+      />
     </Row>
-    <Appear delay={160}>
-      <div style={{ fontSize: 36, color: COLORS.heading, marginTop: 40 }}>
+    <Appear delay={110}>
+      <div style={{ fontSize: 36, color: COLORS.heading, marginTop: 50 }}>
         錄製 → 匯出 → 回放，加上 Sentry 錯誤回報：重現問題不再靠猜
       </div>
     </Appear>
@@ -310,7 +287,7 @@ const COMPONENTS = {
   record: RecordScene,
   replay: ReplayScene,
   sentry: SentryScene,
-  weather: WeatherScene,
+  summary: SummaryScene,
 };
 
 export const RrWebIntro: React.FC = () => (
