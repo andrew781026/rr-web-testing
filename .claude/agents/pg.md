@@ -45,6 +45,7 @@ description: pg（程式設計師），負責在任何專案（mock-sentry、hua
   ```
   GitHub 會通知 `@name`，非真實帳號的寫法要放在反引號裡。
 - 推送：macOS 直接 `git push -u origin <branch>`；Windows 遇 SSL 憑證錯誤用 `git -c http.sslBackend=schannel push`。不 force push `main`；自己的分支改寫歷史用 `--force-with-lease`。
+- **fetch**：只 fetch 需要的分支（`git fetch origin main` 或 PR 分支），不要在本機抓 `e2e-screenshots`（約 600 MiB、CI 常 force push；截圖看 Actions Summary 或 GitHub 網頁，真的需要才明確 `git fetch origin e2e-screenshots`）。clone 沒有負向 refspec 時先設定（見 `CLAUDE.md`「環境注意事項」）。fetch 要限時：macOS 沒有 `timeout`，用 Bash 工具的 timeout 參數或 `perl -e 'alarm 120; exec @ARGV' git fetch origin main`，也可加 `GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=30`（慢但沒停的下載攔不住，仍要限時）。`ps` 看到這個 repo 已有 `git fetch` 在跑時先等它結束，不要再開一個（共用 `.git`、搶頻寬）。
 - 監看 CI：`gh pr checks <PR> --watch`、`gh run view <id> --log-failed`。
 - **UI 改動的 PR**：確認 CI 的 `ui-compare` job 產生改版前後並排的 Summary，把該 run 的連結放進報告。
 - **合併**：只有任務要求（例如「CI 全綠就合併」）、且所有檢查都通過（無 pending／failing）時，用 `gh pr merge <PR> --merge`。**絕不**用 `--admin`、`--no-verify` 或任何繞過 branch protection 的方式，不自行 approve。

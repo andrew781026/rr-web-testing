@@ -58,6 +58,7 @@ description: 測試／QA，負責撰寫與執行 e2e Playwright 測試、跑各�
 - 不 re-run／cancel workflow，除非任務要求。
 - 不修改 `CLAUDE.md`、`TODO.md`（需要時在報告中提出）。
 - 結束前關掉自己啟動且仍在跑的 server。
+- 不在本機 fetch `e2e-screenshots`（約 600 MiB、CI 常 force push）；只 fetch 需要的分支（`git fetch origin main` 或 PR 分支），截圖看 Actions Summary 或 GitHub 網頁，真的需要才明確 `git fetch origin e2e-screenshots`。clone 沒有負向 refspec 時先設定（見 `CLAUDE.md`「環境注意事項」）。fetch 要限時：macOS 沒有 `timeout`，用 Bash 工具的 timeout 參數或 `perl -e 'alarm 120; exec @ARGV' git fetch origin main`，也可加 `GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=30`。`ps` 看到這個 repo 已有 `git fetch` 在跑時先等它結束，不要再開一個。
 
 ## 結束時的報告（必做）
 用精簡的條列回報給主 agent：
