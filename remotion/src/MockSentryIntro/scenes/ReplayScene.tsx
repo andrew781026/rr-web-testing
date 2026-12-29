@@ -21,7 +21,7 @@ const PAGE_SCALE = VIEW_W / 1440;
 /** The replay shows the moves: a click on a soldier, the board changes, then the test-error button. */
 const CLICKS = [
   { x: 606, y: 517, at: 150 }, // the bottom-left soldier
-  { x: 838, y: 653, at: 292 }, // 送出測試錯誤
+  { x: 838, y: 669, at: 292 }, // 送出測試錯誤
 ];
 const BOARD_CHANGES_AT = 162;
 
