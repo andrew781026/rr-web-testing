@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<title>storefront 模擬付款失敗（現況）</title>
+<title>storefront 模擬付款失敗</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -20,13 +20,17 @@ body{margin:0}
   </header>
   <main style="max-width: 960px; margin: 0 auto; padding: 24px; box-sizing: border-box">
     <h1 style="margin: 0.67em 0; font-size: 2em">結帳</h1>
+    <div role="alert" style="display: flex; flex-direction: column; gap: 4px; max-width: 400px; box-sizing: border-box; padding: 12px 14px; border: 1px solid #f3c2c2; border-radius: 8px; background: #fef2f2; color: #b91c1c">
+      <strong>付款失敗</strong>
+      <span style="color: #7f1d1d; font-size: 14px">金流回應 402，請稍後再試或改用其他付款方式。購物車內容已保留。</span>
+    </div>
     <form style="display: flex; flex-direction: column; gap: 12px; max-width: 400px">
       <p style="margin: 1em 0 0">共 3 件，合計 <strong>NT$ 2,050</strong></p>
-      <label style="display: flex; flex-direction: column; gap: 4px">姓名 <input type="text" style="padding: 8px; border: 1px solid #767676; border-radius: 2px; font: inherit; background: #ffffff"></label>
-      <label style="display: flex; flex-direction: column; gap: 4px">Email <input type="email" style="padding: 8px; border: 1px solid #767676; border-radius: 2px; font: inherit; background: #ffffff"></label>
+      <label style="display: flex; flex-direction: column; gap: 4px">姓名 <input type="text" style="min-height: 44px; padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; background: #ffffff; color: inherit; box-sizing: border-box"></label>
+      <label style="display: flex; flex-direction: column; gap: 4px">Email <input type="email" style="min-height: 44px; padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; background: #ffffff; color: inherit; box-sizing: border-box"></label>
       <div style="display: flex; gap: 8px; align-items: center; margin: 12px 0">
-        <button type="submit" style="padding: 8px 14px; border-radius: 8px; border: 1px solid #0f766e; background: #0f766e; color: #ffffff; cursor: pointer; font: inherit; font-weight: 600; text-decoration: none; display: inline-block">送出訂單</button>
-        <button type="button" style="padding: 8px 14px; border-radius: 8px; border: 1px solid #b91c1c; background: #b91c1c; color: #ffffff; cursor: pointer; font: inherit; font-weight: 600">模擬付款失敗</button>
+        <button type="submit" style="min-height: 44px; padding: 8px 16px; border-radius: 8px; border: 1px solid #0f766e; background: #0f766e; color: #ffffff; cursor: pointer; font: inherit; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box">送出訂單</button>
+        <button type="button" style="min-height: 44px; padding: 8px 16px; border-radius: 8px; border: 1px solid #b91c1c; background: #ffffff; color: #b91c1c; cursor: pointer; font: inherit; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box">模擬付款失敗</button>
       </div>
     </form>
   </main>

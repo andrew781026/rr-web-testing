@@ -19,39 +19,41 @@
 | 畫板 | `source/` 檔案 | 實作 |
 | --- | --- | --- |
 | 商品列表 | `SfProducts.dc.html` | `src/views/ProductsView.vue`、`src/data/products.ts` |
-| 商品詳情（陶瓷馬克杯） | `SfProduct.dc.html` | `src/views/ProductView.vue` |
+| 商品詳情（陶瓷馬克杯，已加入購物車，底部提示「已加入購物車：陶瓷馬克杯 ×1」） | `SfProduct.dc.html` | `src/views/ProductView.vue`；提示是 `App.vue` 的 `role="status"` live region 與 `src/stores/toast.ts` |
 | 空購物車 | `SfCartEmpty.dc.html` | `src/views/CartView.vue`（`cart.lines` 為空） |
-| 購物車（馬克杯 ×2、LED 檯燈 ×1） | `SfCart.dc.html` | `src/views/CartView.vue`、`src/stores/cart.ts` |
+| 購物車（馬克杯 ×2、LED 檯燈 ×1，表頭「商品／數量／小計」） | `SfCart.dc.html` | `src/views/CartView.vue`、`src/stores/cart.ts` |
 | 結帳 | `SfCheckout.dc.html` | `src/views/CheckoutView.vue` |
-| 模擬付款失敗（改版前） | `SfPaymentFailed.dc.html` | 改版前按下後畫面不變；現在的畫面見「付款失敗提示」 |
+| 模擬付款失敗（表單上方 `role="alert"` 提示，購物車保留） | `SfPaymentFailed.dc.html` | `CheckoutView.vue` 的 `simulatePaymentFailure()`：先設定 `paymentError` 顯示提示，再丟出錯誤送到 mock-sentry project 2；送出訂單成功時清掉提示 |
 | 送出成功 | `SfOrderPlaced.dc.html` | `CheckoutView.vue` 的 `submit()`（`done` 訂單編號、清空購物車） |
-| storefront 元件（按鈕、徽章、商品卡片、表單、色票） | `SfComponents.dc.html` | `src/style.css` 的 `button`／`.primary`／`.danger`、`.badge`、`.card`、`.qty`、`.checkout`（按鈕與輸入框已改為 44px 高、`.danger` 改外框樣式，畫板尚未更新） |
-| 付款失敗提示（已實作） | `SfPaymentFailedProposal.dc.html` | `CheckoutView.vue` 的 `simulatePaymentFailure()`：先設定 `paymentError` 在表單上方顯示 `role="alert"` 提示（購物車保留），再丟出錯誤送到 mock-sentry project 2；送出訂單成功時清掉提示 |
+| storefront 元件（按鈕與 `.danger` 外框、鍵盤聚焦、徽章、表單、商品卡片、購物車表頭、付款失敗提示、加入購物車提示、色票） | `SfComponents.dc.html` | `src/style.css` 的 `button`／`.primary`／`.danger`、`input`／`.qty`、`:focus-visible`、`.badge`、`.card`、`.cart th`、`.alert`、`.toast` |
+
+原本的「付款失敗提示（建議）」畫板（`SfPaymentFailedProposal`）已實作，內容併入「模擬付款失敗」畫板後移除。
 
 ## 設計稿和實作不同的地方
 
 - **字型**：程式用 `system-ui, -apple-system, 'Noto Sans TC'`；畫布另外載入 Noto Sans TC，各平台的字形可能略有不同。
 - **商品圖**：和程式一樣用 emoji，匯出圖片時依系統的 emoji 字型顯示。
 - **訂單編號**：程式由 `Date.now()` 產生（`ORD-xxxx`），設計稿寫 `ORD-[訂單編號]`。
-- **輸入框與按鈕**：程式已改成 44px 高、8px 圓角、灰框（`--tap`、`--border`），設計稿仍是原生樣式的近似（約 32–40px）；「模擬付款失敗」程式是外框樣式，設計稿仍是實心紅色。數量輸入框都有名稱：購物車是「<商品名稱> 的數量」，詳情頁是「數量」。
-- **購物車表頭**：程式有「商品、數量、小計」表頭（最後一欄的「操作」只給報讀軟體），設計稿沒有。
-- **加入購物車提示**：程式加入後在頁面底部顯示「已加入購物車：<商品> ×<數量>」（`App.vue` 的 `role="status"` live region、`src/stores/toast.ts`，3 秒後消失），設計稿沒有這個狀態。
+- **加入購物車提示**：程式固定在視窗底部（`position: fixed`），3 秒後消失；設計稿畫在畫板底部，只畫出顯示中的狀態。
+- **購物車表頭**：最後一欄「操作」程式用 `.visually-hidden` 只給報讀軟體，設計稿同樣隱藏，畫面上看不到。
+- **頂部列**：程式的 `.topbar` 沒有 `flex-wrap`，設計稿為了窄畫面加了換行，桌面寬度看起來相同。
 - **深色模式**：程式與設計稿都沒有。
 
 ## 改善建議
 
-畫布上「改善建議（未實作）」標題下的畫板與橘色便利貼，和現況分開。實作狀態（2026-12）：
+畫布上分成兩組便利貼（2026-12）：
 
-1. **付款失敗要有回饋**（畫板 `SfPaymentFailedProposal`）：**已實作**。先設定錯誤狀態顯示提示，再照舊 `throw`，由 Sentry 的 Vue errorHandler 送出，e2e 的付款失敗測試仍收到同樣的錯誤事件。
-2. **購物車表頭與數量 label**：**已實作**（見上方「購物車表頭」「輸入框與按鈕」）。
-3. **尺寸不一**：**已實作**，按鈕與輸入框都至少 44px 高，輸入框改成和按鈕一致的圓角框線。
-4. 其他：
-   - 加入購物車後的提示：**已實作**（底部提示，會被報讀）。
-   - 結帳頁的危險按鈕改外框樣式：**已實作**。
-   - 商品圖用 emoji、各平台不一：**未做**。要換成圖片需要另外準備素材與設計，且 e2e 與 remotion 影片都依目前的畫面；需要時請 `designer` 先出稿。
-   - 深色模式：**未做**。畫布沒有 storefront 的深色設計稿，依「設計先出稿再實作」的規則留給 `designer`。
+**已實作**（「已實作（2026-12）」標題下的綠色便利貼，畫板已更新）：
 
-畫布上的便利貼與畫板仍寫著「未實作」，下次更新設計稿時請一併調整（並把 `SfComponents`、`SfCart`、`SfCheckout` 畫成目前的樣子）。
+1. 付款失敗要有回饋：表單上方顯示提示並保留購物車，再照舊 `throw`，由 Sentry 的 Vue errorHandler 送出。
+2. 購物車表頭與數量 label：表頭「商品、數量、小計」；數量輸入框名稱為「<商品名稱> 的數量」，詳情頁為「數量」。
+3. 尺寸一致：按鈕與輸入框都至少 44px 高、8px 圓角、灰框（`--tap`、`--border`），鍵盤聚焦有主色外框。
+4. 加入購物車後的底部提示（會被報讀），以及「模擬付款失敗」改成 `.danger` 外框樣式。
+
+**未實作**（「改善建議（未實作）」標題下的橘色便利貼）：
+
+- 商品圖用 emoji、各平台不一：要換成圖片需要另外準備素材與設計，且 e2e 與 remotion 影片都依目前的畫面；需要時請 `designer` 先出稿。
+- 深色模式：畫布沒有 storefront 的深色設計稿，依「設計先出稿再實作」的規則留給 `designer`。
 
 ## 更新設計稿時
 
