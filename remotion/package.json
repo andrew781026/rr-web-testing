@@ -33,6 +33,7 @@
     "narration": "node scripts/narration.mjs",
     "cues": "node scripts/cues.mjs",
     "render": "remotion render MockSentryIntro out/mock-sentry-intro.mp4",
+    "render:rr-web": "remotion render RrWebIntro out/rr-web-intro.mp4",
     "still": "remotion still MockSentryIntro out/still.png --scale=0.5"
   },
   "allowScripts": {
