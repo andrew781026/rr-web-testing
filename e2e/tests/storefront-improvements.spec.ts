@@ -227,3 +227,66 @@ test('詳情頁數量填 0、負數或空白時不加入購物車，也不顯示
   await page.getByRole('link', { name: /購物車/ }).click()
   await expect(page.getByText('購物車是空的。')).toBeVisible()
 })
+
+test('詳情頁數量錯誤提示：離開輸入框或按加入購物車時顯示，改成正整數立刻消失', about('正面：LED 檯燈詳情頁數量填 0 後離開輸入框，輸入框下方出現「請輸入 1 以上的整數」（附圖示、在 aria-live 區域內），輸入框標成 aria-invalid 並以 aria-describedby 指向提示、框線變紅；改成 2 立刻隱藏提示並可加入。反面：輸入中（還沒離開）不顯示提示；填 -2、空白、1.5 按「加入購物車」不加入、不出現「已加入購物車」提示、按鈕仍可按，焦點移回輸入框；購物車頁的數量欄不受影響。'), async ({ page }) => {
+  await page.goto(STOREFRONT)
+  await page.locator('[data-sentry-id="product-lamp"]').click()
+  const qty = page.getByLabel('數量', { exact: true })
+  const hint = page.locator('#qty-error')
+  const addButton = page.getByRole('button', { name: '加入購物車' })
+  // the live region exists (empty) before any error, so the hint is announced when inserted
+  await expect(page.locator('.qty-field [aria-live="polite"]')).toHaveCount(1)
+  await expect(hint).toHaveCount(0)
+
+  // typing alone doesn't show the hint
+  await qty.fill('0')
+  await expect(hint).toHaveCount(0)
+  await expect(qty).not.toHaveAttribute('aria-invalid', /.*/)
+
+  // leaving the field shows it
+  await qty.blur()
+  await expect(hint).toHaveText('請輸入 1 以上的整數')
+  await expect(hint.locator('svg')).toBeVisible()
+  await expect(page.locator('.qty-field [aria-live="polite"] #qty-error')).toHaveCount(1)
+  await expect(qty).toHaveAttribute('aria-invalid', 'true')
+  await expect(qty).toHaveAttribute('aria-describedby', 'qty-error')
+  await expect(qty).toHaveAccessibleDescription('請輸入 1 以上的整數')
+  const style = await qty.evaluate((el) => {
+    const cs = getComputedStyle(el)
+    return { border: cs.borderTopColor, shadow: cs.boxShadow, height: el.getBoundingClientRect().height }
+  })
+  expect(style.border).toBe('rgb(185, 28, 28)')
+  expect(style.shadow).toContain('rgb(185, 28, 28)')
+  expect(style.height).toBeGreaterThanOrEqual(44)
+  // the hint sits under the input, left-aligned with it
+  const [inputBox, hintBox] = [await qty.boundingBox(), await hint.boundingBox()]
+  expect(Math.abs(hintBox!.x - inputBox!.x)).toBeLessThanOrEqual(1)
+  expect(hintBox!.y).toBeGreaterThanOrEqual(inputBox!.y + inputBox!.height)
+  await snap(page, '數量錯誤提示')
+
+  // clicking with invalid values: not added, focus back to the input, button stays enabled
+  for (const value of ['-2', '', '1.5']) {
+    await qty.fill(value)
+    await addButton.click()
+    await expect(addButton).toBeEnabled()
+    await expect(qty).toBeFocused()
+    await expect(hint).toBeVisible()
+    await expect(toast(page).locator('.toast')).toHaveCount(0, { timeout: 500 })
+    await expect(badge(page)).toHaveText('0')
+  }
+
+  // a positive integer hides the hint right away, while still typing
+  await qty.fill('2')
+  await expect(hint).toHaveCount(0)
+  await expect(qty).not.toHaveAttribute('aria-invalid', /.*/)
+  await expect(qty).not.toHaveAttribute('aria-describedby', /.*/)
+  await addButton.click()
+  await expect(badge(page)).toHaveText('2')
+  await expect(toast(page).locator('.toast')).toHaveText('已加入購物車：LED 檯燈 ×2')
+  await snap(page, '數量改回正整數後加入')
+
+  // cart page quantity is unchanged (no hint there)
+  await page.getByRole('link', { name: /購物車/ }).click()
+  await expect(page.getByRole('spinbutton', { name: 'LED 檯燈 的數量' })).toHaveValue('2')
+  await expect(page.locator('#qty-error')).toHaveCount(0)
+})

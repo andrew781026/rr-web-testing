@@ -83,7 +83,7 @@ try {
   await check('bundle 含加入購物車提示的 live region', async () => {
     assert(js.includes('已加入購物車：') && js.includes('toast-region'), '找不到加入購物車提示')
   })
-  await check('分頁的 chunk 含購物車表頭與付款失敗提示', async () => {
+  await check('分頁的 chunk 含購物車表頭、付款失敗提示與數量錯誤提示', async () => {
     // 路由的分頁是動態 import（`./CartView-<hash>.js`），和 index 放在同一個 assets/
     const chunks = [...js.matchAll(/\.\/([\w-]+\.js)/g)].map((m) => `assets/${m[1]}`)
     assert(chunks.length > 0, '找不到分頁的 chunk')
@@ -91,6 +91,7 @@ try {
     for (const c of new Set(chunks)) all += await (await fetch(`${base}/${c}`)).text()
     assert(all.includes('小計') && all.includes('的數量'), '找不到購物車表頭／數量 label')
     assert(all.includes('購物車內容已保留') && /role[:=]["'`]alert/.test(all), '找不到付款失敗提示')
+    assert(all.includes('請輸入 1 以上的整數') && all.includes('qty-error'), '找不到詳情頁的數量錯誤提示')
   })
   await check(`GET ${prefix}config.js（執行期設定）`, async () => {
     const res = await fetch(`${base}/config.js`)
