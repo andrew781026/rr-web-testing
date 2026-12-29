@@ -160,7 +160,19 @@ npx playwright test tests/huarongdao.spec.ts   # 只跑單一檔案
 npm run report                    # 開啟上次的 HTML 報告
 ```
 
-3001 被其他程式佔用時可改用 `E2E_MOCK_SENTRY_PORT=3201 npm test`。改介面前後可用 `COMPARE_LABEL=before npm run compare`／`COMPARE_LABEL=after npm run compare` 擷取整頁截圖比對；`compare` 與 `npm run screens` 只會啟動 mock-sentry、huarongdao、storefront，不含 session-viewer。
+埠號被其他程式佔用時可用環境變數換埠（預設值即上方埠號一覽）：
+
+| 環境變數 | 服務 | 預設 |
+| --- | --- | --- |
+| `E2E_MOCK_SENTRY_PORT` | mock-sentry 後端（Express） | 3001 |
+| `E2E_MOCK_SENTRY_CLIENT_PORT` | mock-sentry 前端（Vite） | 5173 |
+| `E2E_HUARONGDAO_PORT` | huarongdao | 5174 |
+| `E2E_STOREFRONT_PORT` | storefront | 5175 |
+| `E2E_SESSION_VIEWER_PORT` | session-viewer | 5176 |
+
+例如 `E2E_MOCK_SENTRY_PORT=3201 E2E_MOCK_SENTRY_CLIENT_PORT=5273 E2E_HUARONGDAO_PORT=5274 npm test`。Vite 以 `--strictPort` 啟動、Express 遇到埠被佔用會直接結束，所以埠被佔用時測試會明確失敗，而不是悄悄換埠；指定的埠上已有在跑的 dev server 時則會直接沿用（`reuseExistingServer`，CI 除外）。
+
+改介面前後可用 `COMPARE_LABEL=before npm run compare`／`COMPARE_LABEL=after npm run compare` 擷取整頁截圖比對；`compare` 與 `npm run screens` 只會啟動 mock-sentry、huarongdao、storefront，不含 session-viewer。
 
 ## CI 與部署
 

@@ -113,7 +113,7 @@ npm run test:ui                   # Playwright UI 模式
 npm run report                    # 開啟上次的 HTML 報告
 npm run screens                   # 重新擷取 remotion 影片用的截圖到 ../remotion/public/screens/
 ```
-`npm test` 另外會啟動 session-viewer（5176，`playwright.config.ts` 的 `sessionViewerServer`）；`compare`／`screens` 只啟動 `appServers`（mock-sentry、huarongdao、storefront）。本機已有在跑的 dev server 時會直接沿用（`reuseExistingServer`）。3001 被其他程式佔用時，用 `E2E_MOCK_SENTRY_PORT=3201 npm test` 換埠：webServer 會以 `PORT` 啟動 Express（Vite 的 `/api` 代理跟著改），並以 `VITE_SENTRY_DSN` 讓華容道與 storefront 送到同一個埠（已在跑的華容道、storefront 不會換 DSN，請先關掉）。`COMPARE_LABEL=before|after npm run compare` 以固定資料擷取 mock-sentry 各頁整頁截圖到 `e2e/compare/shots/<label>/`（已被 gitignore），`shots/README.md` 並排比對，改 UI 前後各跑一次。`npm run screens` 使用 `playwright.screens.config.ts`（`testDir: ./capture`、viewport 1440×900），`npm test` 不會執行它。
+`npm test` 另外會啟動 session-viewer（5176，`playwright.config.ts` 的 `sessionViewerServer`）；`compare`／`screens` 只啟動 `appServers`（mock-sentry、huarongdao、storefront）。本機已有在跑的 dev server 時會直接沿用（`reuseExistingServer`）。埠號被其他程式佔用時用環境變數換埠（`e2e/urls.ts`，webServer 指令與網址都由它決定）：`E2E_MOCK_SENTRY_PORT`（Express，預設 3001）、`E2E_MOCK_SENTRY_CLIENT_PORT`（mock-sentry 的 Vite，5173）、`E2E_HUARONGDAO_PORT`（5174）、`E2E_STOREFRONT_PORT`（5175）、`E2E_SESSION_VIEWER_PORT`（5176），例如 `E2E_MOCK_SENTRY_PORT=3201 E2E_MOCK_SENTRY_CLIENT_PORT=5273 npm test`。webServer 會以 `PORT` 啟動 Express（Vite 的 `/api` 代理跟著改；e2e 不用 `node --watch`，埠被佔用時 server 直接以 exit code 1 結束），Vite 一律加 `--port <埠> --strictPort`（被佔用就失敗，不會悄悄換埠），並以 `VITE_SENTRY_DSN` 讓華容道與 storefront 送到同一個 Express（已在跑的華容道、storefront 不會換 DSN，請先關掉）。注意 `reuseExistingServer`：指定的埠上已有別人的 dev server 時會直接沿用，測試開始前的 `DELETE /api/events` 也會清掉那邊的資料，多個 agent 同時測試時請各自換一組沒人用的埠。source map 還原只抓與事件 `request.url` 同 origin 的網址，換埠後仍會還原。`COMPARE_LABEL=before|after npm run compare` 以固定資料擷取 mock-sentry 各頁整頁截圖到 `e2e/compare/shots/<label>/`（已被 gitignore），`shots/README.md` 並排比對，改 UI 前後各跑一次。`npm run screens` 使用 `playwright.screens.config.ts`（`testDir: ./capture`、viewport 1440×900），`npm test` 不會執行它。
 
 ## 架構
 
@@ -170,7 +170,7 @@ npm run screens                   # 重新擷取 remotion 影片用的截圖到 
 
 - **待辦**：未完成的工作與尚未決定的建議記在根目錄的 `TODO.md`，使用者問「還剩什麼」時從那裡開始，動手前先確認現況；做完的項目請從 `TODO.md` 刪除。
 - **改介面要留比對截圖**：動 UI 前先擷取改版前截圖（`cd e2e && COMPARE_LABEL=before npm run compare`），測試在關鍵畫面加 `snap()`；開 PR 後確認 CI 的 `ui-compare` Summary 有改版前後並排的畫面，並把連結給使用者。
-- **埠號被佔用時換埠測試**：3001 等埠被其他程式佔用時，不要停掉那個程式，改用 `E2E_MOCK_SENTRY_PORT=3201 npm test` 之類的方式換埠。
+- **埠號被佔用時換埠測試**：3001 等埠被其他程式佔用時，不要停掉那個程式，改用 `E2E_MOCK_SENTRY_PORT`、`E2E_MOCK_SENTRY_CLIENT_PORT`、`E2E_HUARONGDAO_PORT`、`E2E_STOREFRONT_PORT`、`E2E_SESSION_VIEWER_PORT` 換埠（例如 `E2E_MOCK_SENTRY_PORT=3201 E2E_MOCK_SENTRY_CLIENT_PORT=5273 npm test`）；多個 agent 同時跑 e2e 時各用一組沒人用的埠，以免沿用（`reuseExistingServer`）並清掉別人的 mock-sentry 資料。
 - **語音輸入**：使用者常用語音輸入，可能有錯字或簡繁混用，請依上下文判斷（例如「break」是 Breadcrumbs），用一句話說明你的理解後直接做。使用者不使用 Pencil，Pencil MCP 沒連上不必提出。
 - **專案記錄放在 repo**：需要跨 session 保留的資訊寫進這個檔案或 `TODO.md`，不要寫到使用者目錄（`~/.claude/`）的 memory。
 - **交辦的工作交給 subagent**：使用者每次交辦的工作（讀檔、改檔、執行指令等）都開一個 subagent（Agent 工具）執行，不要在主 agent 直接操作；主 agent 負責理解需求、交代任務與回報結果。

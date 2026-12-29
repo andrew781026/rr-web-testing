@@ -18,7 +18,13 @@ for (const signal of ['SIGINT', 'SIGTERM']) {
   })
 }
 
-app.listen(PORT, () => {
+// Express 5 hands listen errors (e.g. EADDRINUSE) to this callback instead of throwing; exit so a
+// busy port fails loudly (e2e would otherwise proxy to whatever else is listening there).
+app.listen(PORT, (error) => {
+  if (error) {
+    console.error(`[mock-sentry] cannot listen on port ${PORT}: ${error.message}`)
+    process.exit(1)
+  }
   console.log(`mock-sentry server listening on http://localhost:${PORT}`)
   console.log(
     storage.enabled
